@@ -4,6 +4,7 @@ import type { DcSiteId } from '../data/datacenters';
 import { availableGpus, rentPerDay } from './compute';
 import { buildCost, buildDatacenter, buyDcGpus, dcCostPerDay, dcReady, dcUnlocked, freeSlots, gpuBuyPrice, gpusPerMw } from './datacenters';
 import { overheadPerDay } from './finance';
+import { eraStarted, permitStatus, requestPermit, PERMIT_FEE } from './era';
 import { yearOf } from './time';
 import type { GameState, GpuId } from './types';
 
@@ -23,6 +24,11 @@ const DC_PLANS: Record<'reasonable' | 'strong', DcPlan> = {
   strong: { site: 'abilene', sizes: [50, 20], fromYear: 2022, toYear: 2023, cashMult: 2 },
   reasonable: { site: 'lulea', sizes: [20, 5], fromYear: 2022, toYear: 2023, cashMult: 2 },
 };
+
+/** Большой кластер эпохи 2025-2027 у ботов. */
+const ERA_SITE: DcSiteId = 'quincy';
+const ERA_MW = 300;
+const ERA_PERMIT_CASH_MULT = 10;
 
 /** Запас денег, который бот не тратит на карты: столько дней аренды, накладных и электричества. */
 const RESERVE_DAYS = 120;
@@ -45,6 +51,13 @@ export function botDatacenters(s: GameState, kind: 'reasonable' | 'strong'): voi
   if (s.datacenters.list.length === 0 && year >= plan.fromYear && year <= plan.toYear) {
     const mw = plan.sizes.find((size) => s.cash >= plan.cashMult * buildCost(s, plan.site, size));
     if (mw !== undefined) buildDatacenter(s, plan.site, mw);
+  }
+
+  // Эпоха 2025-2027: большой кластер в Куинси (дешёвое электричество): заявка на подключение, потом стройка 300 МВт.
+  if (eraStarted(s) && !s.datacenters.list.some((d) => d.site === ERA_SITE)) {
+    const status = permitStatus(s, ERA_SITE);
+    if (status === 'none' && s.cash >= PERMIT_FEE * ERA_PERMIT_CASH_MULT) requestPermit(s, ERA_SITE);
+    else if (status === 'granted' && s.cash >= plan.cashMult * buildCost(s, ERA_SITE, ERA_MW)) buildDatacenter(s, ERA_SITE, ERA_MW);
   }
 
   const gpu = bestGpu(s);

@@ -5,6 +5,7 @@ import type { GameState, Speed } from '../sim/types';
 import { store } from './store';
 import { TUTORIAL } from './tutorialSteps';
 import type { WindowId } from './windows';
+import { withEnd } from './endText';
 
 function setStep(s: GameState, step: number): void {
   s.tutorial.step = Math.max(0, Math.min(TUTORIAL.length - 1, step));
@@ -83,7 +84,7 @@ export function TutorialPanel({ s, open, speed }: { s: GameState; open: Readonly
           <div className="body">
             <div className="step">{stepText}</div>
             <h3>{step.title}</h3>
-            <p>{step.text}</p>
+            <p>{withEnd(s, step.text)}</p>
           </div>
           <div className="foot">
             <button className="skip" onClick={() => store.dispatch(finish)}>

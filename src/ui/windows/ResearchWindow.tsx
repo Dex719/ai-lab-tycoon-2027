@@ -34,15 +34,17 @@ import { checkAllocation, percentsOf, soldChannels, toAllocation, withPercent, Z
 import { Alert, ConfirmDialog, Dialog, ErrorText, Range } from '../components/common';
 import { fmtMoney, fmtMult, fmtNum, fmtPct } from '../format';
 import { IconCheck, IconLock } from '../icons';
+import { agentsMultiplier, eraEnabled } from '../../sim/era';
 import { actions, store } from '../store';
 import {
   BRANCH_COLOR,
   clampZoom,
   GRAPH_ROW,
   GRAPH_ROWS,
-  GRAPH_TECHS,
+
   graphCol,
   graphEdges,
+  graphTechsFor,
   graphYears,
   ZOOM_MAX,
   ZOOM_MIN,
@@ -312,7 +314,8 @@ export default function ResearchWindow({ s, open }: WindowProps) {
   };
 
   // ---------- Раскладка ----------
-  const years = graphYears();
+  const techs = graphTechsFor(eraEnabled(s));
+  const years = graphYears(techs);
   const graphTop = PAD + YEAR_H;
   const posOf = (t: GraphTech) => ({ x: PAD + graphCol(t, years) * COL_W, y: graphTop + GRAPH_ROW[t] * ROW_H });
   const graphW = years.length * COL_W - COL_GAP;
@@ -527,7 +530,7 @@ export default function ResearchWindow({ s, open }: WindowProps) {
   };
 
   const pct = Math.round(zoom * 100);
-  const edges = graphEdges();
+  const edges = graphEdges(techs);
 
   return (
     <div className="rs">
@@ -672,7 +675,7 @@ export default function ResearchWindow({ s, open }: WindowProps) {
               {ctxChips.length > 0 && <path className="on" d={`M${PAD + CHIP_W / 2} ${ctxCy} H${ctxX}`} />}
             </svg>
 
-            {GRAPH_TECHS.map((t) => {
+            {techs.map((t) => {
               const p = posOf(t);
               return <TechNode key={t} s={s} id={t} rp={rp} x={p.x} y={p.y} onPick={pick} />;
             })}
@@ -733,6 +736,12 @@ export default function ResearchWindow({ s, open }: WindowProps) {
           <span className="l">Мощность</span>
           <b className="num">{fmtNum(power)} H100e</b>
         </span>
+        {s.research.done.includes('agents') && (
+          <span className="rs-stat rs-agents">
+            <span className="l">Агенты</span>
+            <b className="num">×{fmtMult(Math.round(agentsMultiplier(s) * 10) / 10)} к скорости</b>
+          </span>
+        )}
         <button type="button" className="btn small" onClick={() => open('compute')}>
           Открыть «Мощности»
         </button>
@@ -776,7 +785,7 @@ function ResearchDialog({ s, id, onClose, onRent }: { s: GameState; id: TechId; 
   const total = totalH100e(s);
   const cards = GPUS.reduce((sum, g) => sum + s.compute.rented[g.id], 0);
   const power = (total * pct) / 100;
-  const rp = RP_BASE + RP_K * Math.sqrt(power);
+  const rp = (RP_BASE + RP_K * Math.sqrt(power)) * agentsMultiplier(s);
   const cost = techCost(s, id);
   const points = s.research.points[id] ?? 0;
   const left = researchDaysLeft(s, id, rp);

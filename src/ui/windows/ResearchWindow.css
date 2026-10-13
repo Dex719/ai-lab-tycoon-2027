@@ -164,3 +164,4 @@
 
 /* Диалог: место под подписи постоянное (две строки), чтобы он не рос при движении ползунка. */
 .rs-d-slot { min-height: 40px; display: flex; flex-direction: column; gap: 2px; }
+.rs-agents b { color: #8a670b; }

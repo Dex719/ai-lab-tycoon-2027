@@ -11,7 +11,6 @@ import {
   DC_SITE_IDS,
   DC_SITES,
   DC_SIZE_EXTRA_MONTHS,
-  DC_SIZES,
   DC_STAGE_NAMES,
   DC_STAGES,
   DC_UNLOCK_CASH,
@@ -26,6 +25,7 @@ import { GPUS } from '../data/gpus';
 import { gpuDef, isGpuAvailable, rentPerGpuDay } from './compute';
 import { addMail } from './events';
 import { lastMonthRevenue, spend } from './finance';
+import { dcSizesFor, needsPermit, permitStatus } from './era';
 import { nextRandom } from './rng';
 import { byYear, dateToDay, formatDate, yearOf } from './time';
 import type { Datacenter, GameState, GpuId, Result } from './types';
@@ -238,8 +238,10 @@ const PLACE_PREP: Record<DcSiteId, string> = { abilene: 'Абилине', ashbur
 export function buildError(s: GameState, site: DcSiteId, mw: number): string | null {
   if (!dcUnlocked(s)) return 'Дата-центры пока недоступны';
   if (!DC_SITE_IDS.includes(site)) return 'Неизвестная площадка';
-  if (!DC_SIZES.includes(mw)) return 'Такой мощности нет в списке';
+  if (!dcSizesFor(s).includes(mw)) return 'Такой мощности нет в списке';
   if (findDc(s, site)) return 'На этой площадке уже есть дата-центр';
+  if (needsPermit(mw) && permitStatus(s, site) === 'none') return 'Нужно разрешение на подключение к сети';
+  if (needsPermit(mw) && permitStatus(s, site) === 'pending') return 'Разрешение на подключение ещё не получено';
   if (s.cash < buildCost(s, site, mw)) return 'Не хватает денег на стройку';
   return null;
 }

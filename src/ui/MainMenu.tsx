@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { START_CASH } from '../sim/constants';
 import { DIFFICULTY, DIFFICULTY_IDS, type Difficulty } from '../sim/rivalry';
+import { END_YEARS, type EndYear } from '../sim/types';
 import { formatDateShort } from '../sim/time';
 import { ConfirmDialog, Dialog, ErrorText } from './components/common';
 import { fmtMoney } from './format';
@@ -56,16 +57,23 @@ export function MainMenu() {
   );
 }
 
+/** Описание настройки «Конец партии». */
+const END_YEAR_TEXT: Record<EndYear, string> = {
+  2024: 'Обычная партия: восемь лет.',
+  2027: 'Ещё три года: агенты-исследователи, большие кластеры и безопасность.',
+};
+
 function NewGameDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('Нейрон');
   const [founder, setFounder] = useState('');
   const [tutorial, setTutorial] = useState(true);
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+  const [endYear, setEndYear] = useState<EndYear>(2024);
   const valid = name.trim().length > 0;
 
   function start() {
     if (!valid) return;
-    store.newGame(name, { founderName: founder, tutorial, difficulty });
+    store.newGame(name, { founderName: founder, tutorial, difficulty, endYear });
   }
 
   return (
@@ -97,10 +105,8 @@ function NewGameDialog({ onClose }: { onClose: () => void }) {
           <span>01.01.2017</span>
           <span>Стартовый капитал</span>
           <span className="good">{fmtMoney(START_CASH)}</span>
-          <span>Конец партии</span>
-          <span>31.12.2024</span>
-          <span title="Победа: ваша модель первая по Эло среди моделей, которые продаются через API, 31.12.2024">Цель</span>
-          <span>{fmtRank(1)} среди моделей в продаже</span>
+          <span>Цель</span>
+          <span>{fmtRank(1)} среди моделей в продаже на 31.12.{endYear}</span>
           <span>Соперники</span>
           <span>7 лабораторий</span>
         </div>
@@ -122,6 +128,25 @@ function NewGameDialog({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           <span className="small muted">{DIFFICULTY[difficulty].description}</span>
+        </fieldset>
+        <fieldset className="col" style={{ gap: 6, margin: 0, padding: 0, border: 0 }}>
+          <legend style={{ padding: 0, marginBottom: 4 }}>Конец партии</legend>
+          <div className="row" role="radiogroup" aria-label="Конец партии" style={{ gap: 18 }}>
+            {END_YEARS.map((y) => (
+              <label key={y} className="row" style={{ gap: 8 }}>
+                <input
+                  type="radio"
+                  name="endYear"
+                  value={y}
+                  checked={endYear === y}
+                  onChange={() => setEndYear(y)}
+                  style={{ accentColor: 'var(--accent)', width: 16, height: 16, margin: 0 }}
+                />
+                <span>31.12.{y}</span>
+              </label>
+            ))}
+          </div>
+          <span className="small muted">{END_YEAR_TEXT[endYear]}</span>
         </fieldset>
         <label className="row" style={{ gap: 8 }}>
           <input type="checkbox" checked={tutorial} onChange={(e) => setTutorial(e.target.checked)} />

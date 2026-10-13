@@ -10,6 +10,7 @@ import { CLIENTS } from '../data/clients';
 import { benchDef } from '../sim/benchmarks';
 import { openChoices } from '../sim/events';
 import { ARENA_PLACE_TITLE, bestArenaPlace } from './arena';
+import { withEnd } from './endText';
 import { formatDateShort } from '../sim/time';
 import { trainingPoolPerRun } from '../sim/training';
 import type { GameState } from '../sim/types';
@@ -195,7 +196,7 @@ function Goal({ s, open }: { s: GameState; open: (id: WindowId | WindowAlias) =>
     <div
       className="side-item"
       style={{ padding: '0 12px 8px', border: 'none', cursor: 'pointer' }}
-      title={ARENA_PLACE_TITLE}
+      title={withEnd(s, ARENA_PLACE_TITLE)}
       onClick={() => open('analytics')}
     >
       <div className="r">

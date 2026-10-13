@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { TECHS } from '../../sim/research';
 import { TECH_IDS } from '../../sim/types';
-import { BRANCH_COLOR, clampZoom, GRAPH_ROW, GRAPH_TECHS, graphCol, graphEdges, graphYears, ZOOM_MAX, ZOOM_MIN } from './researchMap';
+import { BRANCH_COLOR, clampZoom, GRAPH_ROW, GRAPH_TECHS, graphCol, graphEdges, graphTechsFor, graphYears, ZOOM_MAX, ZOOM_MIN } from './researchMap';
 
 describe('карта исследований', () => {
   it('на карте все технологии, кроме цепочек; у каждой свой столбец по году и своя клетка', () => {
     expect([...GRAPH_TECHS].sort()).toEqual(TECH_IDS.filter((t) => t !== 'algo' && t !== 'context').sort());
     const cells = new Set(GRAPH_TECHS.map((t) => `${graphCol(t)}:${GRAPH_ROW[t]}`));
     expect(cells.size).toBe(GRAPH_TECHS.length);
-    expect(graphYears()).toEqual([2017, 2019, 2020, 2021, 2022, 2023]);
+    expect(graphYears()).toEqual([2017, 2019, 2020, 2021, 2022, 2023, 2025]);
+    // Партия до 2024 года: исследований эпохи 2025-2027 на карте нет.
+    expect(graphYears(graphTechsFor(false))).toEqual([2017, 2019, 2020, 2021, 2022, 2023]);
+    expect(graphTechsFor(false)).not.toContain('agents');
     for (const t of GRAPH_TECHS) expect(graphCol(t)).toBeGreaterThanOrEqual(0);
   });
 

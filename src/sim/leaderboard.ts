@@ -1,12 +1,12 @@
 // Таблица бенчмарков и Арена: строки, места, шумиха выпуска, насыщение (FR-5, FR-6). TSK-007.
 
-import { RIVAL_MODELS } from '../data/rivalModels';
+import { ALL_RIVAL_MODELS as RIVAL_MODELS } from '../data/rivalCatalog';
 import { activeBenchmarks, benchDef, capFromScore, introducedBenchmarks } from './benchmarks';
 import { HYPE_ARENA_TOP_BONUS, HYPE_RANK_BONUS } from './constants';
 import { addMail } from './events';
 import { findRivalDef, marketRivals, rivalDay, rivalEloEstimated, rivalScore } from './rivals';
 import { rivalDayIn, rivalEloIn } from './rivalry';
-import { END_DAY } from './time';
+import { gameEndDay } from './time';
 import { modelScore } from './training';
 import { LAB_IDS } from './types';
 import type { BenchmarkId, GameState, HypeOwner, ModelRef, PlayerModel, RivalModelDef } from './types';
@@ -176,10 +176,10 @@ export function rivalsSellByApi(s: GameState): boolean {
  * до конца игры включительно. Столько нужно обойти к 31.12.2024; от текущего состояния не зависит.
  * Считается по каталогу без поправок и ответных моделей (в интерфейсе: «или выше, если соперники ускорятся»).
  */
-export function expectedLeaderElo(_s: GameState): number {
+export function expectedLeaderElo(s: GameState): number {
   let best = 0;
   for (const def of RIVAL_MODELS) {
-    if (!rivalOnApi(def) || rivalDay(def) > END_DAY) continue;
+    if (!rivalOnApi(def) || rivalDay(def) > gameEndDay(s)) continue;
     if (def.arenaElo > best) best = def.arenaElo;
   }
   return best;

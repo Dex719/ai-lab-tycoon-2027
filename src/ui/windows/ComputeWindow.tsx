@@ -28,6 +28,7 @@ import {
   maxPercent,
   occupancy,
   percentsOf,
+  pv,
   samePercents,
   setPercent,
   soldChannels,
@@ -41,6 +42,8 @@ import { Cards } from '../components/Cards';
 import { Alert, ConfirmDialog, Dialog, ErrorText, NewBadge, Range } from '../components/common';
 import { fmtH100e as fmtH, fmtInt, fmtMoney, fmtMult, fmtNum, fmtPct } from '../format';
 import { idleCompute } from '../../sim/idle';
+import { agentsMultiplier, agentsUnlocked, eraStarted, redFlags, SAFETY_HIGH, SAFETY_OK } from '../../sim/era';
+import { ERA_START_DAY_UI } from './eraUi';
 import { IconAlert } from '../icons';
 import { timesWord } from '../../sim/text';
 import { actions, store } from '../store';
@@ -87,7 +90,13 @@ function cheapestGpuId(s: GameState): GpuId | null {
  * (или если доля почему-то уже не нулевая, чтобы её можно было убрать).
  */
 function visibleRows(s: GameState) {
-  return ALLOC_ROWS.filter((r) => r.key !== 'subs' || subsOpen(s.day) || s.compute.alloc.subs > 0);
+  return ALLOC_ROWS.filter((r) => {
+    if (r.key === 'subs') return subsOpen(s.day) || s.compute.alloc.subs > 0;
+    // Эпоха 2025-2027: «Агенты» - после исследования, «Безопасность» - с 2025 года.
+    if (r.key === 'agents') return agentsUnlocked(s) || (s.compute.alloc.agents ?? 0) > 0;
+    if (r.key === 'safety') return eraStarted(s) || (s.compute.alloc.safety ?? 0) > 0;
+    return true;
+  });
 }
 
 /** Подпись доли со значком «Новое» у «Подписок» в первые дни после открытия канала. */
@@ -96,7 +105,40 @@ function RowLabel({ s, r }: { s: GameState; r: (typeof ALLOC_ROWS)[number] }) {
     <>
       {r.label}
       {r.key === 'subs' && <NewBadge day={s.day} since={CHAT_MOMENT_DAY} />}
+      {r.key === 'safety' && <NewBadge day={s.day} since={ERA_START_DAY_UI} />}
+      {r.key === 'agents' && s.research.done.includes('agents') && <NewBadge day={s.day} since={agentsDoneDay(s)} />}
     </>
+  );
+}
+
+/** День, когда открылись агенты: письмо о завершении исследования (для метки «Новое»). */
+function agentsDoneDay(s: GameState): number {
+  const m = s.mail.find((x) => x.kind === 'research' && x.title.endsWith('Агенты-исследователи'));
+  return m ? m.day : s.day;
+}
+
+/** Строка под долей «Агенты»: во сколько раз быстрее идут исследования сейчас. */
+function AgentsLine({ s }: { s: GameState }) {
+  const m = agentsMultiplier(s);
+  return (
+    <div className="cw-era-line">
+      <span>Скорость исследований</span>
+      <b className={m > 1.01 ? 'good' : undefined}>×{fmtMult(Math.round(m * 10) / 10)}</b>
+    </div>
+  );
+}
+
+/** Строка под долей «Безопасность»: красные флаги и что даёт выбранная доля. */
+function SafetyLine({ s, share }: { s: GameState; share: number }) {
+  const flags = redFlags(s);
+  const state = share >= SAFETY_HIGH ? 'Флаги снимаются, +1 репутации в месяц' : share >= SAFETY_OK ? 'Флаги снимаются' : 'Флаги копятся';
+  const tone = share >= SAFETY_OK ? 'good' : 'warn';
+  return (
+    <div className="cw-era-line">
+      <span>Красные флаги</span>
+      <b className={flags > 0 ? 'bad' : 'good'}>{fmtNum(flags)}</b>
+      <span className={`cw-era-note ${tone}`}>{state}</span>
+    </div>
   );
 }
 
@@ -505,7 +547,7 @@ function AllocPanel({ s }: { s: GameState }) {
         <h2 className="cw-h">Распределение мощности</h2>
         <div className="cw-allocbar" aria-hidden="true">
           {ALLOC_ROWS.map((r) => (
-            <div key={r.key} style={{ width: `${shown[r.key]}%`, background: r.color }} />
+            <div key={r.key} style={{ width: `${pv(shown, r.key)}%`, background: r.color }} />
           ))}
         </div>
         <div
@@ -518,7 +560,7 @@ function AllocPanel({ s }: { s: GameState }) {
       </div>
       {total <= 0 && <p className="cw-panel-note">Мощность появится после аренды карт.</p>}
       {rows.map((r) => {
-        const h = (total * shown[r.key]) / 100;
+        const h = (total * pv(shown, r.key)) / 100;
         const cap = maxPercent(shown, r.key);
         return (
           <div key={r.key} className="cw-alloc-row" title={r.hint}>
@@ -534,24 +576,26 @@ function AllocPanel({ s }: { s: GameState }) {
             </div>
             <div className="cw-alloc-ctl">
               <Range
-                value={shown[r.key]}
+                value={pv(shown, r.key)}
                 min={0}
                 max={100}
                 color={r.color}
                 label={r.label}
-                valueText={fmtPct(shown[r.key], 0)}
+                valueText={fmtPct(pv(shown, r.key), 0)}
                 onChange={(v) => edit(r.key, v)}
               />
               <PercentInput
-                value={shown[r.key]}
+                value={pv(shown, r.key)}
                 max={cap}
                 label={r.label}
-                changed={draft !== null && shown[r.key] !== current[r.key]}
+                changed={draft !== null && pv(shown, r.key) !== pv(current, r.key)}
                 onChange={(v) => edit(r.key, v)}
                 onEnter={apply}
               />
             </div>
             {(r.key === 'api' || r.key === 'subs') && <ClientNeed s={s} need={need?.[r.key]} have={h} />}
+            {r.key === 'agents' && <AgentsLine s={s} />}
+            {r.key === 'safety' && <SafetyLine s={s} share={pv(shown, 'safety') / 100} />}
           </div>
         );
       })}

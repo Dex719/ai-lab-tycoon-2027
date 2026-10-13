@@ -31,7 +31,7 @@ export const GPUS: GpuDef[] = [
     name: 'Fermi H100',
     availableFrom: '2023-03-21',
     h100e: 1.0,
-    rentPerGpuHour: { 2023: 4.7, 2024: 3.0 },
+    rentPerGpuHour: { 2023: 4.7, 2024: 3.0, 2025: 2.4, 2026: 2.0, 2027: 1.7 },
   },
   {
     // Плотные FLOPS как у H100, но больше и быстрее память: на языковых моделях ≈1,4× H100 (игровое упрощение).
@@ -39,6 +39,6 @@ export const GPUS: GpuDef[] = [
     name: 'Fermi H200',
     availableFrom: '2024-06-01',
     h100e: 1.4,
-    rentPerGpuHour: { 2024: 4.2 },
+    rentPerGpuHour: { 2024: 4.2, 2025: 3.3, 2026: 2.7, 2027: 2.3 },
   },
 ];

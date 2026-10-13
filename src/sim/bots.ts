@@ -15,7 +15,7 @@ import { canResearch, maxContext, setResearch, techHistoryDay, yearsEarly } from
 import { botPriceReflex } from './rivalry';
 import type { Difficulty } from './rivalry';
 import { advanceDay } from './tick';
-import { END_DAY } from './time';
+import { gameEndDay } from './time';
 import {
   archFor,
   arenaElo,
@@ -31,7 +31,8 @@ import {
   trainingPoolPerRun,
   trainOverhead,
 } from './training';
-import type { Allocation, GameState, GpuId, TechId, TrainingPlan } from './types';
+import type { Allocation, EndYear, GameState, GpuId, TechId, TrainingPlan } from './types';
+import { agentsUnlocked, eraStarted } from './era';
 
 export type BotKind = 'idle' | 'reasonable' | 'strong' | 'benchmaxx';
 
@@ -69,7 +70,10 @@ const BOT_SERVE_TOTAL_MAX = 0.7;
 const BOT_REVIEW_CASH_MULT = 3;
 
 // Новые технологии бот берёт после их исторической даты (без переплаты), в порядке дат.
-const BOT_HISTORIC_TECHS: readonly TechId[] = ['distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic'];
+const BOT_HISTORIC_TECHS: readonly TechId[] = ['distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic', 'interp', 'agents'];
+// Эпоха 2025-2027: доли «Безопасность» и «Агенты» у ботов (до 2025 года их нет, партия до 2024 года не меняется).
+const BOT_SAFETY_SHARE = 0.05;
+const BOT_AGENTS_SHARE = 0.15;
 
 export function nextTech(s: GameState): TechId {
   const done = (t: TechId) => s.research.done.includes(t);
@@ -117,7 +121,7 @@ function contractPayoutsDue(s: GameState, horizon: number): number {
  * сюда не идёт: разовую оплату контракта бот «проедал» арендой и уходил в минус.
  */
 function runwayRentPerDay(s: GameState): number {
-  const horizon = Math.max(BOT_RUNWAY_DAYS, Math.min(daysToRound(s), END_DAY - s.day));
+  const horizon = Math.max(BOT_RUNWAY_DAYS, Math.min(daysToRound(s), gameEndDay(s) - s.day));
   const perDay = Math.min(s.cash / BOT_RUNWAY_DAYS, (s.cash + contractPayoutsDue(s, horizon)) / horizon);
   const apiPerDay = (s.finance.history.at(-1)?.income.api ?? 0) / 30;
   return perDay + apiPerDay - overheadPerDay(s);
@@ -204,11 +208,16 @@ function manageAlloc(s: GameState): void {
   if (total <= 0) return;
   const { api, subs } = serveShares(s, total);
   const contracts = Math.min(BOT_CONTRACTS_MAX_SHARE, loadNeed(activeLoad(s)) / total);
-  const rest = Math.max(0, 1 - api - subs - contracts);
+  const era = eraStarted(s);
+  const safety = era ? BOT_SAFETY_SHARE : 0;
+  const agents = era && agentsUnlocked(s) ? BOT_AGENTS_SHARE : 0;
+  const rest = Math.max(0, 1 - api - subs - contracts - safety - agents);
   const a: Allocation =
     s.trainings.length > 0
       ? { training: rest * 0.7, experiments: rest * 0.3, contracts, api, subs }
       : { training: 0, experiments: rest, contracts, api, subs };
+  if (safety > 0) a.safety = safety;
+  if (agents > 0) a.agents = agents;
   setAllocation(s, a);
 }
 
@@ -251,7 +260,7 @@ function manageTraining(s: GameState, p: BotProfile): void {
   const trainPool = Math.max(pool(s, 'training'), totalH100e(s) * 0.55);
   if (trainPool <= 0) return;
   // Последний проект растягивается до конца игры: модель, которая не успеет выйти, никому не нужна.
-  const daysLeft = END_DAY - s.day;
+  const daysLeft = gameEndDay(s) - s.day;
   if (daysLeft < BOT_MIN_TRAIN_DAYS) return;
   const trainDays = daysLeft < 1.5 * p.trainDays ? daysLeft - 3 : p.trainDays;
   const flop = trainPool * TRAIN_FLOP_PER_H100E_DAY * trainDays;
@@ -349,12 +358,18 @@ export function botChoice(s: GameState, eventId: string | undefined): number {
   const perDay = trainingPoolPerRun(s) * TRAIN_FLOP_PER_H100E_DAY;
   if (perDay <= 0) return 0;
   const daysAfterRollback = (t.flopTotal - t.flopDone + FAIL_ROLLBACK * t.flopTotal) / perDay;
-  return daysAfterRollback > END_DAY - s.day - 3 ? 1 : 0;
+  return daysAfterRollback > gameEndDay(s) - s.day - 3 ? 1 : 0;
 }
 
 /** Прогнать всю игру ботом. Выбор в почте - botChoice. Опоры баланса считаются на Обычной сложности. */
-export function runBot(kind: BotKind, seed: number, maxDays = 4000, difficulty: Difficulty = 'normal'): BotResult {
-  const s = newGame('Бот', seed, difficulty);
+export function runBot(
+  kind: BotKind,
+  seed: number,
+  maxDays = 4000,
+  difficulty: Difficulty = 'normal',
+  endYear: EndYear = 2024,
+): BotResult {
+  const s = newGame('Бот', seed, difficulty, endYear);
   let days = 0;
   while (!s.outcome && days < maxDays) {
     const pending = pendingChoice(s);

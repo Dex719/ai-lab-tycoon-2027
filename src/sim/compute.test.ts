@@ -86,8 +86,8 @@ describe('цена аренды', () => {
   it('если года в таблице нет - берёт ближайший известный', () => {
     // у A100 таблица начинается с 2020: в 2018 берём цену 2020
     expect(rentPerGpuDay(stateAt('2018-05-01'), 'a100')).toBeCloseTo(dayRentOf('a100', 2020), 9);
-    // у H200 только 2024: в 2026 берём цену 2024
-    expect(rentPerGpuDay(stateAt('2026-05-01'), 'h200')).toBeCloseTo(dayRentOf('h200', 2024), 9);
+    // у H200 таблица кончается 2027 годом (эпоха 2025-2027): в 2030 берём цену 2027
+    expect(rentPerGpuDay(stateAt('2030-05-01'), 'h200')).toBeCloseTo(dayRentOf('h200', 2027), 9);
   });
 
   it('цена меняется с первым днём нового года', () => {
@@ -497,14 +497,17 @@ describe('setRent', () => {
 
 describe('доли мощности v2: пять ключей', () => {
   it('ALLOC_KEYS: обучение, контракты, исследования, API, подписки; DEFAULT_ALLOC без мощности на клиентов', () => {
-    expect(ALLOC_KEYS).toEqual(['training', 'contracts', 'experiments', 'api', 'subs']);
+    expect(ALLOC_KEYS).toEqual(['training', 'contracts', 'experiments', 'api', 'subs', 'agents', 'safety']);
     expect(DEFAULT_ALLOC).toEqual({ training: 0.4, contracts: 0.2, experiments: 0.4, api: 0, subs: 0 });
-    expect(ALLOC_KEYS.reduce((a, k) => a + DEFAULT_ALLOC[k], 0)).toBeCloseTo(1, 12);
+    expect(ALLOC_KEYS.reduce((a, k) => a + (DEFAULT_ALLOC[k] ?? 0), 0)).toBeCloseTo(1, 12);
   });
 
   it('нормализация учитывает подписки; pool(api) и pool(subs) считаются по своим долям', () => {
     const a = normalizeAlloc({ training: 1, contracts: 1, experiments: 1, api: 1, subs: 1 });
-    for (const k of ALLOC_KEYS) expect(a[k]).toBeCloseTo(0.2, 12);
+    for (const k of ALLOC_KEYS.slice(0, 5)) expect(a[k]).toBeCloseTo(0.2, 12);
+    // Доли эпохи 2025-2027 не появляются, пока их нет во входе.
+    expect(a.agents).toBeUndefined();
+    expect(a.safety).toBeUndefined();
     const s = createInitialState('Тест', 1);
     s.compute.rented.p100 = 100;
     setAllocation(s, { training: 0, contracts: 0, experiments: 0, api: 3, subs: 1 });

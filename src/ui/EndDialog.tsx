@@ -1,4 +1,4 @@
-// Итог партии: победа, конец 2024 года или банкротство (FR-1.4, FR-1.5).
+// Итог партии: победа, конец партии (2024 или 2027 год) или банкротство (FR-1.4, FR-1.5).
 
 import { valuation } from '../sim/investors';
 import { leaderboard } from '../sim/leaderboard';
@@ -8,6 +8,8 @@ import { ARENA_PLACE_TITLE, bestArenaPlace } from './arena';
 import { formatDate } from '../sim/time';
 import type { GameState } from '../sim/types';
 import { useModalFocus } from './components/common';
+import { endYearOf } from './endText';
+import { eraEnabled, redFlags } from '../sim/era';
 import { fmtElo, fmtMoney, fmtNum, fmtShare } from './format';
 import { fmtRank } from './labels';
 import { store } from './store';
@@ -19,13 +21,15 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
   const best = rows.reduce<(typeof rows)[number] | null>((b, r) => (!b || r.elo > b.elo ? r : b), null);
   const v = valuation(s);
   const months = Number.isFinite(s.monthsFirst) ? s.monthsFirst : 0;
-  const title = s.outcome === 'victory' ? 'Победа' : s.outcome === 'bankrupt' ? 'Банкротство' : 'Конец 2024 года';
+  const year = endYearOf(s);
+  const title = s.outcome === 'victory' ? 'Победа' : s.outcome === 'bankrupt' ? 'Банкротство' : `Конец ${year} года`;
   const lead =
     s.outcome === 'victory'
-      ? `Модель лаборатории «${s.labName}» - первая среди моделей в продаже 31 декабря 2024 года.`
+      ? `Модель лаборатории «${s.labName}» - первая среди моделей в продаже 31 декабря ${year} года.`
       : s.outcome === 'bankrupt'
         ? `Лаборатория «${s.labName}» закрылась ${formatDate(s.day)}: деньги были в минусе 60 дней подряд.`
-        : `Партия закончилась 31 декабря 2024 года. Место на «Арене»: ${fmtRank(rank)}.`;
+        : `Партия закончилась 31 декабря ${year} года. Место на «Арене»: ${fmtRank(rank)}.`;
+  const era = eraEnabled(s) && s.era !== undefined;
   return (
     <div className="modal-backdrop">
       <div ref={ref} tabIndex={-1} className="dialog" role="dialog" aria-modal="true" aria-label={title} onKeyDown={onKeyDown}>
@@ -47,6 +51,16 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
               <>
                 <span title="Пользователи подписки, обслуженные вчера">Подписчиков</span>
                 <span>{fmtNum(Math.round(Number.isFinite(s.market.playerSubs) ? s.market.playerSubs : 0))}</span>
+              </>
+            )}
+            {era && (
+              <>
+                <span>Красные флаги</span>
+                <span className={redFlags(s) > 0 ? 'bad' : 'good'}>{fmtNum(redFlags(s))}</span>
+                <span>Инциденты</span>
+                <span>{fmtNum(s.era?.incidents ?? 0)}</span>
+                <span>Государственная проверка</span>
+                <span>{s.era?.govApproved ? 'пройдена' : 'не пройдена'}</span>
               </>
             )}
             <span>Деньги</span>

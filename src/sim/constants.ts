@@ -5,6 +5,8 @@ import type { Allocation, ChainTech, DomainId, HypeOwner, SegmentDef, SegmentId,
 
 export const START_DATE = '2017-01-01';
 export const END_DATE = '2024-12-31';
+/** Конец партии с эпохой 2025-2027 (настройка «Конец партии: 2027»). */
+export const END_DATE_2027 = '2027-12-31';
 export const START_CASH = 3_000_000;
 export const START_REPUTATION = 20;
 /** «Навсегда»: untilDay модификаторов и перерывов ходов соперников. Живёт здесь, а не в events.ts, потому что
@@ -40,6 +42,7 @@ export const RENT_OVER_CAP_MULT = 1.8;
 export const RENT_HARD_CAP_MULT = 2;
 export const MAX_TOKENS_B: Record<number, number> = {
   2017: 50, 2018: 100, 2019: 300, 2020: 1000, 2021: 2000, 2022: 5000, 2023: 10000, 2024: 20000,
+  2025: 30000, 2026: 40000, 2027: 50000, // эпоха 2025-2027: синтетические данные и агенты
 };
 export const PARAMS_B_MIN = 0.05;
 export const PARAMS_B_MAX = 2000;
@@ -62,6 +65,8 @@ export const TECH_COST: Record<Exclude<TechId, ChainTech>, number> = {
   quant: 16000,
   multimodal: 40000,
   synthetic: 45000,
+  agents: 160000, // эпоха 2025-2027 (sim/era.ts)
+  interp: 70000,
 };
 export const TECH_REQUIRES: Record<TechId, TechId[]> = {
   attention: [],
@@ -77,6 +82,8 @@ export const TECH_REQUIRES: Record<TechId, TechId[]> = {
   quant: ['distill'],
   multimodal: ['instruct'],
   synthetic: ['codetrain'],
+  agents: ['synthetic', 'cot'],
+  interp: ['rlhf'],
 };
 export const ALGO_BASE_COST = 5000;
 export const ALGO_COST_GROWTH = 1.6;
@@ -96,6 +103,8 @@ export const TECH_HISTORY_DATE: Record<Exclude<TechId, ChainTech>, string> = {
   quant: '2022-08-15', // LLM.int8()
   multimodal: '2023-03-14', // GTP-4 с изображениями
   synthetic: '2023-06-20', // «Учебников достаточно» (phi-1)
+  agents: '2025-05-16', // агенты для кода в работе у лабораторий
+  interp: '2025-03-27', // «трассировка мыслей» модели
 };
 export const ALGO_HISTORY_START = '2017-01-01'; // уровень k «исторически» достигается через k × ALGO_LEVEL_DAYS дней
 export const ALGO_LEVEL_DAYS = 243; // ≈ 1,5 уровня в год: 12-й уровень - к концу 2024 года
@@ -114,6 +123,8 @@ export const EARLY_PENALTY_PER_YEAR: Record<TechId, number> = {
   quant: 2.5,
   multimodal: 2.5,
   synthetic: 2.5,
+  agents: 2.5,
+  interp: 2.5,
 };
 
 // Эффекты новых технологий (по одному на технологию). «Снимок» - действует на модели, обучение которых началось
@@ -204,13 +215,16 @@ export const MARKET_MAX_AGE_DAYS = 365 * 3;
 export const DEMAND_TOKENS: [string, number][] = [
   ['2017-01-01', 5e7], ['2019-01-01', 2e8], ['2020-06-10', 3e8], ['2020-06-11', 2e9],
   ['2022-11-29', 4e9], ['2022-11-30', 2e10], ['2023-06-01', 3e11], ['2024-12-31', 3e12],
+  ['2027-12-31', 2e13], // эпоха 2025-2027: агенты расходуют токены
 ];
 export const REF_PRICE: [string, number][] = [
   ['2017-01-01', 100], ['2020-01-01', 60], ['2022-01-01', 20], ['2023-01-01', 10], ['2024-01-01', 3], ['2024-12-31', 2.5],
+  ['2027-12-31', 1.5],
 ];
 // Внешний вариант: с выходом ChatGTP (30.11.2022) клиенты сравнивают любой API с бесплатным чат-ботом - скачок до 1080.
 export const REF_QUALITY: [string, number][] = [
   ['2017-01-01', 900], ['2020-01-01', 950], ['2022-11-29', 1010], ['2022-11-30', 1080], ['2024-01-01', 1150], ['2024-12-31', 1180],
+  ['2027-12-31', 1300],
 ];
 export const PLAYER_BRAND_K = 0.4; // было 0,6: репутация 100 давала +0,6 полезности - больше, чем 60 Эло
 export const CHAT_MOMENT_BRAND = 0.5;
@@ -274,6 +288,7 @@ export const DEV_SHARE_OF_API: [string, number][] = [
 export const SUBS_USERS: [string, number][] = [
   ['2017-01-01', 7.5e2], ['2020-06-11', 1.5e4], ['2022-11-29', 7.5e4], ['2022-11-30', 3.75e5],
   ['2023-02-10', 1.125e6], ['2023-06-01', 2.25e6], ['2024-01-01', 5.25e6], ['2024-12-31', 1.125e7],
+  ['2027-12-31', 4e7],
 ];
 export const SUBS_REF_PRICE = 20; // $ в месяц, опорная цена подписки (ChatGTP Plus)
 export const SUBS_PRICE_MIN = 1;
@@ -314,11 +329,13 @@ export const TENDERS_PER_MONTH: Record<number, number> = {
 };
 export const CAP_LEVEL: Record<number, number> = {
   2017: 0, 2018: 15, 2019: 30, 2020: 45, 2021: 55, 2022: 62, 2023: 72, 2024: 80,
+  2025: 85, 2026: 89, 2027: 92,
 };
 // Было 10 000 на 2023 год и 50 000 на конец 2024 года: с короткими сроками контрактов (45…150 дней) и быстрыми
 // тендерами (20 дней) «разумный» бот зарабатывал больше  млрд за игру (опора balance.test.ts - до  млрд).
 export const WORK_BASE: [string, number][] = [
   ['2017-01-01', 100], ['2020-01-01', 1000], ['2023-01-01', 7500], ['2024-12-31', 25000],
+  ['2027-12-31', 60000],
 ];
 // Объём контракта зависит от размера выбранной модели: work × (параметры / эталон)^EXP, где эталон - 0,17 переднего края.
 export const WORK_SIZE_REF = 0.17;
@@ -338,6 +355,7 @@ export const VALUATION_FLOOR = 6_000_000; // было 4 млн: посевной
 export const MANIA: [string, number][] = [
   ['2017-01-01', 10e6], ['2019-01-01', 20e6], ['2020-01-01', 50e6], ['2021-01-01', 80e6],
   ['2022-01-01', 100e6], ['2023-01-01', 0.2e9], ['2024-01-01', 0.5e9], ['2024-12-31', 0.7e9],
+  ['2027-12-31', 2.5e9],
 ];
 export const REV_MULT: Record<number, number> = {
   2017: 1.5, 2018: 1.5, 2019: 1.5, 2020: 1.5, 2021: 1.5, 2022: 1.5, 2023: 1.5, 2024: 2,

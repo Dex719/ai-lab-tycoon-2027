@@ -16,18 +16,18 @@ import type { Difficulty } from './rivalry';
 import { createInitialState } from './state';
 import { dateToDay, START_DAY } from './time';
 import { cancelTraining, reviewReason, reviewTerms, startReview, startTraining } from './training';
-import type { GameState, Result } from './types';
+import type { EndYear, GameState, Result } from './types';
 
 /** Новая игра: сложность из главного меню ставит модификаторы аренды и разоблачения навсегда (только Лёгкая и Сложная). */
-export function newGame(labName: string, seed: number, difficulty: Difficulty = 'normal'): GameState {
-  const s = createInitialState(labName, seed, difficulty);
+export function newGame(labName: string, seed: number, difficulty: Difficulty = 'normal', endYear: EndYear = 2024): GameState {
+  const s = createInitialState(labName, seed, difficulty, endYear);
   applyDifficultyModifiers(s);
   for (const b of BENCHMARKS) if (dateToDay(b.introduced) < START_DAY) s.benchmarks[b.id].introduced = true;
   addMail(s, {
     kind: 'news',
     title: `Лаборатория «${s.labName}» основана`,
     body:
-      'Капитал: $3 млн. Цель: к концу 2024 года занять 1-е место на «Арене». ' +
+      `Капитал: $3 млн. Цель: к концу ${endYear} года занять 1-е место на «Арене». ` +
       'Сначала арендуйте видеокарты в окне «Мощности». ' +
       'Конкуренты опубликуют механизм внимания в июне 2017 года. Лаборатория может изучить его раньше в окне «Исследования». ' +
       'Первый доход дают тендеры в окне «Контракты». Заявку подают выпущенной моделью.',

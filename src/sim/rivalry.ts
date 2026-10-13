@@ -86,6 +86,7 @@ import type { EventDef } from '../data/events';
 import { LABS } from '../data/labs';
 import { personalityOf } from '../data/labPersonalities';
 import { RIVAL_MODELS } from '../data/rivalModels';
+import { ALL_RIVAL_MODELS } from '../data/rivalCatalog';
 import { RIVAL_REACTIVE } from '../data/rivalReactive';
 import type { ReactiveTemplate } from '../data/rivalReactive';
 import { ALGO_HISTORY_START, ALGO_LEVEL_DAYS, CHOICE_DAYS, FOREVER, MARKET_MAX_AGE_DAYS, OVERHEAD_MONTHLY } from './constants';
@@ -96,7 +97,7 @@ import { minPrice, refContext, refPrice } from './market';
 import { contextLabel, yearsEarly } from './research';
 import { findRivalDef, rivalDay, rivalPrice, rivalTier } from './rivals';
 import { nextRandom } from './rng';
-import { byYear, dateToDay, dayToDate, END_DAY, formatDate, yearOf } from './time';
+import { byYear, dateToDay, dayToDate, formatDate, gameEndDay, yearOf } from './time';
 import { modelScore } from './training';
 import { LAB_IDS } from './types';
 import type { BenchmarkId, GameState, HypeOwner, LabId, Modifier, ModifierKind, PlayerModel, RivalModelDef, SegmentId, Tier } from './types';
@@ -635,8 +636,11 @@ function labBestContext(s: RivalryGame, lab: LabId): number {
 function nextCatalogModel(s: RivalryGame, lab: LabId, minAhead: number, maxAhead: number): RivalModelDef | null {
   const released = new Set(s.rivalsReleased);
   let best: { def: RivalModelDef; day: number } | null = null;
-  for (const def of RIVAL_MODELS) {
+  // Модели после конца партии не подтягиваются: в партии до 2024 года модели 2025 года не выходят.
+  const end = gameEndDay(s);
+  for (const def of ALL_RIVAL_MODELS) {
     if (def.lab !== lab || !def.api || def.announcedOnly || STORY_LOCKED.has(def.id) || released.has(def.id)) continue;
+    if (dateToDay(def.released) > end) continue;
     const day = rivalDayIn(s, def);
     if (day < s.day + minAhead || day > s.day + maxAhead) continue;
     if (!best || day < best.day) best = { def, day };
@@ -700,7 +704,7 @@ function cheapShockCount(s: RivalryGame): number {
 
 /** Можно ли выпустить ещё одну ответную модель: не в последние 90 дней игры, лимит на лабораторию не исчерпан. */
 function extrasAllowed(s: RivalryGame, lab: LabId): boolean {
-  return s.day <= END_DAY - QUIET_END_DAYS && s.rivalry.extraCount[lab] < DIFFICULTY[s.difficulty].extraPerLab;
+  return s.day <= gameEndDay(s) - QUIET_END_DAYS && s.rivalry.extraCount[lab] < DIFFICULTY[s.difficulty].extraPerLab;
 }
 
 /** Ответная модель выходит: день, поправки, rivalsReleased, счётчик. Письмо пишет вызывающий ход. */
@@ -1218,7 +1222,7 @@ function allowedShift(s: RivalryGame, def: RivalModelDef, wanted: number): numbe
 /** Прибавка Эло модели каталога: лимиты на модель и на лабораторию, ноль в последние 90 дней игры. */
 function allowedEloAdd(s: RivalryGame, def: RivalModelDef, wanted: number, releaseDay: number): number {
   const diff = DIFFICULTY[s.difficulty];
-  if (releaseDay > END_DAY - QUIET_END_DAYS) return 0;
+  if (releaseDay > gameEndDay(s) - QUIET_END_DAYS) return 0;
   return Math.max(0, Math.min(Math.round(wanted), diff.eloAddCap, diff.eloAddLabCap - labEloAddTotal(s, def.lab)));
 }
 

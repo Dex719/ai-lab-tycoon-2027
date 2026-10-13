@@ -26,6 +26,7 @@ import {
 } from './constants';
 import { pool } from './compute';
 import { addMail, modValue } from './events';
+import { agentsMultiplier, ERA_TECHS, eraStarted } from './era';
 import { dateToDay } from './time';
 import type { ChainTech, GameState, Result, TechId } from './types';
 import { TECH_IDS } from './types';
@@ -143,6 +144,20 @@ export const TECHS: TechInfo[] = [
     branch: 'data',
     code: 'SYN',
   },
+  {
+    id: 'agents',
+    name: 'Агенты-исследователи',
+    description: 'Модели сами ведут эксперименты. Открывает долю «Агенты» в «Мощностях»: исследования идут быстрее, чем сильнее ваша модель.',
+    branch: 'scale',
+    code: 'AGT',
+  },
+  {
+    id: 'interp',
+    name: 'Интерпретируемость',
+    description: 'Видно, что модель «думает» на самом деле. Доля «Безопасность» снимает красные флаги вдвое быстрее.',
+    branch: 'alignment',
+    code: 'INT',
+  },
 ];
 
 /** Технологии, которые нужны для исследования (из TECH_REQUIRES). */
@@ -188,6 +203,8 @@ const EFFECT_LINE: Record<Exclude<TechId, ChainTech>, string> = {
   quant: `Мощность на обслуживание всех моделей уменьшилась: ×${fmtFactor(QUANT_SERVING_COST)}.`,
   multimodal: 'Новые модели понимают изображения: обычные пользователи выбирают их охотнее.',
   synthetic: `Наибольший объём данных для обучения вырос в ${fmtFactor(SYNTHETIC_TOKENS_MULT)} раза.`,
+  agents: 'В окне «Мощности» появилась доля «Агенты». Чем больше мощности у агентов и чем сильнее ваша лучшая модель, тем быстрее идут исследования.',
+  interp: 'Доля «Безопасность» снимает красные флаги вдвое быстрее.',
 };
 
 function techName(tech: TechId): string {
@@ -262,6 +279,7 @@ export function researchDaysLeft(s: GameState, tech: TechId, rp: number): number
 /** Почему сейчас нельзя исследовать (null - можно). Текст готов для показа игроку. */
 export function researchBlockReason(s: GameState, tech: TechId): string | null {
   if (!TECH_IDS.includes(tech)) return 'Нет такого исследования';
+  if (ERA_TECHS.includes(tech) && !eraStarted(s)) return 'Исследование пока недоступно';
   if (tech === 'context' && s.research.contextLevel >= CONTEXT_MAX_LEVEL) return 'Достигнут наибольший контекст';
   if (tech !== 'algo' && s.research.done.includes(tech)) return 'Это исследование уже завершено';
   const missing = missingRequirements(s, tech);
@@ -274,11 +292,11 @@ export function canResearch(s: GameState, tech: TechId): boolean {
   return researchBlockReason(s, tech) === null;
 }
 
-/** RP_BASE + RP_K × sqrt(pool(experiments)). */
+/** (RP_BASE + RP_K × sqrt(pool(experiments))) × множитель агентов (era.agentsMultiplier, без агентов - 1). */
 export function rpPerDay(s: GameState): number {
   const power = pool(s, 'experiments');
   // Кривая доля (минус или NaN) не должна давать NaN: тогда исследование завершилось бы мгновенно.
-  return RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0);
+  return (RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0)) * agentsMultiplier(s);
 }
 
 /** Действие: выбрать текущее исследование (null - остановить). Очки по технологиям сохраняются. */
@@ -301,6 +319,7 @@ export function setResearch(s: GameState, tech: TechId | null): Result {
  */
 export function queueBlockReason(s: GameState, tech: TechId): string | null {
   if (!TECH_IDS.includes(tech)) return 'Нет такого исследования';
+  if (ERA_TECHS.includes(tech) && !eraStarted(s)) return 'Исследование пока недоступно';
   if (tech === 'context' && s.research.contextLevel >= CONTEXT_MAX_LEVEL) return 'Достигнут наибольший контекст';
   if (tech !== 'algo' && s.research.done.includes(tech)) return 'Это исследование уже завершено';
   if (s.research.current === tech) return 'Это исследование уже идёт';

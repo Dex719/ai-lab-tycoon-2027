@@ -65,7 +65,7 @@ vi.mock('./rivals', async (importOriginal) => {
 
 vi.mock('./compute', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./compute')>()),
-  pool: (s: GameState, kind: keyof GameState['compute']['alloc']) => s.compute.rented.h100 * s.compute.alloc[kind],
+  pool: (s: GameState, kind: keyof GameState['compute']['alloc']) => s.compute.rented.h100 * (s.compute.alloc[kind] ?? 0),
 }));
 
 const MID_2024 = dateToDay('2024-06-01');

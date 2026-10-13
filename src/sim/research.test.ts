@@ -61,7 +61,7 @@ function researchDay(s: GameState): void {
 const researchMail = (s: GameState) => s.mail.filter((m) => m.kind === 'research');
 
 describe('каталог технологий', () => {
-  it('тринадцать технологий в порядке показа с русскими названиями', () => {
+  it('пятнадцать технологий в порядке показа с русскими названиями', () => {
     expect(TECHS.map((t) => t.id)).toEqual([...TECH_IDS]);
     expect(TECHS.map((t) => t.name)).toEqual([
       'Механизм внимания',
@@ -77,6 +77,8 @@ describe('каталог технологий', () => {
       'Квантизация',
       'Мультимодальность',
       'Синтетические данные',
+      'Агенты-исследователи',
+      'Интерпретируемость',
     ]);
     for (const t of TECHS) {
       expect(t.description.length).toBeGreaterThan(20);

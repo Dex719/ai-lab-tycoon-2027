@@ -1,7 +1,7 @@
 // Модели соперников: способности по реальным баллам, оценки пропусков, выходы по календарю (FR-12). TSK-007.
 
 import { LABS } from '../data/labs';
-import { RIVAL_MODELS } from '../data/rivalModels';
+import { ALL_RIVAL_MODELS as RIVAL_MODELS } from '../data/rivalCatalog';
 import { benchDef, benchScore, capFromScore, introducedBenchmarks } from './benchmarks';
 import { MARKET_MAX_AGE_DAYS, MARKET_MODELS_PER_LAB, REF_PRICE, RIVAL_TIER_ELO_GAP, RIVAL_TIER_PRICE_RATIO, TIER_SUBS_PRICE } from './constants';
 import { addMail } from './events';

@@ -25,7 +25,7 @@ import {
   TOKENS_PER_USER_DAY,
   TRAIN_FLOP_PER_H100E_DAY,
 } from '../../sim/constants';
-import { END_DAY, formatDateShort, yearOf } from '../../sim/time';
+import { formatDateShort, gameEndDay, yearOf } from '../../sim/time';
 import { refContext, refPrice, servingMult, servingTokensPerH100eDay, subsOpen } from '../../sim/market';
 import { CONTEXT_MAX_LEVEL, contextLabel, maxContext } from '../../sim/research';
 import {
@@ -347,7 +347,7 @@ function RunningBar({ s, t }: { s: GameState; t: TrainingRun }) {
   const perDay = power * TRAIN_FLOP_PER_H100E_DAY;
   const left = Math.max(0, t.flopTotal - t.flopDone);
   const eta = perDay > 0 ? Math.max(1, Math.ceil(left / perDay)) : null;
-  const late = eta !== null && s.day + eta > END_DAY;
+  const late = eta !== null && s.day + eta > gameEndDay(s);
   const waiting = t.failed || awaitingEvent(s, 'training-fail');
   const labelers = labelersCost(p); // оплачены при старте, при отмене не возвращаются
   const targets = p.benchShare > 0 ? p.benchTargets.map((b) => benchDef(b).name).join(', ') : '';
@@ -456,7 +456,7 @@ function Summary(props: { s: GameState; plan: TrainingPlan; est: Est | null; ope
 
   const overhead = trainOverhead(s.day);
   const { days, power, rentDay, rent, cost } = projectNumbers(s, est);
-  const late = days !== null && s.day + days > END_DAY;
+  const late = days !== null && s.day + days > gameEndDay(s);
   const dayText = days !== null ? daysText(days) : null;
   const fc = est.forecast;
   const hasFit = plan.benchShare > 0 && plan.benchTargets.length > 0;

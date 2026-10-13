@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import * as actions from '../sim/actions';
 import { TICK_MS } from '../sim/constants';
 import type { Difficulty } from '../sim/rivalry';
+import type { EndYear } from '../sim/types';
 import { unseenReview } from '../sim/goals';
 import { advanceDay, advanceDays, blockedByChoice } from '../sim/tick';
 import type { GameState, Result, Speed } from '../sim/types';
@@ -55,8 +56,11 @@ export class GameStore {
   }
 
   /** Новая партия. difficulty - сложность соперников (по умолчанию «Обычная»). */
-  newGame(labName: string, opts: { founderName?: string; tutorial?: boolean; seed?: number; difficulty?: Difficulty } = {}): void {
-    const s = actions.newGame(labName, opts.seed ?? (Date.now() ^ 0x5eed) >>> 0, opts.difficulty ?? 'normal');
+  newGame(
+    labName: string,
+    opts: { founderName?: string; tutorial?: boolean; seed?: number; difficulty?: Difficulty; endYear?: EndYear } = {},
+  ): void {
+    const s = actions.newGame(labName, opts.seed ?? (Date.now() ^ 0x5eed) >>> 0, opts.difficulty ?? 'normal', opts.endYear ?? 2024);
     s.founderName = (opts.founderName ?? '').trim();
     s.tutorial = { step: 0, active: opts.tutorial ?? false };
     this.start(s);

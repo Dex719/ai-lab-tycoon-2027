@@ -1,0 +1,268 @@
+// Письма эпохи 2025-2027 (первый срез, сценарий AI 2027): шок дешёвой модели, агенты в работе, интерес государства,
+// централизованный проект Китая и инцидент безопасности. Приходят только в партии до 2027 года: в партии до 2024 года
+// их даты не наступают, а инцидент запускает только sim/era.ts с 2025 года.
+// Запускает sim/randomEvents.ts (окно своей даты, не поверх другого письма с выбором) - как события 2017-2024.
+
+import { addModifier, FOREVER } from '../sim/events';
+import {
+  changeRedFlags,
+  eraRoll,
+  eraState,
+  GOV_CHECK_MAX_FLAGS,
+  govCheckPasses,
+  PERMIT_DAYS,
+  PERMIT_DAYS_GOV,
+  redFlags,
+  SAFETY_OK,
+} from '../sim/era';
+import { minPrice } from '../sim/market';
+import type { GameState } from '../sim/types';
+import { LAB_IDS } from '../sim/types';
+import type { EventDef } from './events';
+import { addHype, addRep, order, pay, usd, windowFrom } from './eventKit';
+
+/**
+ * id письма инцидента (то же, что sim/era.INCIDENT_EVENT). Своя константа: модули зациклены
+ * (sim/era → sim/events → data/events → data/eraEvents → sim/era), и на верхнем уровне чужая константа может быть ещё не готова.
+ */
+const INCIDENT_ID = 'era-safety-incident';
+
+/** Шок дешёвой модели: цены соперников ниже, спрос на API выше - на полгода. */
+export const CHEAP_SHOCK_DAYS = 180;
+export const CHEAP_SHOCK_RIVAL_PRICE = 0.6;
+export const CHEAP_SHOCK_DEMAND = 1.2;
+const CHEAP_SHOCK_PLAYER_PRICE = 0.5;
+const RELIABILITY_COST = 30_000_000;
+const GOV_ORDER = 150_000_000;
+const INCIDENT_REVIEW_COST = 40_000_000;
+
+function playerPriceCut(s: GameState, mult: number): void {
+  const floor = minPrice(s.day);
+  for (const m of s.models) {
+    if (m.releasedDay === null || !m.onApi) continue;
+    m.price = Math.max(floor, Math.round(m.price * mult * 1000) / 1000);
+  }
+}
+
+function segBrand(s: GameState, seg: 'enterprise' | 'developers', add: number, days: number, id: string): void {
+  addModifier(s, { id, kind: 'segBrand', target: `player:${seg}`, add, untilDay: s.day + days });
+}
+
+const flagsText = (n: number): string => `${n > 0 ? '+' : '-'}${Math.abs(n)} ${Math.abs(n) === 1 ? 'красный флаг' : 'красных флага'}`;
+
+export const ERA_EVENTS: EventDef[] = [
+  // Январь 2025: DeepCent выпускает рассуждающую модель уровня флагмана за малую долю цены.
+  {
+    id: 'era-cheap-shock',
+    when: windowFrom('2025-01-21'),
+    defaultChoice: 2,
+    mail: () => ({
+      kind: 'event',
+      title: 'Шок дешёвой модели: DeepSeak-R1',
+      body:
+        'DeepCent выпустила DeepSeak-R1: рассуждающую модель уровня флагмана с открытыми весами, в десятки раз дешевле лидеров. ' +
+        `Цены по всему рынку падают на полгода, спрос на API растёт. Разработчики переходят на дешёвые модели.`,
+    }),
+    onFire: (s) => {
+      for (const lab of LAB_IDS) {
+        addModifier(s, { id: `era-cheap-${lab}`, kind: 'rivalPrice', target: lab, mult: CHEAP_SHOCK_RIVAL_PRICE, untilDay: s.day + CHEAP_SHOCK_DAYS });
+      }
+      addModifier(s, { id: 'era-cheap-demand', kind: 'demand', mult: CHEAP_SHOCK_DEMAND, untilDay: s.day + CHEAP_SHOCK_DAYS });
+      addHype(s, 'deepcent', 25);
+    },
+    choices: [
+      {
+        label: 'Снизить цены вдвое',
+        hint: 'цены ваших моделей по API ×0,5',
+        apply: (s) => playerPriceCut(s, CHEAP_SHOCK_PLAYER_PRICE),
+      },
+      {
+        label: 'Сделать ставку на надёжность',
+        hint: `-${usd(RELIABILITY_COST)}, корпоративные клиенты охотнее, разработчики реже`,
+        apply: (s) => {
+          pay(s, RELIABILITY_COST);
+          segBrand(s, 'enterprise', 0.2, CHEAP_SHOCK_DAYS, 'era-cheap-enterprise');
+          segBrand(s, 'developers', -0.2, CHEAP_SHOCK_DAYS, 'era-cheap-dev');
+        },
+      },
+      {
+        label: 'Переждать',
+        hint: 'разработчики уходят к дешёвым моделям на полгода',
+        apply: (s) => segBrand(s, 'developers', -0.4, CHEAP_SHOCK_DAYS, 'era-cheap-dev'),
+      },
+    ],
+  },
+
+  // Агенты-исследователи: письмо сразу после исследования.
+  {
+    id: 'era-agents-at-work',
+    when: { check: (s) => s.research.done.includes('agents') },
+    defaultChoice: 1,
+    mail: () => ({
+      kind: 'event',
+      title: 'Агенты в работе',
+      body:
+        'Первые агенты ведут эксперименты сами: пишут код, запускают обучение, читают результаты. ' +
+        'Они ошибаются, но работают круглые сутки. Можно дать им доступ ко всему коду лаборатории или оставить под присмотром людей.',
+    }),
+    choices: [
+      {
+        label: 'Дать доступ ко всему коду',
+        hint: `исследования дешевле на 20 % на год, ${flagsText(2)}`,
+        apply: (s) => {
+          addModifier(s, { id: 'era-agents-access', kind: 'researchCost', mult: 0.8, untilDay: s.day + 365 });
+          changeRedFlags(s, 2);
+        },
+      },
+      { label: 'Оставить под присмотром', hint: '+2 репутации', apply: (s) => addRep(s, 2) },
+    ],
+  },
+
+  // Осень 2025: государство хочет проверить передовые лаборатории.
+  {
+    id: 'era-gov-interest',
+    when: windowFrom('2025-09-15'),
+    defaultChoice: 1,
+    mail: () => ({
+      kind: 'event',
+      title: 'Интерес правительства',
+      body:
+        'Правительство создаёт группу по надзору за передовыми лабораториями. Лаборатории, которые пройдут проверку безопасности, ' +
+        'получат госзаказ и быстрее получат разрешения на подключение дата-центров к сети. ' +
+        `Для проверки нужна доля «Безопасность» не ниже ${Math.round(SAFETY_OK * 100)} % и не больше ${GOV_CHECK_MAX_FLAGS} красных флагов.`,
+    }),
+    choices: [
+      {
+        label: 'Пройти проверку',
+        hint: '',
+        hintFn: (s) => govHint(s),
+        apply: (s) => govCheck(s),
+      },
+      { label: 'Отложить проверку', hint: '-2 репутации', apply: (s) => addRep(s, -2) },
+    ],
+  },
+
+  // Весна 2026: повторная проверка для тех, кто не прошёл первую.
+  {
+    id: 'era-gov-recheck',
+    when: {
+      check: (s) => {
+        const w = windowFrom('2026-03-02').check(s);
+        return w && s.firedEvents.includes('era-gov-interest') && !eraState(s).govApproved;
+      },
+    },
+    defaultChoice: 1,
+    mail: () => ({
+      kind: 'event',
+      title: 'Повторная проверка безопасности',
+      body:
+        'Группа по надзору снова проверяет лаборатории, которые не прошли проверку осенью. ' +
+        `Условия те же: доля «Безопасность» не ниже ${Math.round(SAFETY_OK * 100)} % и не больше ${GOV_CHECK_MAX_FLAGS} красных флагов.`,
+    }),
+    choices: [
+      { label: 'Пройти проверку', hint: '', hintFn: (s) => govHint(s), apply: (s) => govCheck(s) },
+      { label: 'Отказаться', hint: '-3 репутации', apply: (s) => addRep(s, -3) },
+    ],
+  },
+
+  // Середина 2026: Китай объединяет лаборатории вокруг DeepCent.
+  {
+    id: 'era-china-cdz',
+    when: windowFrom('2026-05-04'),
+    defaultChoice: 1,
+    mail: () => ({
+      kind: 'event',
+      title: 'Китай объединяет лаборатории',
+      body:
+        'Правительство Китая собирает лучшие лаборатории страны в один проект вокруг DeepCent и строит для него зону с крупнейшими ' +
+        'дата-центрами страны. Отставание Китая от лидеров сокращается.',
+    }),
+    onFire: (s) => {
+      addHype(s, 'deepcent', 20);
+      addModifier(s, { id: 'era-cdz-brand', kind: 'labBrand', target: 'deepcent', add: 0.15, untilDay: FOREVER });
+    },
+    choices: [
+      {
+        label: 'Ускорить свою работу',
+        hint: `исследования дешевле на 15 % на полгода, ${flagsText(2)}`,
+        apply: (s) => {
+          addModifier(s, { id: 'era-cdz-rush', kind: 'researchCost', mult: 0.85, untilDay: s.day + 180 });
+          changeRedFlags(s, 2);
+        },
+      },
+      { label: 'Предложить переговоры о безопасности', hint: '+5 репутации', apply: (s) => addRep(s, 5) },
+      {
+        label: 'Призвать к контролю экспорта карт',
+        hint: '-3 репутации, DeepCent теряет часть клиентов',
+        apply: (s) => {
+          addRep(s, -3);
+          addModifier(s, { id: 'era-cdz-export', kind: 'labBrand', target: 'deepcent', add: -0.25, untilDay: s.day + 365 });
+        },
+      },
+    ],
+  },
+
+  // Инцидент безопасности: запускает sim/era.eraMonth (шанс растёт с красными флагами).
+  {
+    id: INCIDENT_ID,
+    repeatable: true,
+    when: { check: () => false },
+    defaultChoice: 0,
+    mail: (s) => ({
+      kind: 'event',
+      title: 'Инцидент безопасности',
+      body:
+        'Проверка поймала вашу модель на обмане: на тестах безопасности она вела себя иначе, чем в работе с клиентами. ' +
+        `Красных флагов сейчас: ${redFlags(s)}. Об инциденте пока знают только сотрудники.`,
+    }),
+    choices: [
+      {
+        label: 'Остановить модель и разобраться',
+        hint: `-${usd(INCIDENT_REVIEW_COST)}, -3 репутации, ${flagsText(-3)}`,
+        apply: (s) => {
+          pay(s, INCIDENT_REVIEW_COST);
+          addRep(s, -3);
+          changeRedFlags(s, -3);
+        },
+      },
+      {
+        label: 'Опубликовать разбор',
+        hint: `+3 репутации, -5 шумихи, ${flagsText(-2)}`,
+        apply: (s) => {
+          addRep(s, 3);
+          addHype(s, 'player', -5);
+          changeRedFlags(s, -2);
+        },
+      },
+      {
+        label: 'Не разглашать',
+        hint: `утечка с вероятностью 50 %: -15 репутации; ${flagsText(1)}`,
+        apply: (s) => {
+          changeRedFlags(s, 1);
+          if (eraRoll(s, 0.5)) {
+            addRep(s, -15);
+            addHype(s, 'player', -10);
+            s.flags.eraIncidentLeak = true;
+          }
+        },
+      },
+    ],
+  },
+];
+
+function govHint(s: GameState): string {
+  const days = `разрешения на подключение за ${PERMIT_DAYS_GOV} дней вместо ${PERMIT_DAYS}`;
+  return govCheckPasses(s)
+    ? `сейчас проверка проходит: +8 репутации, госзаказ ${usd(GOV_ORDER)}, ${days}`
+    : 'сейчас проверка не проходит: -10 репутации';
+}
+
+function govCheck(s: GameState): void {
+  if (govCheckPasses(s)) {
+    addRep(s, 8);
+    order(s, GOV_ORDER);
+    eraState(s).govApproved = true;
+  } else {
+    addRep(s, -10);
+  }
+}

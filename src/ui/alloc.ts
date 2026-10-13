@@ -3,6 +3,9 @@
 import type { Allocation, PlayerModel } from '../sim/types';
 
 export type AllocKey = keyof Allocation;
+/** Доли эпохи 2025-2027: в процентах они есть, только когда есть в долях мощности (иначе - 0). */
+export type EraAllocKey = 'agents' | 'safety';
+const ERA_KEYS: readonly AllocKey[] = ['agents', 'safety'];
 
 export const ALLOC_ROWS: { key: AllocKey; label: string; hint: string; color: string }[] = [
   { key: 'training', label: 'Обучение', hint: 'Скорость обучения новой модели.', color: '#2f80e4' },
@@ -10,9 +13,16 @@ export const ALLOC_ROWS: { key: AllocKey; label: string; hint: string; color: st
   { key: 'experiments', label: 'Исследования', hint: 'Скорость исследований.', color: '#7b5cd6' },
   { key: 'api', label: 'API', hint: 'Обслуживание запросов по API: корпоративные клиенты и разработчики.', color: '#2e9b4f' },
   { key: 'subs', label: 'Подписки', hint: 'Обслуживание чата для подписчиков.', color: '#1fa8a0' },
+  { key: 'agents', label: 'Агенты', hint: 'Агенты-исследователи ускоряют исследования.', color: '#d4a017' },
+  { key: 'safety', label: 'Безопасность', hint: 'Проверка моделей: меньше красных флагов и инцидентов.', color: '#a63ca0' },
 ];
 
-export type Percents = Record<AllocKey, number>;
+export type Percents = Record<Exclude<AllocKey, EraAllocKey>, number> & Partial<Record<EraAllocKey, number>>;
+
+/** Доля в процентах; нет доли - 0. */
+export function pv(p: Percents, key: AllocKey): number {
+  return p[key] ?? 0;
+}
 
 /** Разложить total на целые части пропорционально весам (метод наибольших остатков); все веса нулевые - поровну. */
 export function distribute(weights: number[], total: number): number[] {
@@ -29,15 +39,20 @@ export function distribute(weights: number[], total: number): number[] {
 
 /** Доли в целых процентах; сумма - доля занятой мощности (до 100), остаток простаивает. */
 export function percentsOf(alloc: Allocation): Percents {
-  const weights = ALLOC_ROWS.map((r) => (Number.isFinite(alloc[r.key]) && alloc[r.key] > 0 ? alloc[r.key] : 0));
+  const weights = ALLOC_ROWS.map((r) => {
+    const v = alloc[r.key] ?? 0;
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  });
   const sum = weights.reduce((a, b) => a + b, 0);
   const out = {} as Percents;
+  // Доли эпохи попадают в проценты, только если они есть в долях мощности.
+  const keep = (k: AllocKey) => !ERA_KEYS.includes(k) || alloc[k] !== undefined;
   if (!(sum > 0)) {
-    ALLOC_ROWS.forEach((r) => (out[r.key] = 0));
+    ALLOC_ROWS.forEach((r) => keep(r.key) && (out[r.key] = 0));
     return out;
   }
   const p = distribute(weights, Math.min(100, Math.round(sum * 100)));
-  ALLOC_ROWS.forEach((r, i) => (out[r.key] = p[i]));
+  ALLOC_ROWS.forEach((r, i) => keep(r.key) && (out[r.key] = p[i]));
   return out;
 }
 
@@ -49,15 +64,18 @@ export function withPercent(cur: Percents, key: AllocKey, value: number): Percen
   const v = Math.max(0, Math.min(100, Math.round(value)));
   const used = Math.min(100, Math.max(totalPercent(cur), v));
   const others = ALLOC_ROWS.map((r) => r.key).filter((k) => k !== key);
-  const next = distribute(others.map((k) => cur[k]), used - v);
-  const out = { ...cur, [key]: v };
-  others.forEach((k, i) => (out[k] = next[i]));
+  const next = distribute(others.map((k) => pv(cur, k)), used - v);
+  const out: Percents = { ...cur, [key]: v };
+  others.forEach((k, i) => {
+    if (ERA_KEYS.includes(k) && cur[k] === undefined && next[i] === 0) return;
+    out[k] = next[i];
+  });
   return out;
 }
 
 /** Наибольшее значение доли key: 100 минус сумма остальных долей (сумма никогда не больше 100 %). */
 export function maxPercent(cur: Percents, key: AllocKey): number {
-  return Math.max(0, 100 - (totalPercent(cur) - cur[key]));
+  return Math.max(0, 100 - (totalPercent(cur) - pv(cur, key)));
 }
 
 /** Поставить долю key в value %, не трогая остальные; значение зажимается в 0…(100 − сумма остальных). */
@@ -68,17 +86,21 @@ export function setPercent(cur: Percents, key: AllocKey, value: number): Percent
 
 /** Сумма долей в процентах. */
 export function totalPercent(p: Percents): number {
-  return ALLOC_ROWS.reduce((a, r) => a + p[r.key], 0);
+  return ALLOC_ROWS.reduce((a, r) => a + pv(p, r.key), 0);
 }
 
 export function toAllocation(p: Percents): Allocation {
   const out = {} as Allocation;
-  for (const r of ALLOC_ROWS) out[r.key] = p[r.key] / 100;
+  for (const r of ALLOC_ROWS) {
+    // Доля эпохи без процентов или с нулём в долях мощности не появляется (старые партии остаются как были).
+    if (ERA_KEYS.includes(r.key) && !(pv(p, r.key) > 0)) continue;
+    out[r.key] = pv(p, r.key) / 100;
+  }
   return out;
 }
 
 export function samePercents(a: Percents, b: Percents): boolean {
-  return ALLOC_ROWS.every((r) => a[r.key] === b[r.key]);
+  return ALLOC_ROWS.every((r) => pv(a, r.key) === pv(b, r.key));
 }
 
 /** Строка о занятой мощности: tone full - занято 100 %, idle - часть мощности простаивает (мягкое предупреждение). */

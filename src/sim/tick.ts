@@ -4,6 +4,7 @@ import { HYPE_MONTHLY_DECAY, HYPE_OWNERS } from './constants';
 import { generateMonthly, progressDay as contractsDay } from './contracts';
 import { introduceDue } from './benchmarks';
 import { datacentersDay } from './datacenters';
+import { eraDay, eraMonth } from './era';
 import { expireChoices, fireDue, pendingChoice, pruneModifiers } from './events';
 import { beginDay, closeMonth, dayStep as financeDay } from './finance';
 import { goalsDay, yearEnd } from './goals';
@@ -13,7 +14,7 @@ import { randomEventDay } from './randomEvents';
 import { progressDay as researchDay } from './research';
 import { releaseDue } from './rivals';
 import { rivalryDay, rivalryMonth } from './rivalry';
-import { dayToDate, END_DAY, isMonthStart } from './time';
+import { dayToDate, gameEndDay, isMonthStart } from './time';
 import { monthlyExposure, progressDay as trainingDay, reviewDay } from './training';
 import type { GameState } from './types';
 
@@ -49,6 +50,7 @@ export function advanceDay(s: GameState): void {
   expireChoices(s);
   fireDue(s);
   datacentersDay(s); // свои дата-центры: этапы стройки, доставка карт (мощность нужна уже сегодня), электричество
+  eraDay(s); // эпоха 2025-2027: письма о разрешениях на подключение к сети
   randomEventDay(s); // случайное письмо с выбором: своё расписание и свой поток случайных чисел
   goalsDay(s); // цели года: выдача в начале года и проверка выполнения
 
@@ -73,11 +75,12 @@ export function advanceDay(s: GameState): void {
     rivalryMonth(s);
     updateSaturation(s);
     pruneModifiers(s);
+    eraMonth(s); // эпоха 2025-2027: красные флаги, репутация за безопасность, инциденты (свой поток случайных чисел)
     if (dayToDate(s.day).month === 12) yearEnd(s); // 31 декабря: итоги года и цели следующего
   }
 
   if (s.outcome) return; // банкротство
-  if (s.day >= END_DAY) {
+  if (s.day >= gameEndDay(s)) {
     // Победа - 1-е место на «Арене» среди моделей, доступных по API, в последний день игры.
     s.outcome = playerBestArenaRank(s) === 1 ? 'victory' : 'finished';
     return;

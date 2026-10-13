@@ -168,6 +168,7 @@ export const GOALS: GoalDef[] = [
   techGoal('tech-rlhf', 'rlhf', 'Обучение на отзывах людей (RLHF)', { reputation: 1 }),
   techGoal('tech-codetrain', 'codetrain', 'Обучение на коде', { reputation: 1 }),
   techGoal('tech-cot', 'cot', 'Цепочки рассуждений', { reputation: 1 }),
+  techGoal('tech-agents', 'agents', 'Агенты-исследователи', { reputation: 2 }),
   revenueGoal('rev-300k', 300_000, { moneyK: 0.5 }),
   revenueGoal('rev-1m', 1_000_000, { moneyK: 0.5 }),
   revenueGoal('rev-3m', 3_000_000, { moneyK: 0.5 }),
@@ -176,6 +177,8 @@ export const GOALS: GoalDef[] = [
   revenueGoal('rev-40m', 40_000_000, { moneyK: 0.5 }),
   revenueGoal('rev-300m', 300_000_000, { moneyK: 0.5 }),
   revenueGoal('rev-500m', 500_000_000, { moneyK: 0.5 }),
+  revenueGoal('rev-1b', 1_000_000_000, { moneyK: 1 }),
+  revenueGoal('rev-2b', 2_000_000_000, { moneyK: 1 }),
   shareGoal('share-5', 0.05, { moneyK: 0.5, reputation: 1 }),
   shareGoal('share-10', 0.1, { moneyK: 0.5, reputation: 1 }),
   shareGoal('share-15', 0.15, { moneyK: 0.5, reputation: 1 }),
@@ -196,6 +199,10 @@ export const GOALS_BY_YEAR: Record<number, string[]> = {
   2022: ['rev-40m', 'chat-model', 'rank-3', 'tech-cot'],
   2023: ['rev-300m', 'subs-500k', 'rank-3', 'two-models'],
   2024: ['rev-500m', 'subs-1m', 'share-15', 'rank-3'],
+  // Эпоха 2025-2027 (только в партии до 2027 года).
+  2025: ['tech-agents', 'rev-1b', 'rank-3', 'share-15', 'new-model'],
+  2026: ['rev-1b', 'rank-3', 'two-models', 'share-15', 'new-model'],
+  2027: ['rev-2b', 'rank-3', 'two-models', 'share-15', 'new-model'],
 };
 
 export function findGoal(id: string): GoalDef | undefined {

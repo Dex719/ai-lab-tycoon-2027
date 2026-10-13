@@ -31,7 +31,9 @@ export type TechId =
   | 'cot'
   | 'quant'
   | 'multimodal'
-  | 'synthetic';
+  | 'synthetic'
+  | 'agents'
+  | 'interp';
 export const TECH_IDS: readonly TechId[] = [
   'attention',
   'scaling',
@@ -46,6 +48,8 @@ export const TECH_IDS: readonly TechId[] = [
   'quant',
   'multimodal',
   'synthetic',
+  'agents',
+  'interp',
 ];
 /** Исследования-цепочки с уровнями: «Алгоритмические улучшения» (без конца) и «Длинный контекст» (до последнего уровня). */
 export type ChainTech = 'algo' | 'context';
@@ -166,6 +170,10 @@ export interface Allocation {
   experiments: number; // исследования (ключ не меняется)
   api: number; // обслуживание запросов по API
   subs: number; // обслуживание чата подписчиков
+  /** Эпоха 2025-2027 (sim/era.ts): агенты-исследователи. Нет поля - 0 (старые сохранения и партии до 2025 года). */
+  agents?: number;
+  /** Эпоха 2025-2027: проверка безопасности моделей. Нет поля - 0. */
+  safety?: number;
 }
 
 export interface TrainingPlan {
@@ -370,6 +378,19 @@ export interface YearlyState {
   lastFired: Record<string, number>; // id случайного события -> день последнего письма
 }
 
+/** Год конца партии: выбирается при новой игре; нет поля (старые сохранения) - 2024. */
+export type EndYear = 2024 | 2027;
+export const END_YEARS: readonly EndYear[] = [2024, 2027];
+
+/** Эпоха 2025-2027 (sim/era.ts): безопасность, инциденты, разрешения на подключение к сети. Свой поток случайных чисел. */
+export interface EraState {
+  rng: number; // состояние mulberry32 инцидентов
+  redFlags: number; // «красные флаги»: признаки, что модели обходят проверки
+  incidents: number; // сколько инцидентов было за партию
+  govApproved: boolean; // государственная проверка пройдена
+  permits: Record<string, number>; // площадка -> день, когда разрешение на подключение к сети готово
+}
+
 export interface GameState {
   version: 1;
   seed: number;
@@ -423,6 +444,10 @@ export interface GameState {
   };
   /** Обучение для новичков: номер текущего шага (с 0) и включено ли оно. */
   tutorial: { step: number; active: boolean };
+  /** Конец партии: 31.12.2024 или 31.12.2027 (time.gameEndDay). Нет поля - 2024. */
+  endYear?: EndYear;
+  /** Эпоха 2025-2027 (sim/era.ts). Нет поля - создаётся при первом обращении. */
+  era?: EraState;
   /** Сложность выбирается в главном меню и не меняется за игру (rivalry.DIFFICULTY). */
   difficulty: Difficulty;
   /** Соперники с характерами: накал, ходы, поправки к моделям, память (rivalry.ts). */

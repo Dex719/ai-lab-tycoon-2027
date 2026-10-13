@@ -76,7 +76,7 @@ const { triggerEvent } = vi.hoisted(() => ({ triggerEvent: vi.fn() }));
 
 // Мощность считаем просто: H100e = число арендованных H100 × доля. Почту и события подменяем.
 vi.mock('./compute', () => ({
-  pool: (s: GameState, kind: keyof GameState['compute']['alloc']) => s.compute.rented.h100 * s.compute.alloc[kind],
+  pool: (s: GameState, kind: keyof GameState['compute']['alloc']) => s.compute.rented.h100 * (s.compute.alloc[kind] ?? 0),
   rentPerDay: () => 0,
 }));
 vi.mock('./events', () => ({

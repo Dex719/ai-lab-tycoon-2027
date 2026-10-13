@@ -102,3 +102,8 @@
 
 /* Значок «Новое» на ярлыке рабочего стола. */
 .desk-icon .desk-new { position: absolute; top: 4px; right: 4px; margin: 0; }
+
+/* Эпоха 2025-2027: разрешение на подключение большого дата-центра к сети. */
+.dc-permit { font-weight: 600; }
+.dc-permit.ok { color: #1d6b36; }
+.dc-permit.wait { color: #a85a00; }

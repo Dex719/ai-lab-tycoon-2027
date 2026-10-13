@@ -33,6 +33,7 @@ import type { GameState, GpuDef, HypeOwner, Mail, PlayerModel } from '../sim/typ
 import { GPUS } from './gpus';
 import { LABS } from './labs';
 import { EARLY_EVENTS } from './earlyEvents';
+import { ERA_EVENTS } from './eraEvents';
 import { HISTORY_EVENTS } from './historyEvents';
 import { RANDOM_EVENTS } from './randomEvents';
 
@@ -545,7 +546,7 @@ export const EVENTS: EventDef[] = [
  * Ранние заказы и гранты 2017-2019, ещё события 2017-2024 и случайные письма с выбором (отдельные файлы).
  * Их запускает sim/randomEvents.ts (в окне своей даты или по жребию), а не fireDue: EVENTS остаётся прежним набором.
  */
-export const EXTRA_EVENTS: EventDef[] = [...EARLY_EVENTS, ...HISTORY_EVENTS, ...RANDOM_EVENTS];
+export const EXTRA_EVENTS: EventDef[] = [...EARLY_EVENTS, ...HISTORY_EVENTS, ...RANDOM_EVENTS, ...ERA_EVENTS];
 
 /**
  * Событие по id: сначала EVENTS, затем письма с выбором соперников (RIVALRY_EVENTS из sim/rivalry.ts).

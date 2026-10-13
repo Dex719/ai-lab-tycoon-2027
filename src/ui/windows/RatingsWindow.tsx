@@ -7,7 +7,8 @@ import { expectedLeaderElo, leaderboard, marketArenaRank, type BoardRow } from '
 import { contextLabel } from '../../sim/research';
 import { findRivalDefIn, rivalContextIn } from '../../sim/rivalry';
 import { ARENA_PLACE_TITLE, bestArenaPlace } from '../arena';
-import { END_DAY, formatDateShort, yearOf } from '../../sim/time';
+import { formatDateShort, gameEndDay, yearOf } from '../../sim/time';
+import { endYearOf, withEnd } from '../endText';
 import type { BenchmarkDef, BenchmarkId, GameState } from '../../sim/types';
 import { fmtElo, fmtNum, fmtPct } from '../format';
 import { IconAlert, IconLock } from '../icons';
@@ -422,14 +423,14 @@ export function ArenaTab({ s }: WindowProps) {
             label: myRank !== null ? `Сейчас среди ${fmtNum(onSale)} моделей в продаже` : 'Ваших моделей в продаже нет',
             title: TIP_RANK,
           },
-          { value: fmtRank(1), label: `Цель: среди моделей в продаже на ${formatDateShort(END_DAY)}`, title: TIP_GOAL },
+          { value: fmtRank(1), label: `Цель: среди моделей в продаже на ${formatDateShort(gameEndDay(s))}`, title: withEnd(s, TIP_GOAL) },
           // Планка победы раскрывает будущее: показываем её только в последний год партии.
-          ...(yearOf(s.day) >= 2024
+          ...(yearOf(s.day) >= endYearOf(s)
             ? [
                 {
                   value: expected !== null ? `≈ ${fmtElo(expected)}` : '-',
-                  label: 'Ожидаемый лидер к концу 2024, Эло',
-                  title: TIP_EXPECTED,
+                  label: withEnd(s, 'Ожидаемый лидер к концу 2024, Эло'),
+                  title: withEnd(s, TIP_EXPECTED),
                 },
               ]
             : []),

@@ -28,6 +28,7 @@ import {
   usedKw,
 } from '../../sim/datacenters';
 import { formatDate } from '../../sim/time';
+import { dcSizesFor, needsPermit, PERMIT_FEE, permitDays, permitReadyText, permitStatus, requestPermit } from '../../sim/era';
 import type { Datacenter, GameState, GpuId } from '../../sim/types';
 import { ConfirmDialog, Dialog, ErrorText, ProgressBar, Range } from '../components/common';
 import { fmtH100e as fmtH, fmtInt, fmtMoney, fmtNum, ruPlural } from '../format';
@@ -117,6 +118,14 @@ function SiteFacts({ s, def }: { s: GameState; def: DcSiteDef }) {
       </dd>
       <dt>Стройка 1 МВт</dt>
       <dd className="red">{fmtMoney(buildCost(s, def.id, 1))}</dd>
+      {permitStatus(s, def.id) !== 'none' && (
+        <>
+          <dt>Подключение к сети</dt>
+          <dd className={permitStatus(s, def.id) === 'granted' ? 'dc-permit ok' : 'dc-permit wait'}>
+            {permitStatus(s, def.id) === 'granted' ? 'разрешение получено' : `ответ ${permitReadyText(s, def.id)}`}
+          </dd>
+        </>
+      )}
     </dl>
   );
 }
@@ -259,6 +268,10 @@ function SiteCard(props: {
 function BuildDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClose: () => void }) {
   const [mw, setMw] = useState<number>(DC_SIZES[0]);
   const [error, setError] = useState<string | null>(null);
+  const sizes = dcSizesFor(s);
+  const permit = needsPermit(mw) ? permitStatus(s, def.id) : null;
+  // Большой дата-центр: сначала заявка на подключение к сети, стройка - после разрешения.
+  const askPermit = permit === 'none';
   const cost = buildCost(s, def.id, mw);
   const g = bestGpu(s);
   const cards = gpusPerMw(def.id, g) * mw;
@@ -267,17 +280,22 @@ function BuildDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClos
   return (
     <ConfirmDialog
       title={`Стройка: ${def.name}`}
-      confirmLabel="Построить"
+      confirmLabel={askPermit ? 'Подать заявку' : 'Построить'}
       onClose={onClose}
       onConfirm={() => {
-        const r = store.dispatch(actions.buildDatacenter, def.id, mw);
+        const r = askPermit ? store.dispatch(requestPermit, def.id) : store.dispatch(actions.buildDatacenter, def.id, mw);
         if (r.ok) onClose();
         else setError(r.error);
       }}
     >
       <div className="dc-dialog">
-        <div className="dc-sizes" role="radiogroup" aria-label="Мощность дата-центра">
-          {DC_SIZES.map((x) => (
+        <div
+          className="dc-sizes"
+          role="radiogroup"
+          aria-label="Мощность дата-центра"
+          style={sizes.length > 4 ? { gridTemplateColumns: 'repeat(3, 1fr)' } : undefined}
+        >
+          {sizes.map((x) => (
             <button
               key={x}
               type="button"
@@ -289,12 +307,34 @@ function BuildDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClos
                 setError(null);
               }}
             >
-              <b>{x} МВт</b>
+              <b>{x >= 1000 ? `${x / 1000} ГВт` : `${x} МВт`}</b>
               <span>{fmtMoney(buildCost(s, def.id, x))}</span>
             </button>
           ))}
         </div>
         <dl className="dc-kv dc-sum">
+          {permit !== null && (
+            <>
+              <dt>Подключение к сети</dt>
+              <dd className={permit === 'granted' ? 'dc-permit ok' : 'dc-permit wait'}>
+                {permit === 'granted' ? 'разрешение получено' : permit === 'pending' ? 'заявка подана' : 'нужна заявка'}
+              </dd>
+              {permit === 'none' && (
+                <>
+                  <dt>Заявка</dt>
+                  <dd className="red">
+                    {fmtMoney(PERMIT_FEE)}, ответ через {permitDays(s)} дн.
+                  </dd>
+                </>
+              )}
+              {permit === 'pending' && (
+                <>
+                  <dt>Ответ</dt>
+                  <dd>{permitReadyText(s, def.id)}</dd>
+                </>
+              )}
+            </>
+          )}
           <dt>Стоимость</dt>
           <dd className="red">{fmtMoney(cost)}</dd>
           <dt>Срок</dt>
