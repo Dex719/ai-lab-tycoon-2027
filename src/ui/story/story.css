@@ -167,3 +167,109 @@
   .flea-list { max-height: 200px; border-right: none; border-bottom: 1px solid var(--line); }
   .rig-top { grid-template-columns: 1fr; }
 }
+
+/* ---------- 3D: виды комнаты, монитора и системного блока ---------- */
+.story-3d { position: absolute; inset: 0; z-index: 0; }
+.story-3d.pointer canvas { cursor: pointer; }
+.scene-tip {
+  position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; display: flex; flex-direction: column; gap: 1px;
+  max-width: 300px; padding: 6px 10px; background: #17181b; border: 1px solid #55575d; border-radius: 3px;
+  color: #c9ccd1; font-size: 13px; line-height: 1.35; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.scene-tip b { color: #fff; font-weight: 600; }
+.focus-backdrop { position: absolute; inset: 0; z-index: 3; }
+.room-hint {
+  position: absolute; left: 16px; bottom: 16px; z-index: 2; pointer-events: none; padding: 8px 12px;
+  background: rgba(23, 24, 27, 0.88); border: 1px solid #3a3b40; border-radius: 3px; color: #d6d8dc; font-size: 13px; line-height: 1.55;
+}
+.room-hint b { color: #ffd28a; font-weight: 600; }
+.focus-nav { position: absolute; top: 12px; z-index: 950; display: flex; gap: 6px; align-items: center; }
+.focus-x {
+  width: 34px; height: 28px; display: grid; place-items: center; background: #232428; color: #fff; border: 1px solid #55575d;
+  border-radius: 2px; cursor: pointer;
+}
+.focus-x:hover { background: #c42b1c; border-color: #c42b1c; }
+.focus-nav .btn.small { height: 28px; }
+
+/* Экран монитора: рабочий стол компьютера 2019 года поверх 3D-экрана */
+.mon-screen {
+  position: absolute; z-index: 4; display: flex; flex-direction: column; overflow: hidden;
+  opacity: 0; pointer-events: none; transition: opacity 0.18s ease-out;
+}
+.mon-screen.on { opacity: 1; pointer-events: auto; }
+.mon-screen.plain { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .mon-screen { transition: none; } }
+.desk.mon-desk { position: relative; flex: 1; overflow: hidden; background: transparent; }
+.mon-icons {
+  position: absolute; left: 6px; top: 8px; bottom: 8px; z-index: 1; display: grid; grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 80px); grid-auto-columns: 86px; gap: 4px; align-content: start;
+}
+.desk-icon.mon-icon { width: 86px; padding: 4px 2px; }
+.desk-icon.mon-icon .icon-label { font-size: 13px; }
+.desk-icon.mon-icon.selected { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.25); }
+.mon-taskbar {
+  height: 32px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px; position: relative; z-index: 900;
+  background: #121418; color: #e8e9eb; border-top: 1px solid #2a2c31;
+}
+.mon-taskbar .task-win { height: 28px; font-size: 12px; color: #e8e9eb; }
+.mon-clock { margin-left: auto; font-size: 12px; color: #c9ccd1; font-variant-numeric: tabular-nums; padding-right: 4px; }
+
+/* Меню игры в верхней панели */
+.tb-menu-wrap { position: relative; display: flex; }
+.tb-menu {
+  height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 6px; background: none; color: var(--bar-text);
+  border: 1px solid #4a4b50; border-radius: 2px; cursor: pointer; font-size: 13px;
+}
+.tb-menu:hover, .tb-menu.on { background: rgba(255, 255, 255, 0.1); }
+.start-menu.tb-menu-list { top: 34px; bottom: auto; left: 0; }
+
+/* Панель сборки системного блока */
+.pc-sub { margin: 10px 0 2px; font-size: 12px; font-weight: 600; color: #b9bcc2; }
+.muted-d { color: #9a9da3; font-weight: 400; }
+.pc-opt { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 0; border-top: 1px solid #34353a; }
+.pc-opt-main { min-width: 0; }
+.pc-opt-t { color: #fff; font-size: 13px; line-height: 1.3; }
+.pc-opt-d { color: #a9acb2; font-size: 12px; line-height: 1.35; }
+.pc-opt-price { grid-column: 2; grid-row: 1; text-align: right; color: #f3d48a; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-opt-act { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+.pc-opt-act:empty { display: none; }
+.pc-ok { color: #8fd9a2; }
+.pc-off { color: #a9acb2; }
+.pc-empty { padding: 7px 0; border-top: 1px dashed #44464c; color: #a9acb2; font-size: 12px; }
+.pc-note { margin: 6px 0; font-size: 12px; line-height: 1.4; color: #a9acb2; }
+.pc-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pc-list { display: flex; flex-direction: column; }
+.pc-item {
+  display: flex; justify-content: space-between; gap: 10px; padding: 8px 4px; background: none; border: none; border-top: 1px solid #34353a;
+  color: #e8e9eb; font-size: 13px; text-align: left; cursor: pointer;
+}
+.pc-item:hover { background: #2d2e33; }
+.pc-item-v { color: #f3d48a; font-variant-numeric: tabular-nums; text-align: right; }
+.pc-hint { margin-top: 8px; font-size: 12px; color: #9a9da3; }
+.story-side .error { color: #ff8a8a; }
+
+/* Схема корпуса без 3D */
+.case2d {
+  position: absolute; left: 0; top: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 16px; background: #1b1f25;
+}
+.case2d-title { color: #e8e9eb; font-size: 15px; font-weight: 600; }
+.case-diagram { width: min(520px, 100%); max-height: calc(100% - 40px); }
+.cd-case { fill: #24262a; stroke: #55575d; }
+.cd-part { cursor: pointer; }
+.cd-part rect, .cd-part circle { fill: #3a3d44; stroke: #6b6f77; }
+.cd-part .cd-fill { fill: #4f6478; }
+.cd-part .cd-slot { fill: #2a2c31; stroke-dasharray: 3 3; }
+.cd-part text { fill: #e8e9eb; font-size: 12px; pointer-events: none; }
+.cd-part:hover rect, .cd-part:hover circle { stroke: #ffd28a; }
+.cd-part.on rect, .cd-part.on circle { stroke: #ffd28a; stroke-width: 2; }
+
+@media (max-width: 760px) {
+  .story-side.pc-panel { left: 8px; right: 8px; top: auto; width: auto; height: 52%; }
+  .room-hint { left: 8px; right: 8px; bottom: 8px; }
+  .tb-menu span { display: none; }
+}
+@media (max-width: 767px) {
+  .story-topbar .topbar-left { overflow: visible; }
+  .story-topbar .tb-menu { padding: 0 6px; }
+}

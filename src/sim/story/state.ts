@@ -1,6 +1,7 @@
 // Режим «История»: начальное состояние главы 1 и мелкие общие помощники.
 
 import { CARD_MODELS } from '../../data/story/hardware';
+import { START_PC } from '../../data/story/parts';
 import { dateToDay } from '../time';
 import type { StoryLedger, StoryLog, StoryState } from './types';
 
@@ -17,7 +18,7 @@ export function emptyStoryLedger(): StoryLedger {
 export function createStoryState(labName: string, playerName: string, seed: number): StoryState {
   return {
     kind: 'story',
-    version: 1,
+    version: 2,
     chapter: 1,
     seed,
     rng: seed >>> 0,
@@ -37,6 +38,7 @@ export function createStoryState(labName: string, playerName: string, seed: numb
           used: false,
           failPerMonth: 0,
           on: true,
+          installed: true,
           boughtDay: STORY_START_DAY - 400,
           paid: CARD_MODELS.gtx1080ti.usedPrice,
         },
@@ -45,6 +47,8 @@ export function createStoryState(labName: string, playerName: string, seed: numb
       eco: false,
       fan: false,
       extension: false,
+      pc: { ...START_PC },
+      spare: [],
     },
     power: { kwhMonth: 0, tripped: false, trips: 0, lastTripDay: null, momPaysHalf: false, lastBill: 0 },
     flea: { offers: [], deliveries: [], nextNum: 1, nextOfferDay: STORY_START_DAY + 10, bought: 0, scammed: 0 },

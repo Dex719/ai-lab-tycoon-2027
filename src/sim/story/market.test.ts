@@ -3,6 +3,7 @@ import { SELLERS } from '../../data/story/sellers';
 import { newStory } from './actions';
 import { chooseScene } from './chapter';
 import { addGoshaServerOffer, buyOffer, fleaDay, generateOffer, haggle, PREPAY_DAYS } from './flea';
+import { buyPart } from './pc';
 import { buyShopCard, buyStage, shopCards } from './rig';
 import { dateToDay } from '../time';
 import type { StoryState } from './types';
@@ -23,17 +24,21 @@ describe('магазин', () => {
     expect(shopCards(s).map((m) => m.id)).not.toContain('rtx2070');
   });
 
-  it('покупка списывает деньги и ставит карту; места в корпусе на 2 карты', () => {
+  it('покупка списывает деньги и ставит карту; на стартовой плате 2 слота, дальше нужны плата, блок питания и стенд', () => {
     const s = fresh();
     s.cash = 5000;
     expect(buyShopCard(s, 'rtx2060').ok).toBe(true);
     expect(s.cash).toBe(5000 - 349);
     expect(s.rig.cards).toHaveLength(2);
-    const r = buyShopCard(s, 'rtx2060');
-    expect(r).toEqual({ ok: false, error: 'Места нет. Нужен «Открытый стенд»' });
+    expect(buyShopCard(s, 'rtx2060')).toEqual({ ok: false, error: 'На материнской плате нет свободного слота PCIe' });
+    expect(buyPart(s, 'mb_b450').ok).toBe(true); // 3 слота, в корпус влезает 3 карты
+    expect(buyShopCard(s, 'rtx2060')).toEqual({ ok: false, error: 'Блок питания не потянет: нужно 670 Вт, а он на 650 Вт' });
+    expect(buyPart(s, 'psu850').ok).toBe(true);
+    expect(buyShopCard(s, 'rtx2060').ok).toBe(true);
+    expect(buyShopCard(s, 'rtx2060')).toEqual({ ok: false, error: 'Места нет. Нужен «Открытый стенд»' });
     expect(buyStage(s, 'rack').ok).toBe(false); // сначала стенд
     expect(buyStage(s, 'bench').ok).toBe(true);
-    expect(buyShopCard(s, 'rtx2060').ok).toBe(true);
+    expect(buyShopCard(s, 'rtx2060')).toEqual({ ok: false, error: 'На материнской плате нет свободного слота PCIe' });
   });
 
   it('без денег карта не покупается', () => {

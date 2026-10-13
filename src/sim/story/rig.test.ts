@@ -14,6 +14,9 @@ function busyRig(cards: number): StoryState {
   chooseScene(s, 1);
   buyStage(s, 'bench');
   buyStage(s, 'rack');
+  // Плата на 6 карт и большой блок питания: здесь проверяется сеть комнаты, а не сборка.
+  s.rig.pc.board = 'mb_mining';
+  s.rig.pc.psu = 'psu1600';
   s.cash = 0;
   for (let i = 1; i < cards; i++) installCard(s, 'gtx1080ti', { used: true, failPerMonth: 0, paid: 0 });
   // Карты под нагрузкой: берём заказ на картах.
@@ -117,7 +120,7 @@ describe('сохранение главы', () => {
     broken.rig.cards[0].model = 'rtx9090';
     expect(deserializeStory(JSON.stringify(broken))).toEqual({ ok: false, error: 'Сохранение повреждено (rig.cards).' });
     const other = JSON.parse(serializeStory(s));
-    other.version = 2;
+    other.version = 3;
     expect(deserializeStory(JSON.stringify(other)).ok).toBe(false);
   });
 });

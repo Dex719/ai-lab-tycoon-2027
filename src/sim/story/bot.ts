@@ -5,7 +5,30 @@ import { sceneDef } from '../../data/story/scenes';
 import { chooseScene } from './chapter';
 import { buyOffer, buyProblem, haggle, offerOpen } from './flea';
 import { playerPay, takeJob, takeProblem } from './jobs';
-import { buyFan, buyShopCard, buyStage, cardModel, effectiveTflops, loadWatts, nextStage, placeProblem, powerLevel, powerLimit, roomTemp, shopCards, setEco } from './rig';
+import { PARTS, type PartId } from '../../data/story/parts';
+import { buyPart, ramPlan, setRam } from './pc';
+import {
+  boardOf,
+  buyFan,
+  buyShopCard,
+  buyStage,
+  cardModel,
+  cpuThrottled,
+  effectiveTflops,
+  loadWatts,
+  nextStage,
+  placeProblem,
+  powerLevel,
+  powerLimit,
+  psuLoad,
+  psuOf,
+  ramGb,
+  roomTemp,
+  setEco,
+  shopCards,
+  slotProblem,
+  throttled,
+} from './rig';
 import { storyBlocked, storyDay } from './tick';
 import type { StoryState } from './types';
 
@@ -36,14 +59,31 @@ export function botAct(s: StoryState, opts: BotOptions = {}): void {
     takeJob(s, j.id);
   }
 
-  // Железо: место, вентилятор, карты.
-  if (s.rig.cards.length >= RIG_STAGE_DEFS[s.rig.stage].slots) {
-    const next = nextStage(s);
-    if (next && next !== 'rack' && s.cash - RIG_STAGE_DEFS[next].price > reserve) buyStage(s, next);
+  // Железо: место (подставка или плата), блок питания, охлаждение, ОЗУ, карты.
+  const afford = (price: number) => s.cash - price > reserve;
+  if (slotProblem(s)) {
+    const stage = RIG_STAGE_DEFS[s.rig.stage];
+    if ((boardOf(s).pcie ?? 0) < stage.slots) {
+      const board: PartId = s.rig.stage === 'case' ? 'mb_b450' : 'mb_mining';
+      if (afford(PARTS[board].retail ?? 0)) buyPart(s, board);
+    } else {
+      const next = nextStage(s);
+      if (next && next !== 'rack' && afford(RIG_STAGE_DEFS[next].price)) buyStage(s, next);
+    }
   }
+  // Блок питания с запасом под ещё одну карту.
+  const nextPsu = (['psu850', 'psu1200', 'psu1600'] as PartId[]).find((p) => (PARTS[p].watts ?? 0) > (psuOf(s).watts ?? 0));
+  if (nextPsu && psuLoad(s, 250) > (psuOf(s).watts ?? 0) && afford((PARTS[nextPsu].retail ?? 0) + 200)) buyPart(s, nextPsu);
   if (!s.rig.fan && roomTemp(s) > 31 && s.cash > FAN_PRICE + reserve) buyFan(s);
+  if (throttled(s) && s.rig.stage === 'case' && s.rig.pc.fans < 4 && afford(8)) buyPart(s, 'fan120');
+  if (cpuThrottled(s) && s.rig.pc.cooler === 'cool_box' && afford(35)) buyPart(s, 'cool_212');
+  if (ramGb(s) < 32 && s.jobs.board.some((j) => j.ramGb > ramGb(s))) {
+    const slots = boardOf(s).ramSlots ?? 0;
+    const plan = slots >= 4 ? ramPlan(s, 'ram8', 4) : ramPlan(s, 'ram16', 2);
+    if (afford(plan.cost + 150)) setRam(s, plan.ram, plan.count);
+  }
   for (const o of [...s.flea.offers]) {
-    if (!offerOpen(s, o) || o.delivery !== 'meet' || cardModel(o.model).server) continue;
+    if (!offerOpen(s, o) || o.delivery !== 'meet' || !o.model || cardModel(o.model).server) continue;
     if (o.chat.length === 0) haggle(s, o.id, Math.round(o.ask * 0.85));
     if (offerOpen(s, o) && !buyProblem(s, o) && s.cash - o.ask > reserve && powerAfter(s, o.model)) buyOffer(s, o.id);
   }

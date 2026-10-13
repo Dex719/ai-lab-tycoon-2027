@@ -3,11 +3,18 @@
 import { useState, type ReactNode } from 'react';
 import { CARD_MODELS, FAN_COOLING, FAN_PRICE, RIG_STAGE_DEFS, type CardModel, type CardModelId } from '../../data/story/hardware';
 import { SELLERS } from '../../data/story/sellers';
-import { buyProblem, offerBlurb, offerOpen } from '../../sim/story/flea';
+import { PARTS, type PartId } from '../../data/story/parts';
+import { buyProblem, itemName, offerBlurb, offerOpen } from '../../sim/story/flea';
+import { partProblem, ramOptions, ramProblem, type RamPlan } from '../../sim/story/pc';
 import { ACTIVE_COMPUTE_MAX, PARTNER_CUT, playerPay, takeProblem } from '../../sim/story/jobs';
 import {
   cardModel,
+  cpuThrottled,
   effectiveTflops,
+  installedCards,
+  psuLoad,
+  psuOf,
+  ramGb,
   loadWatts,
   maxVram,
   nextStage,
@@ -42,11 +49,17 @@ function powerAfter(s: StoryState, model: CardModelId): { watts: number; limit: 
 function PowerAfterRow({ s, model }: { s: StoryState; model: CardModelId }) {
   const { watts, limit } = powerAfter(s, model);
   const cls = watts > limit ? 'bad' : watts >= limit * 0.85 ? 'warn' : undefined;
+  const psu = psuLoad(s, CARD_MODELS[model].watts * (s.rig.eco ? 0.7 : 1));
+  const psuMax = psuOf(s).watts ?? 0;
   return (
     <>
       <span>Сеть под нагрузкой после покупки</span>
       <span className={cls}>
         {fmtW(watts)} из {fmtW(limit)}
+      </span>
+      <span>Блок питания после покупки</span>
+      <span className={psu > psuMax ? 'bad' : undefined}>
+        {fmtW(psu)} из {fmtW(psuMax)}
       </span>
     </>
   );
@@ -80,9 +93,18 @@ function estimateDays(s: StoryState, j: Job): number | null {
   return Math.ceil(((j.work - j.done) * gpuJobs) / tf);
 }
 
-function JobReq({ j }: { j: Job }) {
+function JobReq({ s, j }: { s: StoryState; j: Job }) {
   if (j.kind === 'manual') return <span>Руками, без карты</span>;
-  return <span>Карта от {j.vramGb} ГБ</span>;
+  return (
+    <span>
+      Карта от {j.vramGb} ГБ
+      {j.ramGb > 0 && (
+        <>
+          , <span className={ramGb(s) < j.ramGb ? 'bad' : undefined}>ОЗУ от {j.ramGb} ГБ</span>
+        </>
+      )}
+    </span>
+  );
 }
 
 export function JobsWindow({ s }: { s: StoryState }) {
@@ -104,7 +126,10 @@ export function JobsWindow({ s }: { s: StoryState }) {
           Мощность карт: <b>{fmtTf(tf)} TFLOPS</b>
         </span>
         <span>
-          Память: <b>до {maxVram(s)} ГБ</b>
+          Видеопамять: <b>до {maxVram(s)} ГБ</b>
+        </span>
+        <span>
+          ОЗУ: <b>{ramGb(s)} ГБ</b>
         </span>
         <span>
           Рейтинг: <b>{s.rating.toFixed(1).replace('.', ',')} из 5</b>
@@ -137,7 +162,7 @@ export function JobsWindow({ s }: { s: StoryState }) {
                       <div className="sw-m">{j.client}</div>
                     </td>
                     <td>
-                      <JobReq j={j} />
+                      <JobReq s={s} j={j} />
                     </td>
                     <td className={`num${late ? ' bad' : ''}`}>{est === null ? 'нет карт' : `≈ ${days(est)}`}</td>
                     <td className="num">{days(j.days)}</td>
@@ -164,6 +189,7 @@ export function JobsWindow({ s }: { s: StoryState }) {
             const est = j.kind === 'contest' ? null : estimateDays(s, j);
             const late = est !== null && est > left;
             const noCard = j.kind !== 'manual' && maxVram(s) < j.vramGb;
+            const noRam = j.kind !== 'manual' && ramGb(s) < j.ramGb;
             return (
               <div className="card sw-job" key={j.id}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -188,7 +214,8 @@ export function JobsWindow({ s }: { s: StoryState }) {
                   </button>
                 </div>
                 {noCard && <div className="error">Нет включённой карты с памятью от {j.vramGb} ГБ: заказ стоит.</div>}
-                {late && !noCard && <div className="error">Не успеваете к сроку: нужна мощность или меньше заказов.</div>}
+                {noRam && !noCard && <div className="error">В компьютере {ramGb(s)} ГБ ОЗУ, а нужно от {j.ramGb} ГБ: заказ стоит.</div>}
+                {late && !noCard && !noRam && <div className="error">Не успеваете к сроку: нужна мощность или меньше заказов.</div>}
               </div>
             );
           })}
@@ -319,6 +346,7 @@ export function ShopWindow({ s }: { s: StoryState }) {
           </tr>
         </tbody>
       </table>
+      <ShopParts s={s} onError={setError} />
       <ErrorText error={error} />
       {buy && (
         <BuyConfirm
@@ -383,7 +411,123 @@ export function ShopWindow({ s }: { s: StoryState }) {
   );
 }
 
+/** Комплектующие системного блока: покупка сразу ставит деталь, старая уходит в коробку. */
+function ShopParts({ s, onError }: { s: StoryState; onError: (e: string | null) => void }) {
+  const [buy, setBuy] = useState<PartId | null>(null);
+  const [ram, setRam] = useState<RamPlan | null>(null);
+  const parts = Object.values(PARTS).filter((p) => p.retail !== null && p.kind !== 'ram' && p.id !== s.rig.pc.board && p.id !== s.rig.pc.psu && p.id !== s.rig.pc.cooler);
+  const rams = ramOptions(s).filter((o) => o.buy > 0);
+  const kindName = { board: 'Материнская плата', psu: 'Блок питания', cooler: 'Кулер', fan: 'Вентилятор', ram: 'ОЗУ' } as const;
+  return (
+    <>
+      <div className="sw-head" style={{ marginTop: 16 }}>
+        Комплектующие
+      </div>
+      <table className="grid sw-table">
+        <tbody>
+          {parts.map((p) => (
+            <tr key={p.id}>
+              <td className="sw-wrap">
+                <div className="sw-t">{p.name}</div>
+                <div className="sw-m">
+                  {kindName[p.kind]}. {partSpec(p.id)}
+                </div>
+              </td>
+              <td className="num">
+                <b>{usd(p.retail ?? 0)}</b>
+              </td>
+              <td className="num">
+                <GuardButton
+                  className="btn small primary"
+                  reason={partProblem(s, p.id) ?? (s.cash < (p.retail ?? 0) ? `Не хватает ${usd((p.retail ?? 0) - s.cash)}` : null)}
+                  onClick={() => setBuy(p.id)}
+                >
+                  Купить
+                </GuardButton>
+              </td>
+            </tr>
+          ))}
+          {rams.map((o) => (
+            <tr key={`${o.ram}-${o.count}`}>
+              <td className="sw-wrap">
+                <div className="sw-t">
+                  ОЗУ {o.count} × {PARTS[o.ram].gb} ГБ = {o.gb} ГБ
+                </div>
+                <div className="sw-m">
+                  Corsar Vendetta DDR4, купить {o.buy} шт.{o.toBox > 0 ? `, снятые ${o.toBox} шт. в коробку` : ''}
+                </div>
+              </td>
+              <td className="num">
+                <b>{usd(o.cost)}</b>
+              </td>
+              <td className="num">
+                <GuardButton className="btn small primary" reason={ramProblem(s, o.ram, o.count)} onClick={() => setRam(o)}>
+                  Купить
+                </GuardButton>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {buy && (
+        <BuyConfirm
+          title={`Покупка: ${PARTS[buy].name}`}
+          label={PARTS[buy].kind === 'fan' ? 'Купить' : 'Купить и поставить'}
+          price={PARTS[buy].retail ?? 0}
+          s={s}
+          extra={
+            PARTS[buy].kind !== 'fan' ? (
+              <>
+                <span>Старая деталь</span>
+                <span>в коробку</span>
+              </>
+            ) : undefined
+          }
+          onClose={() => setBuy(null)}
+          onConfirm={() => {
+            const r = storyStore.dispatch(storyActions.buyPart, buy);
+            onError(r.ok ? null : r.error);
+            setBuy(null);
+          }}
+        />
+      )}
+      {ram && (
+        <BuyConfirm
+          title={`Покупка: ОЗУ ${ram.count} × ${PARTS[ram.ram].gb} ГБ`}
+          label="Купить и поставить"
+          price={ram.cost}
+          s={s}
+          extra={
+            <>
+              <span>ОЗУ станет</span>
+              <span>
+                {ramGb(s)} → {ram.gb} ГБ
+              </span>
+            </>
+          }
+          onClose={() => setRam(null)}
+          onConfirm={() => {
+            const r = storyStore.dispatch(storyActions.setRam, ram.ram, ram.count);
+            onError(r.ok ? null : r.error);
+            setRam(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 // ---------- Барахолка ----------
+
+/** Главная характеристика детали. */
+export function partSpec(id: PartId): string {
+  const p = PARTS[id];
+  if (p.kind === 'board') return `Слотов PCIe ${p.pcie}, слотов ОЗУ ${p.ramSlots}`;
+  if (p.kind === 'psu') return `Блок питания на ${p.watts} Вт`;
+  if (p.kind === 'cooler') return `Процессор горячее комнаты на ${p.cpuDelta} °C`;
+  if (p.kind === 'ram') return `Планка ОЗУ на ${p.gb} ГБ`;
+  return 'Вентилятор 120 мм в корпус';
+}
 
 function riskText(p: number): string {
   if (p <= 0) return 'нет';
@@ -395,7 +539,8 @@ function OfferDetail({ s, o }: { s: StoryState; o: FleaOffer }) {
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const seller = SELLERS[o.seller];
-  const m = cardModel(o.model);
+  const m = o.model ? cardModel(o.model) : null;
+  const part = o.part ? PARTS[o.part] : null;
   const open = offerOpen(s, o);
   const left = o.expiresDay - s.day;
   const reason = buyProblem(s, o);
@@ -409,7 +554,7 @@ function OfferDetail({ s, o }: { s: StoryState; o: FleaOffer }) {
   return (
     <div className="flea-detail">
       <div className="flea-title">
-        {m.name}
+        {itemName(o)}
         {o.story && <span className="flea-tag">Серверная</span>}
       </div>
       <div className="flea-seller">
@@ -426,21 +571,32 @@ function OfferDetail({ s, o }: { s: StoryState; o: FleaOffer }) {
           {o.ask < o.askStart && <s className="muted">{usd(o.askStart)}</s>} <b>{usd(o.ask)}</b>
         </span>
         <span>Цена новой</span>
-        <span>{m.retail ? usd(m.retail) : 'в магазине нет'}</span>
-        <span>Мощность и память</span>
-        <span>
-          {fmtTf(m.tflops)} TFLOPS, {m.vramGb} ГБ
-        </span>
-        <span>Питание</span>
-        <span>{fmtW(m.watts)}</span>
-        <span>Риск отказа</span>
-        <span className={o.failPerMonth >= 0.04 ? 'warn' : undefined}>{riskText(o.failPerMonth)}</span>
+        <span>{(m ?? part)?.retail ? usd((m ?? part)!.retail!) : 'в магазине нет'}</span>
+        {m && (
+          <>
+            <span>Мощность и память</span>
+            <span>
+              {fmtTf(m.tflops)} TFLOPS, {m.vramGb} ГБ
+            </span>
+            <span>Питание</span>
+            <span>{fmtW(m.watts)}</span>
+            <span>Риск отказа</span>
+            <span className={o.failPerMonth >= 0.04 ? 'warn' : undefined}>{riskText(o.failPerMonth)}</span>
+          </>
+        )}
+        {part && (
+          <>
+            <span>Что это</span>
+            <span>{partSpec(part.id)}</span>
+          </>
+        )}
         <span>Получение</span>
         <span className={o.delivery === 'prepay' ? 'bad' : undefined}>{o.delivery === 'meet' ? 'Встреча у метро, сразу' : 'Только предоплата, почтой 3 дня'}</span>
         <span>Объявление снимут через</span>
         <span>{days(Math.max(0, left))}</span>
       </div>
-      {m.server && <div className="alert info flea-note">Серверная карта: своих вентиляторов нет, нужна «Маленькая стойка» с продувом.</div>}
+      {part && <div className="alert info flea-note">Деталь ляжет в коробку. Поставить её можно в системном блоке.</div>}
+      {m?.server && <div className="alert info flea-note">Серверная карта: своих вентиляторов нет, нужна «Маленькая стойка» с продувом.</div>}
       <div className="flea-chat" aria-live="polite">
         {o.chat.length === 0 && <div className="muted small">Можно предложить свою цену. Слишком низкая цена обижает продавца.</div>}
         {o.chat.map((c, i) => (
@@ -468,7 +624,7 @@ function OfferDetail({ s, o }: { s: StoryState; o: FleaOffer }) {
       <ErrorText error={error} />
       {confirm && (
         <BuyConfirm
-          title={`Покупка с рук: ${m.name}`}
+          title={`Покупка с рук: ${itemName(o)}`}
           label={o.delivery === 'meet' ? 'Купить' : 'Оплатить'}
           price={o.ask}
           s={s}
@@ -502,11 +658,10 @@ export function FleaWindow({ s }: { s: StoryState }) {
       <div className="flea-list">
         {offers.length === 0 && <div className="sw-empty">Объявлений пока нет. Новые появляются раз в несколько дней.</div>}
         {offers.map((o) => {
-          const m = cardModel(o.model);
           const open = offerOpen(s, o);
           return (
             <button key={o.id} className={`flea-item${current?.id === o.id ? ' on' : ''}${open ? '' : ' closed'}`} onClick={() => setSel(o.id)}>
-              <span className="sw-t">{m.name}</span>
+              <span className="sw-t">{itemName(o)}</span>
               <span className="flea-price">{usd(o.ask)}</span>
               <span className="sw-m">
                 {SELLERS[o.seller].name} · {o.delivery === 'meet' ? 'встреча' : 'предоплата'}
@@ -519,7 +674,7 @@ export function FleaWindow({ s }: { s: StoryState }) {
           <div className="flea-deliv">
             {s.flea.deliveries.map((d) => (
               <div key={d.id} className="sw-m">
-                В пути: {cardModel(d.model).name}, придёт {formatDateShort(d.arriveDay)}
+                В пути: {itemName(d)}, придёт {formatDateShort(d.arriveDay)}
               </div>
             ))}
           </div>
@@ -534,6 +689,9 @@ export function FleaWindow({ s }: { s: StoryState }) {
 
 export function RigWindow({ s }: { s: StoryState }) {
   const [sell, setSell] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const report = (r: { ok: true } | { ok: false; error: string }) => setError(r.ok ? null : r.error);
+  const psu = psuOf(s);
   const stage = RIG_STAGE_DEFS[s.rig.stage];
   const busyW = loadWatts(s, true);
   const limit = powerLimit(s);
@@ -555,18 +713,27 @@ export function RigWindow({ s }: { s: StoryState }) {
         <div className="rig-meter">
           <div className="label">Комната</div>
           <div className={`rig-big ${throttled(s) ? 'bad' : ''}`}>{temp} °C</div>
-          <div className="small muted">{throttled(s) ? 'Жарко: карты сбрасывают частоты на 15 %' : 'Карты работают на полной частоте'}</div>
+          <div className="small muted">
+            {throttled(s) ? 'Карты перегреты: частоты −15 %' : cpuThrottled(s) ? 'Процессор перегрет: скорость −10 %' : 'Перегрева нет'}
+          </div>
+        </div>
+        <div className="rig-meter">
+          <div className="label">Блок питания</div>
+          <div className={`rig-big ${psuLoad(s) > (psu.watts ?? 0) ? 'bad' : ''}`}>
+            {fmtW(psuLoad(s))} <span className="muted">из {fmtW(psu.watts ?? 0)}</span>
+          </div>
+          <div className="small muted">{psu.name}</div>
         </div>
         <div className="rig-meter">
           <div className="label">Мощность</div>
           <div className="rig-big">{fmtTf(effectiveTflops(s))} TFLOPS</div>
           <div className="small muted">
-            {stage.name}: {s.rig.cards.length} из {stage.slots} мест
+            {stage.name}: {installedCards(s).length} из {slotsOf(s)} мест
           </div>
         </div>
       </div>
       <label className="row rig-eco">
-        <input type="checkbox" checked={s.rig.eco} onChange={(e) => storyStore.dispatch(storyActions.setEco, e.target.checked)} />
+        <input type="checkbox" checked={s.rig.eco} onChange={(e) => report(storyStore.dispatch(storyActions.setEco, e.target.checked))} />
         <span>Экономный режим карт: питание −30 %, скорость −20 %</span>
       </label>
       <table className="grid sw-table">
@@ -577,6 +744,7 @@ export function RigWindow({ s }: { s: StoryState }) {
             <th className="num">Память</th>
             <th className="num">Питание</th>
             <th>Состояние</th>
+            <th>Где</th>
             <th>Работает</th>
             <th />
           </tr>
@@ -585,14 +753,19 @@ export function RigWindow({ s }: { s: StoryState }) {
           {s.rig.cards.map((c) => {
             const m = cardModel(c.model);
             return (
-              <tr key={c.id} className={c.on ? undefined : 'dim'}>
+              <tr key={c.id} className={c.on && c.installed ? undefined : 'dim'}>
                 <td>{m.name}</td>
                 <td className="num">{fmtTf(m.tflops)}</td>
                 <td className="num">{m.vramGb} ГБ</td>
                 <td className="num">{fmtW(m.watts)}</td>
                 <td>{c.used ? <span className={c.failPerMonth >= 0.04 ? 'warn' : undefined}>С рук, риск {riskText(c.failPerMonth)}</span> : 'Новая'}</td>
+                <td>{c.installed ? 'В слоте' : 'В коробке'}</td>
                 <td>
-                  <input type="checkbox" checked={c.on} aria-label={`Карта ${m.name} включена`} onChange={() => storyStore.dispatch(storyActions.toggleCard, c.id)} />
+                  {c.installed ? (
+                    <input type="checkbox" checked={c.on} aria-label={`Карта ${m.name} включена`} onChange={() => report(storyStore.dispatch(storyActions.toggleCard, c.id))} />
+                  ) : (
+                    'нет'
+                  )}
                 </td>
                 <td className="num">
                   <GuardButton className="btn small" reason={s.rig.cards.length === 1 ? 'Последнюю карту продать нельзя' : null} onClick={() => setSell(c.id)}>
@@ -604,6 +777,7 @@ export function RigWindow({ s }: { s: StoryState }) {
           })}
         </tbody>
       </table>
+      <ErrorText error={error} />
       {sellCard && (
         <ConfirmDialog
           title={`Продажа: ${cardModel(sellCard.model).name}`}

@@ -1,10 +1,12 @@
-// Режим «История», глава 1 «Спальня»: верхняя панель, комната в 3D как фон рабочего стола, иконки и окна поверх,
-// справа - цели главы и состояние комнаты, снизу - панель задач. Сцены с персонажами - поверх всего.
+// Режим «История», глава 1 «Спальня»: верхняя панель, комната в 3D во весь стол, справа - цели главы.
+// Нажатие на монитор: камера подлетает к нему, экран становится рабочим столом компьютера (ярлыки, окна, панель задач).
+// Нажатие на системный блок: корпус без боковой крышки, детали можно менять в панели справа.
+// Из любого крупного вида: «Назад», «×», Esc или нажатие мимо предмета. Сцены с персонажами - поверх всего.
 
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
-import { RIG_STAGE_DEFS } from '../../data/story/hardware';
 import { CARDS_GOAL, CHAPTER1_GOALS, EARN_GOAL } from '../../data/story/scenes';
-import { cardModel, cardsBusy, effectiveTflops, loadWatts, powerLevel, powerLimit, roomTemp } from '../../sim/story/rig';
+import { PARTS } from '../../data/story/parts';
+import { boardOf, cardModel, cardsBusy, effectiveTflops, installedCards, loadWatts, powerLevel, powerLimit, psuOf, psuOver, ramGb, roomTemp, slotsOf } from '../../sim/story/rig';
 import { usd } from '../../sim/story/state';
 import { storyBlocked } from '../../sim/story/tick';
 import type { StoryState } from '../../sim/story/types';
@@ -16,9 +18,10 @@ import { IconAlert, IconBank, IconCalendar, IconCompute, IconContracts, IconFast
 import { getSettings, setSettings } from '../settings';
 import { useViewport } from '../viewport';
 import { clampPos, deskAreaOf, Window, type WinGeom } from '../Window';
-import type { RoomView } from './scene3d/Bedroom';
+import { CaseDiagram, PcPanel, pcLabels, type PcHotId } from './PcPanel';
+import { WALLPAPER, type Focus, type RoomView, type ScreenRect } from './scene3d/Bedroom';
 import { SceneDialog } from './SceneDialog';
-import { IconFlea, IconShop } from './storyIcons';
+import { IconFlea, IconShop, IconTower } from './storyIcons';
 import { formatSavedAt } from '../saves';
 import { listStorySlots, STORY_MANUAL_SLOTS, type StorySlotId } from './storySaves';
 import { storyActions, storyStore, useStorySpeed } from './storyStore';
@@ -41,7 +44,7 @@ interface WinDef {
 
 const WINS: WinDef[] = [
   { id: 'jobs', title: 'Заказы', icon: IconContracts, w: 860, h: 540, Component: JobsWindow, flag: 'jobsOpen' },
-  { id: 'shop', title: 'Магазин', icon: IconShop, w: 760, h: 560, Component: ShopWindow },
+  { id: 'shop', title: 'Магазин', icon: IconShop, w: 800, h: 580, Component: ShopWindow },
   { id: 'flea', title: 'Барахолка', icon: IconFlea, w: 880, h: 600, Component: FleaWindow, flag: 'fleaOpen' },
   { id: 'rig', title: 'Железо', icon: IconCompute, w: 800, h: 540, Component: RigWindow },
 ];
@@ -51,8 +54,10 @@ interface OpenWin extends WinGeom {
   min: boolean;
 }
 
-const LEFT_ICONS = 118;
-const RIGHT_PANEL = 316;
+/** Колонка ярлыков на экране монитора, px. */
+const LEFT_ICONS = 96;
+/** Ширина панели справа (цели или сборка), px. */
+const SIDE_W = 316;
 
 function useWindows(deskRef: React.RefObject<HTMLDivElement | null>) {
   const [wins, setWins] = useState<OpenWin[]>([]);
@@ -64,9 +69,9 @@ function useWindows(deskRef: React.RefObject<HTMLDivElement | null>) {
         const existing = ws.find((w) => w.id === id);
         if (existing) return ws.map((w) => (w.id === id ? { ...w, ...clampPos(w, area), z: top, min: false } : w));
         const def = WINS.find((d) => d.id === id)!;
-        const free = area.w - LEFT_ICONS - RIGHT_PANEL;
-        const w = Math.max(320, Math.min(def.w, free > 480 ? free - 16 : area.w - LEFT_ICONS - 16));
-        const h = Math.max(200, Math.min(def.h, area.h - 24));
+        const free = area.w - LEFT_ICONS;
+        const w = Math.max(320, Math.min(def.w, free - 16));
+        const h = Math.max(200, Math.min(def.h, area.h - 16));
         const n = ws.filter((x) => !x.min).length;
         const x = Math.max(LEFT_ICONS, Math.min(area.w - w - 8, LEFT_ICONS + Math.max(0, (free - w) / 2) + n * 26));
         const y = Math.max(8, Math.min(area.h - h - 8, (area.h - h) / 2 + n * 22));
@@ -98,19 +103,34 @@ class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
+/** «Fermi GTX 1080 Ti» → «GTX 1080 Ti» для наклейки на карте. */
+const shortName = (name: string) => name.replace(/^Fermi /, '');
+
 function roomView(s: StoryState): RoomView {
+  const board = boardOf(s);
   return {
     stage: s.rig.stage,
-    cards: s.rig.cards.map((c) => {
+    cards: installedCards(s).map((c) => {
       const m = cardModel(c.model);
-      return { id: c.id, on: c.on, server: m.server, fans: m.fans, shroud: m.shroud };
+      return { id: c.id, on: c.on, server: m.server, fans: m.fans, shroud: m.shroud, short: shortName(m.name), used: c.used };
     }),
     busy: cardsBusy(s),
     tripped: s.power.tripped,
     eco: s.rig.eco,
     fan: s.rig.fan,
-    warn: powerLevel(s) !== 'ok' && cardsBusy(s),
+    warn: (powerLevel(s) !== 'ok' && cardsBusy(s)) || psuOver(s),
     extension: s.rig.extension,
+    pc: {
+      form: board.form ?? 'atx',
+      pcie: board.pcie ?? 0,
+      ramSlots: board.ramSlots ?? 0,
+      ramCount: s.rig.pc.ramCount,
+      ramGb: PARTS[s.rig.pc.ram].gb ?? 0,
+      cooler: s.rig.pc.cooler,
+      fans: s.rig.pc.fans,
+      psuName: psuOf(s).name,
+      psuWatts: psuOf(s).watts ?? 0,
+    },
   };
 }
 
@@ -121,8 +141,11 @@ const SPEEDS: { speed: Speed; title: string; Icon: () => ReactElement }[] = [
   { speed: 4, title: 'Скорость ×4', Icon: () => <IconFaster /> },
 ];
 
-function StoryTopBar({ s }: { s: StoryState }) {
+type StoryDialog = null | 'save' | 'load' | 'settings' | 'quit';
+
+function StoryTopBar({ s, onMenu }: { s: StoryState; onMenu: (d: Exclude<StoryDialog, null>) => void }) {
   const speed = useStorySpeed();
+  const [menu, setMenu] = useState(false);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target instanceof HTMLElement ? e.target : null;
@@ -134,6 +157,12 @@ function StoryTopBar({ s }: { s: StoryState }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const off = () => setMenu(false);
+    window.addEventListener('pointerdown', off);
+    return () => window.removeEventListener('pointerdown', off);
+  }, [menu]);
   const locked = storyBlocked(s);
   const watts = loadWatts(s);
   const limit = powerLimit(s);
@@ -141,6 +170,39 @@ function StoryTopBar({ s }: { s: StoryState }) {
   return (
     <header className="topbar story-topbar">
       <div className="topbar-left">
+        <div className="tb-menu-wrap" onPointerDown={(e) => e.stopPropagation()}>
+          <button className={`tb-menu${menu ? ' on' : ''}`} aria-label="Меню игры" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+            <IconLogo size={22} />
+            <span>Меню</span>
+          </button>
+          {menu && (
+            <div className="start-menu tb-menu-list" role="menu">
+              {(['save', 'load', 'settings'] as const).map((d) => (
+                <button
+                  key={d}
+                  role="menuitem"
+                  onClick={() => {
+                    setMenu(false);
+                    storyStore.setSpeed(0);
+                    onMenu(d);
+                  }}
+                >
+                  {d === 'save' ? 'Сохранить' : d === 'load' ? 'Загрузить' : 'Настройки'}
+                </button>
+              ))}
+              <hr />
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  onMenu('quit');
+                }}
+              >
+                Выйти в главное меню
+              </button>
+            </div>
+          )}
+        </div>
         <b>{s.labName}</b>
         <span>{s.playerName}</span>
         <span className="tb-chapter">Глава 1. Спальня</span>
@@ -163,10 +225,11 @@ function StoryTopBar({ s }: { s: StoryState }) {
         </div>
       </div>
       <div className="topbar-right">
-        <span className={`tb-power ${level}`} title="Потребление из розетки сейчас и предел сети комнаты">
+        {storyStore.autosaveError && <span className="tb-bad">Автосохранение не удалось</span>}
+        <span className={`tb-power ${level}`}>
           Сеть: {watts.toLocaleString('ru-RU')} / {limit.toLocaleString('ru-RU')} Вт
         </span>
-        <span title="Температура в комнате">Комната: {roomTemp(s)} °C</span>
+        <span>Комната: {roomTemp(s)} °C</span>
       </div>
       {storyStore.pauseReason && speed === 0 && <div className="pause-note">Пауза: {storyStore.pauseReason}</div>}
     </header>
@@ -204,7 +267,7 @@ function StorySide({ s, onOpen }: { s: StoryState; onOpen: (id: StoryWindowId) =
         <ul className="goals">
           {CHAPTER1_GOALS.map((g) => {
             const extra =
-              g.id === 'earn' ? `${usd(s.earned)} / ${usd(EARN_GOAL)}` : g.id === 'four' ? `${s.rig.cards.length} / ${CARDS_GOAL}` : undefined;
+              g.id === 'earn' ? `${usd(s.earned)} / ${usd(EARN_GOAL)}` : g.id === 'four' ? `${installedCards(s).length} / ${CARDS_GOAL}` : undefined;
             return <GoalRow key={g.id} done={s.goals[g.id] !== undefined} label={g.label} extra={extra} optional={!g.required} />;
           })}
         </ul>
@@ -238,8 +301,12 @@ function StorySide({ s, onOpen }: { s: StoryState; onOpen: (id: StoryWindowId) =
         <div className="ss-row">
           <span>Карты</span>
           <b>
-            {s.rig.cards.length} из {RIG_STAGE_DEFS[s.rig.stage].slots} ({RIG_STAGE_DEFS[s.rig.stage].name})
+            {installedCards(s).length} из {slotsOf(s)}
           </b>
+        </div>
+        <div className="ss-row">
+          <span>ОЗУ</span>
+          <b>{ramGb(s)} ГБ</b>
         </div>
         <div className="ss-row">
           <span>Рейтинг на бирже</span>
@@ -438,125 +505,250 @@ function StorySettings({ onClose, onChange }: { onClose: () => void; onChange: (
   );
 }
 
-type StoryDialog = null | 'save' | 'load' | 'settings' | 'quit';
+
+/** 3D не запустилось: сообщить игре, чтобы она перешла на рабочий стол без 3D. */
+function SceneFailed({ onFail }: { onFail: () => void }) {
+  useEffect(onFail, [onFail]);
+  return null;
+}
 
 export function StoryGame({ s }: { s: StoryState }) {
   const deskRef = useRef<HTMLDivElement>(null);
-  const { wins, open, close, minimize, minimizeAll, focus, move } = useWindows(deskRef);
+  const { wins, open, close, minimize, minimizeAll, focus: focusWin, move } = useWindows(deskRef);
   const phone = useViewport() === 'phone';
-  const [startOpen, setStartOpen] = useState(false);
   const [dialog, setDialog] = useState<StoryDialog>(null);
   const [, setSettingsVer] = useState(0);
-  const no3d = getSettings().no3d;
+  const [failed3d, setFailed3d] = useState(false);
+  const plain = getSettings().no3d || failed3d;
+  const [focus, setFocus] = useState<Focus>('room');
+  const [arrived, setArrived] = useState<Focus | null>('room');
+  const [rect, setRect] = useState<ScreenRect | null>(null);
+  const [pcSel, setPcSel] = useState<PcHotId | null>(null);
+  const [case2d, setCase2d] = useState(false);
+  const pendingOpen = useRef<StoryWindowId | null>(null);
   const visible = wins.filter((w) => !w.min);
   const topZ = visible.reduce((m, w) => Math.max(m, w.z), 0);
   const scene = s.scenes.current;
   const showEnd = s.chapterDone && !s.scenes.flags.freePlay && !scene;
   const blocked = !!scene || showEnd || dialog !== null;
 
+  const goFocus = useCallback((f: Focus) => {
+    setFocus(f);
+    setArrived(null);
+    setPcSel(null);
+  }, []);
+
+  /** Открыть окно на компьютере: в 3D сначала подлететь к монитору. */
+  const openApp = useCallback(
+    (id: StoryWindowId) => {
+      if (plain) {
+        setCase2d(false);
+        open(id);
+        return;
+      }
+      if (focus === 'monitor' && arrived === 'monitor') open(id);
+      else {
+        pendingOpen.current = id;
+        goFocus('monitor');
+      }
+    },
+    [plain, focus, arrived, open, goFocus],
+  );
+
+  useEffect(() => {
+    if (arrived === 'monitor' && pendingOpen.current) {
+      open(pendingOpen.current);
+      pendingOpen.current = null;
+    }
+  }, [arrived, open]);
+
+  const back = useCallback(() => {
+    if (pcSel) setPcSel(null);
+    else if (plain) setCase2d(false);
+    else goFocus('room');
+  }, [pcSel, plain, goFocus]);
+
+  const exit = useCallback(() => {
+    if (plain) {
+      setCase2d(false);
+      setPcSel(null);
+    } else goFocus('room');
+  }, [plain, goFocus]);
+
+  // Esc: на шаг назад. На мониторе сначала закрывается верхнее окно.
+  const escRef = useRef<() => void>(() => {});
+  escRef.current = () => {
+    if (plain) {
+      if (case2d) back();
+      return;
+    }
+    if (focus === 'monitor') {
+      const top = visible.find((w) => w.z === topZ);
+      if (top) close(top.id);
+      else goFocus('room');
+    } else if (focus === 'case') back();
+  };
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      escRef.current();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // Снимок для 3D-сцены меняется, только когда меняется то, что в ней видно.
   const view = roomView(s);
   const viewKey = JSON.stringify(view);
   const stableView = useMemo(() => view, [viewKey]);
+  const labels = pcLabels(s);
+  const labelsKey = JSON.stringify(labels);
+  const stableLabels = useMemo(() => labels, [labelsKey]);
 
-  const plainDesk = (
-    <div className="desk-logo">
-      <IconLogo size={180} />
-    </div>
+  const onPick = useCallback(
+    (id: string) => {
+      if (id === 'monitor' || id === 'case') goFocus(id);
+      else setPcSel(id as PcHotId);
+    },
+    [goFocus],
   );
+  const onMiss = useCallback(() => {
+    if (focus === 'case') back();
+    else if (focus === 'monitor') goFocus('room');
+  }, [focus, back, goFocus]);
+  // Отладка и снимки экрана: переключить вид и выбрать деталь из консоли (только в режиме разработки).
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as Record<string, unknown>;
+    w.__storyView = { focus: goFocus, select: setPcSel, open: openApp, case2d: setCase2d };
+    return () => {
+      delete w.__storyView;
+    };
+  }, [goFocus, openApp]);
+
+  const onScreenRect = useCallback((r: ScreenRect | null) => {
+    if (r) setRect(r);
+  }, []);
+
+  const screenOn = plain || (focus === 'monitor' && arrived === 'monitor');
+  const screenStyle: React.CSSProperties = plain
+    ? { left: 0, top: 0, right: phone ? 0 : SIDE_W + 16, bottom: 0 }
+    : phone || !rect
+      ? { left: 0, top: 0, right: 0, bottom: 0 }
+      : { left: rect.x, top: rect.y, width: rect.w, height: rect.h };
+  const caseView = plain ? case2d : focus === 'case';
+  const showSide = !phone && (plain ? !case2d : focus === 'room');
+  const zoomed = plain ? case2d : focus !== 'room';
+  const sideInset = phone ? 0 : SIDE_W + 16;
 
   return (
     <>
       <div className="game story-game" inert={blocked}>
-        <StoryTopBar s={s} />
-        <div className="desk story-desk" ref={deskRef} onPointerDown={() => setStartOpen(false)}>
-          {no3d ? (
-            plainDesk
-          ) : (
-            <SceneBoundary fallback={plainDesk}>
+        <StoryTopBar s={s} onMenu={setDialog} />
+        <div className="desk story-desk">
+          {!plain && (
+            <SceneBoundary fallback={<SceneFailed onFail={() => setFailed3d(true)} />}>
               <Suspense fallback={null}>
-                <Bedroom view={stableView} />
+                <Bedroom
+                  view={stableView}
+                  labels={stableLabels}
+                  focus={focus}
+                  selected={pcSel}
+                  sideInset={focus === 'case' ? sideInset : 0}
+                  onPick={onPick}
+                  onMiss={onMiss}
+                  onArrive={setArrived}
+                  onScreenRect={onScreenRect}
+                />
               </Suspense>
             </SceneBoundary>
           )}
-          <div className="icons">
-            <div className="icon-col left">
-              {WINS.filter((d) => !d.flag || s.scenes.flags[d.flag]).map((d) => (
-                <button key={d.id} className={`desk-icon${wins.some((w) => w.id === d.id && !w.min) ? ' selected' : ''}`} onClick={() => open(d.id)}>
-                  <d.icon size={56} />
-                  {d.id === 'flea' && s.flea.offers.length > 0 && <span className="count">{s.flea.offers.length}</span>}
-                  {d.id === 'jobs' && s.jobs.board.length > 0 && <span className="count">{s.jobs.board.length}</span>}
-                  <span className="icon-label">{d.title}</span>
-                </button>
-              ))}
+          {!plain && focus === 'monitor' && <div className="focus-backdrop" onClick={() => goFocus('room')} />}
+          <div className={`mon-screen${screenOn ? ' on' : ''}${plain ? ' plain' : ''}`} style={{ ...screenStyle, background: WALLPAPER }} aria-hidden={!screenOn}>
+            <div className="desk mon-desk" ref={deskRef}>
+              <div className="mon-icons">
+                {WINS.filter((d) => !d.flag || s.scenes.flags[d.flag]).map((d) => (
+                  <button key={d.id} className={`desk-icon mon-icon${wins.some((w) => w.id === d.id && !w.min) ? ' selected' : ''}`} onClick={() => open(d.id)}>
+                    <d.icon size={44} />
+                    {d.id === 'flea' && s.flea.offers.length > 0 && <span className="count">{s.flea.offers.length}</span>}
+                    {d.id === 'jobs' && s.jobs.board.length > 0 && <span className="count">{s.jobs.board.length}</span>}
+                    <span className="icon-label">{d.title}</span>
+                  </button>
+                ))}
+                {plain && (
+                  <button className="desk-icon mon-icon" onClick={() => setCase2d(true)}>
+                    <IconTower size={44} />
+                    <span className="icon-label">Системный блок</span>
+                  </button>
+                )}
+              </div>
+              {visible.map((w) => {
+                const def = WINS.find((d) => d.id === w.id)!;
+                return (
+                  <Window
+                    key={w.id}
+                    title={def.title}
+                    geom={w}
+                    active={w.z === topZ}
+                    flush
+                    fullscreen={phone}
+                    hidden={phone && w.z !== topZ}
+                    onFocus={() => focusWin(w.id)}
+                    onClose={() => close(w.id)}
+                    onMinimize={() => (phone ? minimizeAll() : minimize(w.id))}
+                    onMove={(g) => move(w.id, g)}
+                  >
+                    <def.Component s={s} />
+                  </Window>
+                );
+              })}
+            </div>
+            <div className="mon-taskbar">
+              {wins.map((w) => {
+                const def = WINS.find((d) => d.id === w.id)!;
+                const active = !w.min && w.z === topZ;
+                return (
+                  <button key={w.id} className={`task-win${active ? ' active' : ''}${w.min ? ' min' : ''}`} onClick={() => (active ? minimize(w.id) : focusWin(w.id))}>
+                    <def.icon size={18} />
+                    <span>{def.title}</span>
+                  </button>
+                );
+              })}
+              <span className="mon-clock">{formatDateShort(s.day)}</span>
             </div>
           </div>
-          {visible.map((w) => {
-            const def = WINS.find((d) => d.id === w.id)!;
-            return (
-              <Window
-                key={w.id}
-                title={def.title}
-                geom={w}
-                active={w.z === topZ}
-                flush
-                fullscreen={phone}
-                hidden={phone && w.z !== topZ}
-                onFocus={() => focus(w.id)}
-                onClose={() => close(w.id)}
-                onMinimize={() => (phone ? minimizeAll() : minimize(w.id))}
-                onMove={(g) => move(w.id, g)}
-              >
-                <def.Component s={s} />
-              </Window>
-            );
-          })}
-          {!phone && <StorySide s={s} onOpen={open} />}
-        </div>
-        <footer className="taskbar">
-          <button className={`task-start${startOpen ? ' on' : ''}`} aria-label="Меню игры" onClick={() => setStartOpen((v) => !v)}>
-            <IconLogo size={26} />
-          </button>
-          {startOpen && (
-            <div className="start-menu" role="menu">
-              {(['save', 'load', 'settings'] as const).map((d) => (
-                <button
-                  key={d}
-                  role="menuitem"
-                  onClick={() => {
-                    setStartOpen(false);
-                    storyStore.setSpeed(0);
-                    setDialog(d);
-                  }}
-                >
-                  {d === 'save' ? 'Сохранить' : d === 'load' ? 'Загрузить' : 'Настройки'}
-                </button>
-              ))}
-              <hr />
-              <button
-                role="menuitem"
-                onClick={() => {
-                  setStartOpen(false);
-                  setDialog('quit');
-                }}
-              >
-                Выйти в главное меню
+          {!plain && focus === 'room' && arrived === 'room' && (
+            <div className="room-hint">
+              <div>
+                <b>Монитор</b> - заказы, магазин, барахолка
+              </div>
+              <div>
+                <b>Системный блок</b> - видеокарты, память, питание
+              </div>
+            </div>
+          )}
+          {plain && case2d && (
+            <div className="case2d" style={{ right: phone ? 0 : SIDE_W + 16 }}>
+              <div className="case2d-title">Системный блок без боковой крышки</div>
+              <CaseDiagram s={s} selected={pcSel} onSelect={setPcSel} />
+            </div>
+          )}
+          {caseView && <PcPanel s={s} selected={pcSel} onSelect={setPcSel} onOpen={openApp} />}
+          {zoomed && (
+            <div className="focus-nav" style={{ right: caseView && !phone ? SIDE_W + 24 : 12 }}>
+              <button className="btn small" onClick={back}>
+                Назад
+              </button>
+              <button className="focus-x" aria-label="Закрыть" onClick={exit}>
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="2" />
+                </svg>
               </button>
             </div>
           )}
-          <div className="task-sep" />
-          {wins.map((w) => {
-            const def = WINS.find((d) => d.id === w.id)!;
-            const active = !w.min && w.z === topZ;
-            return (
-              <button key={w.id} className={`task-win${active ? ' active' : ''}${w.min ? ' min' : ''}`} onClick={() => (active ? minimize(w.id) : focus(w.id))}>
-                <def.icon size={22} />
-                <span>{def.title}</span>
-              </button>
-            );
-          })}
-          <div className="task-clock">{storyStore.autosaveError ? 'Автосохранение не удалось' : ''}</div>
-        </footer>
+          {showSide && <StorySide s={s} onOpen={openApp} />}
+        </div>
       </div>
       {scene && <SceneDialog key={scene} s={s} />}
       {showEnd && <ChapterEnd s={s} />}

@@ -29,3 +29,19 @@ export function IconFlea({ size, className }: IconProps) {
     </Flat>
   );
 }
+
+/** Системный блок: корпус сбоку со стеклом, внутри видеокарта и вентилятор. */
+export function IconTower({ size, className }: IconProps) {
+  return (
+    <Flat size={size} className={className}>
+      <rect x={12} y={6} width={40} height={52} rx={2} fill="#3a3f47" />
+      <rect x={16} y={10} width={32} height={44} rx={1} fill="#9fc0d8" />
+      <rect x={18} y={30} width={28} height={7} fill="#2f343b" />
+      <rect x={18} y={30} width={4} height={7} fill="#7fbf4a" />
+      <circle cx={30} cy={19} r={6} fill="#5b6470" />
+      <circle cx={30} cy={19} r={2} fill="#2f343b" />
+      <rect x={18} y={44} width={28} height={8} fill="#22262b" />
+      <circle cx={42} cy={48} r={1.6} fill="#ff6b5a" />
+    </Flat>
+  );
+}

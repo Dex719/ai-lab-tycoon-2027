@@ -2,6 +2,7 @@
 // Время - те же дни от 01.01.2017, что и в основной игре (sim/time.ts), случайные числа - тот же mulberry32.
 
 import type { CardModelId, RigStage } from '../../data/story/hardware';
+import type { PartId } from '../../data/story/parts';
 
 export type StoryResult = { ok: true } | { ok: false; error: string };
 
@@ -13,6 +14,8 @@ export interface OwnedCard {
   /** Шанс отказа в месяц (у новых 0). */
   failPerMonth: number;
   on: boolean; // включена игроком
+  /** Стоит в слоте; false - лежит в коробке. */
+  installed: boolean;
   boughtDay: number;
   paid: number;
 }
@@ -23,7 +26,9 @@ export type SellerId = 'gosha' | 'stas' | 'dmitry' | 'noname';
 export interface FleaOffer {
   id: string; // 'f1'…
   seller: SellerId;
-  model: CardModelId;
+  /** Что продают: видеокарту (model) или деталь (part). Задано ровно одно. */
+  model?: CardModelId;
+  part?: PartId;
   /** Цена в объявлении сейчас (снижается при торге). */
   ask: number;
   /** Первоначальная цена. */
@@ -47,7 +52,8 @@ export interface FleaOffer {
 /** Покупка с предоплатой: едет до arriveDay; scam - внутри окажется кирпич. */
 export interface Delivery {
   id: string;
-  model: CardModelId;
+  model?: CardModelId;
+  part?: PartId;
   seller: SellerId;
   paid: number;
   failPerMonth: number;
@@ -69,6 +75,8 @@ export interface Job {
   done: number;
   /** Сколько видеопамяти нужно на одной карте, ГБ (0 - видеокарта не нужна). */
   vramGb: number;
+  /** Сколько ОЗУ нужно в компьютере, ГБ (0 - не важно). */
+  ramGb: number;
   /** Срок на выполнение после того, как заказ взят, дней. */
   days: number;
   pay: number;
@@ -95,9 +103,21 @@ export interface StoryLedger {
   other: number;
 }
 
+/** Комплектующие системного блока. */
+export interface PcBuild {
+  board: PartId;
+  psu: PartId;
+  cooler: PartId;
+  /** Планки ОЗУ: все одного вида. */
+  ram: PartId;
+  ramCount: number;
+  /** Корпусные вентиляторы, штук. */
+  fans: number;
+}
+
 export interface StoryState {
   kind: 'story';
-  version: 1;
+  version: 2;
   chapter: 1;
   seed: number;
   rng: number;
@@ -118,6 +138,10 @@ export interface StoryState {
     eco: boolean;
     fan: boolean;
     extension: boolean; // удлинитель с кухни
+    /** Системный блок: что стоит внутри. */
+    pc: PcBuild;
+    /** Коробка с запасными деталями (снятые и купленные с рук). */
+    spare: PartId[];
   };
   power: {
     /** кВт·ч с начала месяца. */

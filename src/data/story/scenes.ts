@@ -239,7 +239,7 @@ export interface GoalDef {
 export const CHAPTER1_GOALS: readonly GoalDef[] = [
   { id: 'firstJob', label: 'Сдать первый заказ на видеокарте', required: true },
   { id: 'flea', label: 'Купить карту на «Барахолке»', required: true },
-  { id: 'four', label: 'Собрать 4 видеокарты', required: true },
+  { id: 'four', label: 'Запустить 4 видеокарты в слотах', required: true },
   { id: 'earn', label: 'Заработать на заказах $8 000', required: true },
   { id: 'kegl', label: 'Попасть в тройку на «Кегле»', required: false },
 ];

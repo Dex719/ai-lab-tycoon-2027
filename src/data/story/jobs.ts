@@ -11,6 +11,8 @@ export interface JobTemplate {
   /** Объём: compute - TFLOPS-дни, manual - дни ручной работы. */
   work: readonly [number, number];
   vramGb: number;
+  /** Сколько ОЗУ нужно в компьютере, ГБ: датасет держится в памяти. */
+  ramGb: number;
   /** Оплата за единицу объёма, $. */
   rate: number;
   /** Мощность, под которую считается срок: срок = объём / refTflops × 1,4 + 3. */
@@ -29,6 +31,7 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     clients: ['Сервис доставки «Быстро»', 'Интернет-магазин «Всё для дачи»', 'Колл-центр «Линия»', 'Студия «Пиксель»'],
     work: [5, 8],
     vramGb: 0,
+    ramGb: 0,
     rate: 17,
     refTflops: 1,
     minRating: 0,
@@ -41,6 +44,7 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     clients: ['Автосервис «Гараж 24»', 'Пекарня «Колосок»', 'Форум садоводов', 'Сеть химчисток «Блеск»'],
     work: [140, 240],
     vramGb: 8,
+    ramGb: 8,
     rate: 1.8,
     refTflops: 11,
     minRating: 0,
@@ -53,6 +57,7 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     clients: ['Торговый центр «Орбита»', 'Мебельная фабрика «Дуб»', 'Маркетплейс «Полка»', 'Стоматология «Улыбка»'],
     work: [450, 800],
     vramGb: 11,
+    ramGb: 16,
     rate: 1.9,
     refTflops: 20,
     minRating: 3.4,
@@ -65,6 +70,7 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     clients: ['Банк «Северный»', 'Маркетплейс «Полка»', 'Импортёр «Восток-Деталь»'],
     work: [1300, 2200],
     vramGb: 11,
+    ramGb: 32,
     rate: 2,
     refTflops: 34,
     minRating: 3.8,
@@ -77,6 +83,7 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     clients: ['Юридическая фирма «Параграф»', 'Издательство «Буква»'],
     work: [2600, 4000],
     vramGb: 16,
+    ramGb: 32,
     rate: 2.2,
     refTflops: 45,
     minRating: 4.2,
@@ -93,6 +100,7 @@ export const STORY_JOBS = {
     client: 'Сервис доставки «Быстро»',
     work: 5,
     vramGb: 0,
+    ramGb: 0,
     days: 9,
     pay: 120,
   },
@@ -103,6 +111,7 @@ export const STORY_JOBS = {
     client: 'Лариса Петровна, «Цветы у дома»',
     work: 170,
     vramGb: 8,
+    ramGb: 8,
     days: 24,
     pay: 380,
   },
@@ -113,10 +122,14 @@ export const STORY_JOBS = {
     client: 'Платформа «Кегл»',
     work: 350, // порог 3-го места
     vramGb: 8,
+    ramGb: 16,
     days: 30,
     pay: 0,
   },
 };
+
+/** ОЗУ по шаблону заказа (для старых сохранений без этого поля). */
+export const JOB_RAM_BY_TEMPLATE: Record<string, number> = { label: 0, small: 8, mid: 16, big: 32, huge: 32, contest: 16 };
 
 /** Пороги и призы соревнования (TFLOPS-дни к концу срока). */
 export const CONTEST_PLACES: readonly { place: number; work: number; prize: number }[] = [

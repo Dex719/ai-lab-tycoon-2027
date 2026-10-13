@@ -2,7 +2,7 @@
 
 import { CONTEST_PLACES, JOB_TEMPLATES, STORY_JOBS, type JobTemplate } from '../../data/story/jobs';
 import { nextRandom, randInt, randRange } from '../rng';
-import { maxVram } from './rig';
+import { maxVram, ramGb } from './rig';
 import { addLog, clamp, earn, usd } from './state';
 import type { Job, StoryResult, StoryState } from './types';
 
@@ -54,6 +54,7 @@ export function makeJob(s: StoryState, t: JobTemplate): Job {
     work,
     done: 0,
     vramGb: t.vramGb,
+    ramGb: t.ramGb,
     days,
     pay,
     appearedDay: s.day,
@@ -75,6 +76,7 @@ export function addStoryJob(s: StoryState, key: keyof typeof STORY_JOBS): Job {
     work: d.work,
     done: 0,
     vramGb: d.vramGb,
+    ramGb: d.ramGb,
     days: d.days,
     pay: d.pay,
     appearedDay: s.day,
@@ -105,6 +107,7 @@ export function takeProblem(s: StoryState, j: Job): string | null {
     return `Больше ${ACTIVE_COMPUTE_MAX} заказов карты не потянут`;
   }
   if (maxVram(s) < j.vramGb) return `Нужна карта с памятью от ${j.vramGb} ГБ`;
+  if (ramGb(s) < j.ramGb) return `Нужно ОЗУ от ${j.ramGb} ГБ, в компьютере ${ramGb(s)} ГБ`;
   return null;
 }
 
@@ -140,7 +143,8 @@ export function cancelJob(s: StoryState, id: string): StoryResult {
 /** Мощность, которую сегодня получит каждый заказ (TFLOPS-дни), по id. */
 export function jobShares(s: StoryState, tflops: number): Record<string, number> {
   const vram = maxVram(s);
-  const gpuJobs = s.jobs.active.filter((j) => j.kind !== 'manual' && j.vramGb <= vram);
+  const ram = ramGb(s);
+  const gpuJobs = s.jobs.active.filter((j) => j.kind !== 'manual' && j.vramGb <= vram && j.ramGb <= ram);
   const out: Record<string, number> = {};
   for (const j of gpuJobs) out[j.id] = gpuJobs.length > 0 ? tflops / gpuJobs.length : 0;
   return out;

@@ -6,7 +6,7 @@ import { isMonthStart } from '../time';
 import { queueScenes, updateGoals } from './chapter';
 import { boardDay, progressJobs } from './jobs';
 import { fleaDay } from './flea';
-import { cardModel, cardsBusy, effectiveTflops, loadWatts, monthlyFailures, powerLevel, powerLimit, roomTemp } from './rig';
+import { cardModel, cardsBusy, effectiveTflops, loadWatts, monthlyFailures, powerLevel, powerLimit, psuOver, roomTemp } from './rig';
 import { addLog, clamp, emptyStoryLedger, spend, STORY_START_DAY, usd } from './state';
 import type { StoryState } from './types';
 
@@ -65,6 +65,7 @@ export function storyDay(s: StoryState): void {
       'bad',
     );
   }
+  if (!tripped && busy && psuOver(s)) addLog(s, 'Блок питания не тянет карты: компьютер выключается под нагрузкой', 'bad');
   progressJobs(s, effectiveTflops(s), !tripped);
   s.power.kwhMonth += ((tripped ? 0 : watts) * 24) / 1000;
 

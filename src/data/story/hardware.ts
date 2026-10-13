@@ -77,8 +77,8 @@ export interface RigStageDef {
 }
 
 export const RIG_STAGE_DEFS: Record<RigStage, RigStageDef> = {
-  case: { id: 'case', name: 'Корпус ПК', slots: 2, price: 0, server: false, description: 'Две карты в обычном корпусе.' },
-  bench: { id: 'bench', name: 'Открытый стенд', slots: 4, price: 120, server: false, description: 'Рама с райзерами на 4 карты. Карты переезжают из корпуса.' },
+  case: { id: 'case', name: 'Корпус ПК', slots: 3, price: 0, server: false, description: 'До трёх карт в обычном корпусе, если на плате хватает слотов.' },
+  bench: { id: 'bench', name: 'Открытый стенд', slots: 4, price: 120, server: false, description: 'Рама с райзерами на 4 карты. Карты переезжают из корпуса, слоты на плате всё равно нужны.' },
   rack: { id: 'rack', name: 'Маленькая стойка', slots: 6, price: 380, server: true, description: 'Стойка с продувом на 6 карт. Подходит для серверных карт.' },
 };
 
@@ -105,8 +105,9 @@ export const KWH_PRICE = 0.12;
 /** Комната: базовая температура и прибавка за каждые 100 Вт. */
 export const ROOM_BASE_TEMP = 24;
 export const TEMP_PER_100W = 1;
-/** Выше этой температуры карты сбрасывают частоты. */
+/** Выше этой температуры в комнате душно, и мама недовольна. Перегрев карт считается в parts.ts. */
 export const THROTTLE_TEMP = 32;
+/** Перегретые карты работают на такой доле скорости. */
 export const THROTTLE_SPEED = 0.85;
 /** Продать карту можно за такую долю её цены с рук. */
 export const RESALE_SHARE = 0.6;

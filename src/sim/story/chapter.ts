@@ -4,6 +4,7 @@ import { CARDS_GOAL, CHAPTER1_GOALS, EARN_GOAL, sceneDef, type SceneEffect } fro
 import { formatMonth, dayToDate } from '../time';
 import { addGoshaServerOffer, generateOffer } from './flea';
 import { addStoryJob, takeJob } from './jobs';
+import { installedCards, refreshTrip } from './rig';
 import { addLog, clamp, earn, spend, STORY_START_DAY, usd } from './state';
 import type { StoryResult, StoryState } from './types';
 
@@ -15,7 +16,7 @@ export function goalMet(s: StoryState, id: string): boolean {
     case 'flea':
       return s.flea.bought >= 1;
     case 'four':
-      return s.rig.cards.length >= CARDS_GOAL;
+      return installedCards(s).length >= CARDS_GOAL;
     case 'earn':
       return s.earned >= EARN_GOAL;
     case 'kegl':
@@ -84,6 +85,7 @@ export function applyEffect(s: StoryState, e: SceneEffect): void {
   for (const j of e.jobs ?? []) addStoryJob(s, j);
   if (e.goshaOffer) generateOffer(s, 'gosha');
   if (e.goshaServer) addGoshaServerOffer(s);
+  if (e.eco !== undefined || e.extension !== undefined) refreshTrip(s);
   if (e.contest) {
     const job = addStoryJob(s, 'contest');
     takeJob(s, job.id);
