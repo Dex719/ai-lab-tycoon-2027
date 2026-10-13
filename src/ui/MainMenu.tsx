@@ -11,17 +11,20 @@ import { deleteSlot, formatSavedAt, latestSlot, listSlots, MANUAL_SLOTS, type Sl
 import { applyRealNames } from './realNamesDom';
 import { getSettings, setSettings } from './settings';
 import { store } from './store';
+import { latestStorySlot } from './story/storySaves';
+import { storyStore } from './story/storyStore';
 
 export const VERSION = 'v0.2';
 const NAME_MAX = 22;
 const FOUNDER_MAX = 24;
 
-type MenuDialog = null | 'new' | 'load' | 'settings';
+type MenuDialog = null | 'new' | 'story' | 'load' | 'settings';
 
 export function MainMenu() {
   const [dialog, setDialog] = useState<MenuDialog>(null);
   const [error, setError] = useState<string | null>(null);
   const last = latestSlot();
+  const lastStory = latestStorySlot();
 
   function cont() {
     if (last === null) return;
@@ -41,6 +44,14 @@ export function MainMenu() {
         <button className="menu-item" onClick={() => setDialog('new')}>
           Новая игра
         </button>
+        <button className="menu-item" onClick={() => setDialog('story')}>
+          Новая история
+        </button>
+        {lastStory !== null && (
+          <button className="menu-item" onClick={() => setError(storyStore.loadSlot(lastStory))}>
+            Продолжить историю
+          </button>
+        )}
         <button className="menu-item" onClick={() => setDialog('load')}>
           Загрузить
         </button>
@@ -51,6 +62,7 @@ export function MainMenu() {
       </nav>
       <div className="version">{VERSION}</div>
       {dialog === 'new' && <NewGameDialog onClose={() => setDialog(null)} />}
+      {dialog === 'story' && <NewStoryDialog onClose={() => setDialog(null)} />}
       {dialog === 'load' && <SlotsDialog mode="load" onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <SettingsDialog onClose={() => setDialog(null)} />}
     </div>
@@ -128,6 +140,47 @@ function NewGameDialog({ onClose }: { onClose: () => void }) {
           <input type="checkbox" checked={tutorial} onChange={(e) => setTutorial(e.target.checked)} />
           <span>Обучение игре</span>
         </label>
+        <button type="submit" className="btn primary wide" disabled={!valid}>
+          Начать
+        </button>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Режим «История»: глава 1 «Спальня» с 01.06.2019. */
+function NewStoryDialog({ onClose }: { onClose: () => void }) {
+  const [name, setName] = useState('Нейрон');
+  const [player, setPlayer] = useState('Саша');
+  const valid = name.trim().length > 0 && player.trim().length > 0;
+  return (
+    <Dialog title="Новая история" onClose={onClose}>
+      <form
+        className="col"
+        style={{ gap: 14 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid) storyStore.newStory(name, player);
+        }}
+      >
+        <label className="col" style={{ gap: 4 }}>
+          <span>Ваше имя</span>
+          <input type="text" value={player} maxLength={FOUNDER_MAX} onChange={(e) => setPlayer(e.target.value)} autoFocus />
+        </label>
+        <label className="col" style={{ gap: 4 }}>
+          <span>Название будущей лаборатории</span>
+          <input type="text" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <div className="kv">
+          <span>Глава 1</span>
+          <span>Спальня</span>
+          <span>Дата начала</span>
+          <span>01.06.2019</span>
+          <span>Деньги</span>
+          <span className="good">$1 000</span>
+          <span>Железо</span>
+          <span>компьютер и одна GTX 1080 Ti</span>
+        </div>
         <button type="submit" className="btn primary wide" disabled={!valid}>
           Начать
         </button>

@@ -6,6 +6,8 @@ import { advanceDay } from './sim/tick';
 import { App } from './ui/App';
 import { initRealNames } from './ui/realNamesDom';
 import { actions, store } from './ui/store';
+import { storyActions, storyStore } from './ui/story/storyStore';
+import { botAct as storyBotAct } from './sim/story/bot';
 import './ui/theme.css';
 import './ui/responsive.css';
 
@@ -37,12 +39,36 @@ if (import.meta.env.DEV) {
       return done;
     },
   };
+  // Режим «История»: то же для главы (снимки экрана и проверка агентом).
+  (window as unknown as Record<string, unknown>).__story = {
+    store: storyStore,
+    actions: storyActions,
+    state: () => storyStore.state,
+    advance: (n: number) => storyStore.advance(n),
+    act: (name: keyof typeof storyActions, ...args: unknown[]) =>
+      storyStore.dispatch(storyActions[name] as (s: unknown, ...a: unknown[]) => never, ...args),
+    bot: (days: number) => {
+      const s = storyStore.state;
+      if (!s) return 0;
+      let done = 0;
+      while (done < days && !s.chapterDone) {
+        storyBotAct(s);
+        if (storyStore.advance(1) === 0 && !s.scenes.current) break;
+        done++;
+      }
+      storyStore.bump();
+      return done;
+    },
+  };
 }
 
 // Скрытая вкладка: браузер замедляет её таймеры, а игра за это время уходит вперёд (аренда, сроки, банкротство).
 // Ставим на паузу и сами не продолжаем; blur не используем: окно может быть просто неактивным, но видимым.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) store.pauseForHidden();
+  if (document.hidden) {
+    store.pauseForHidden();
+    storyStore.pauseForHidden();
+  }
 });
 
 initRealNames();

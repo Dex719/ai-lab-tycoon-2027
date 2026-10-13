@@ -5,10 +5,11 @@ export interface Settings {
   pauseOnHidden: boolean; // пауза, когда вкладка браузера скрыта
   toasts: boolean; // всплывающие уведомления о новых письмах
   realNames: boolean; // показывать настоящие названия компаний, моделей и тестов
+  no3d: boolean; // режим «История»: без 3D-сцены, обычный рабочий стол
 }
 
 const KEY = 'ailab.settings';
-const DEFAULTS: Settings = { pauseOnImportant: true, pauseOnHidden: true, toasts: true, realNames: false };
+const DEFAULTS: Settings = { pauseOnImportant: true, pauseOnHidden: true, toasts: true, realNames: false, no3d: false };
 
 let cache: Settings | null = null;
 
