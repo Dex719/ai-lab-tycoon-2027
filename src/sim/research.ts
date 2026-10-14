@@ -27,6 +27,7 @@ import {
 import { pool } from './compute';
 import { addMail, modValue } from './events';
 import { agentsMultiplier, ERA_TECHS, eraStarted } from './era';
+import { securitySpeedMult } from './securityLevels';
 import { dateToDay } from './time';
 import type { ChainTech, GameState, Result, TechId } from './types';
 import { TECH_IDS } from './types';
@@ -292,11 +293,19 @@ export function canResearch(s: GameState, tech: TechId): boolean {
   return researchBlockReason(s, tech) === null;
 }
 
-/** (RP_BASE + RP_K × sqrt(pool(experiments))) × множитель агентов (era.agentsMultiplier, без агентов - 1). */
+/**
+ * Множитель скорости исследований эпохи 2025-2027: агенты (era.agentsMultiplier) × защита весов
+ * (securityLevels.securitySpeedMult: проверки и закрытые сети замедляют работу). До эпохи - 1.
+ */
+export function researchSpeedMult(s: GameState): number {
+  return agentsMultiplier(s) * securitySpeedMult(s);
+}
+
+/** (RP_BASE + RP_K × sqrt(pool(experiments))) × researchSpeedMult (без эпохи - 1). */
 export function rpPerDay(s: GameState): number {
   const power = pool(s, 'experiments');
   // Кривая доля (минус или NaN) не должна давать NaN: тогда исследование завершилось бы мгновенно.
-  return (RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0)) * agentsMultiplier(s);
+  return (RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0)) * researchSpeedMult(s);
 }
 
 /** Действие: выбрать текущее исследование (null - остановить). Очки по технологиям сохраняются. */

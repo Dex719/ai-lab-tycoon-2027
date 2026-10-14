@@ -26,7 +26,9 @@ import type {
   MonthRecord,
   PlayerModel,
   SegmentShares,
+  StolenModel,
   TechId,
+  TheftAttempt,
   Tender,
   Tier,
   TrainingPlan,
@@ -185,7 +187,20 @@ const trainingRun = shapeOf<TrainingRun>({
   startedDay: num,
   failAtFraction: nullable(num),
   failPenalty: num,
+  miniOf: optional(str),
 });
+
+const stolenModel = shapeOf<StolenModel>({
+  id: str,
+  modelId: str,
+  modelName: str,
+  elo: num,
+  day: num,
+  deployDay: num,
+  growth: num,
+});
+
+const theftAttempt = shapeOf<TheftAttempt>({ day: num, stolen: bool, modelName: str, level: int });
 
 const playerModel = shapeOf<PlayerModel>({
   id: str,
@@ -209,6 +224,7 @@ const playerModel = shapeOf<PlayerModel>({
   review: oneOf(REVIEW_STATES),
   reviewEndDay: nullable(num),
   earnedSubs: num,
+  miniOf: optional(str),
 });
 
 const tender = shapeOf<Tender>({
@@ -450,7 +466,19 @@ const STATE: Record<keyof GameState, Check> = {
   difficulty: oneOf(DIFFICULTY_IDS),
   endYear: optional((v, p) => (v === 2024 || v === 2027 ? null : bad(p))),
   era: optional(
-    shapeOf<EraState>({ rng: int, redFlags: num, incidents: int, govApproved: bool, permits: dict(num) }),
+    shapeOf<EraState>({
+      rng: int,
+      redFlags: num,
+      incidents: int,
+      govApproved: bool,
+      permits: dict(num),
+      sl: optional(int),
+      guardUntil: optional(num),
+      stolen: optional(arrayOf(stolenModel)),
+      attempts: optional(arrayOf(theftAttempt)),
+      distill: optional(dict(num)),
+      distillMailed: optional(arrayOf(str)),
+    }),
   ),
   rivalry,
   yearly,

@@ -8,7 +8,7 @@ import { availableGpus, pool, rentCapFor, rentMaxFor, rentPerGpuDay, setAllocati
 import { FAIL_ROLLBACK, RENT_OVER_CAP_MULT, ROUND_COOLDOWN_DAYS, TIER_API_PRICE_MULT, TRAIN_FLOP_PER_H100E_DAY } from './constants';
 import { applyTender, canApply, contractWorkFor } from './contracts';
 import { applyChoice, pendingChoice } from './events';
-import { overheadPerDay } from './finance';
+import { lastMonthRevenue, overheadPerDay } from './finance';
 import { canRaise, raiseRound } from './investors';
 import { inferenceNeed, marketSnapshot, minPrice, refPrice, subsOpen } from './market';
 import { canResearch, maxContext, setResearch, techHistoryDay, yearsEarly } from './research';
@@ -33,6 +33,8 @@ import {
 } from './training';
 import type { Allocation, EndYear, GameState, GpuId, TechId, TrainingPlan } from './types';
 import { agentsUnlocked, eraStarted } from './era';
+import { setSecurityLevel, theftChance } from './security';
+import { paidLevel, SECURITY_LEVELS } from './securityLevels';
 
 export type BotKind = 'idle' | 'reasonable' | 'strong' | 'benchmaxx';
 
@@ -74,6 +76,10 @@ const BOT_HISTORIC_TECHS: readonly TechId[] = ['distill', 'moe', 'codetrain', 'i
 // Эпоха 2025-2027: доли «Безопасность» и «Агенты» у ботов (до 2025 года их нет, партия до 2024 года не меняется).
 const BOT_SAFETY_SHARE = 0.05;
 const BOT_AGENTS_SHARE = 0.15;
+// Защита весов: самый дешёвый уровень, при котором шанс кражи не выше 2 % в месяц, если он стоит не больше
+// 10 % выручки прошлого месяца; иначе - самый высокий уровень в этих деньгах.
+const BOT_THEFT_OK = 0.02;
+const BOT_SECURITY_SHARE = 0.1;
 
 export function nextTech(s: GameState): TechId {
   const done = (t: TechId) => s.research.done.includes(t);
@@ -337,6 +343,20 @@ export function botAct(s: GameState, kind: BotKind): void {
   manageTenders(s, p);
   manageInvestors(s, p);
   manageAlloc(s);
+  manageSecurity(s);
+}
+
+/** Эпоха 2025-2027: уровень защиты весов (BOT_THEFT_OK, BOT_SECURITY_SHARE). */
+function manageSecurity(s: GameState): void {
+  if (!eraStarted(s)) return;
+  const budget = BOT_SECURITY_SHARE * lastMonthRevenue(s);
+  let pick = SECURITY_LEVELS[0].level;
+  for (const d of SECURITY_LEVELS) {
+    if (d.monthly > budget) break;
+    pick = d.level;
+    if (theftChance(s, d.level) <= BOT_THEFT_OK) break;
+  }
+  if (pick !== paidLevel(s)) setSecurityLevel(s, pick);
 }
 
 export interface BotResult {

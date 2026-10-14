@@ -9,7 +9,9 @@ import { addMail, awaitingEvent, triggerEvent } from './events';
 import { spend } from './finance';
 import { nextRandom } from './rng';
 import { dateToDay, formatDate } from './time';
-import type { EraState, GameState, Result, TechId } from './types';
+import { distillMonth } from './deploy';
+import { securityDay, securityMonth } from './security';
+import type { EraState, GameState, PlayerModel, Result, TechId } from './types';
 
 export const ERA_START_DATE = '2025-01-01';
 const ERA_START_DAY = dateToDay(ERA_START_DATE);
@@ -101,6 +103,37 @@ export function bestOwnElo(s: GameState): number {
   return s.models.reduce((best, m) => Math.max(best, m.arenaElo), 0);
 }
 
+/**
+ * Модель, которая работает только внутри лаборатории (не выпущена), даёт агентам предел в INTERNAL_AGENTS_BOOST раз
+ * выше: вся её мощность и всё внимание команды идут на исследования (AI 2027: Agent-2 держат внутри ради исследований).
+ */
+export const INTERNAL_AGENTS_BOOST = 1.4;
+
+/** Модель не выпущена: работает только внутри лаборатории. */
+export function isInternal(m: Pick<PlayerModel, 'releasedDay'>): boolean {
+  return m.releasedDay === null;
+}
+
+/** Предел ускорения от одной модели; asReleased - считать модель выпущенной (прогноз для решения о выпуске). */
+export function modelAgentsCap(m: Pick<PlayerModel, 'id' | 'arenaElo' | 'releasedDay'>, asReleased?: string): number {
+  const internal = isInternal(m) && m.id !== asReleased;
+  return agentsCap(m.arenaElo) * (internal ? INTERNAL_AGENTS_BOOST : 1);
+}
+
+/** Модель, на которой работают агенты: с наибольшим пределом (null - моделей нет). */
+export function agentsModel(s: GameState, asReleased?: string): PlayerModel | null {
+  let best: PlayerModel | null = null;
+  let bestCap = 0;
+  for (const m of s.models) {
+    const cap = modelAgentsCap(m, asReleased);
+    if (cap > bestCap) {
+      best = m;
+      bestCap = cap;
+    }
+  }
+  return best;
+}
+
 /** Предел ускорения при данном Эло (AGENTS_CAP_BY_ELO, лог-линейно, за краями - крайние значения). */
 export function agentsCap(elo: number): number {
   const pts = AGENTS_CAP_BY_ELO;
@@ -120,13 +153,15 @@ export function agentsUnlocked(s: GameState): boolean {
 
 /**
  * Множитель скорости исследований от агентов: 1 + (предел − 1) × (1 − e^(−мощность / AGENTS_POOL_REF)).
- * Без исследования или без доли «Агенты» - 1.
+ * Предел - по модели агентов (agentsModel): у невыпущенной модели он выше в INTERNAL_AGENTS_BOOST раз.
+ * Без исследования или без доли «Агенты» - 1. asReleased - прогноз: как будто эта модель уже выпущена.
  */
-export function agentsMultiplier(s: GameState): number {
+export function agentsMultiplier(s: GameState, asReleased?: string): number {
   if (!agentsUnlocked(s)) return 1;
   const p = pool(s, 'agents');
   if (!(p > 0)) return 1;
-  const cap = agentsCap(bestOwnElo(s));
+  const m = agentsModel(s, asReleased);
+  const cap = m ? modelAgentsCap(m, asReleased) : agentsCap(0);
   return 1 + (cap - 1) * (1 - Math.exp(-p / AGENTS_POOL_REF));
 }
 
@@ -168,12 +203,15 @@ export function eraMonth(s: GameState): void {
   if (safety < SAFETY_OK) addFlags(s, agentsMultiplier(s) >= 3 ? 2 : 1);
   else addFlags(s, s.research.done.includes('interp') ? -2 : -1);
   if (safety >= SAFETY_HIGH) s.reputation = Math.min(100, s.reputation + 1);
-  if (awaitingEvent(s, INCIDENT_EVENT)) return;
-  const p = incidentChance(s);
-  if (p > 0 && nextRandom(e) < p) {
-    e.incidents += 1;
-    triggerEvent(s, INCIDENT_EVENT);
+  distillMonth(s); // соперники учатся на ответах выпущенных моделей (без случайности)
+  if (!awaitingEvent(s, INCIDENT_EVENT)) {
+    const p = incidentChance(s);
+    if (p > 0 && nextRandom(e) < p) {
+      e.incidents += 1;
+      triggerEvent(s, INCIDENT_EVENT);
+    }
   }
+  securityMonth(s); // попытка кражи весов (бросок после инцидента: поток эпохи не меняет прежних бросков)
 }
 
 // ---------- Разрешение на подключение к сети ----------
@@ -212,9 +250,10 @@ export function requestPermit(s: GameState, site: string): Result {
   return { ok: true };
 }
 
-/** Ежедневно: письмо о готовом разрешении. */
+/** Ежедневно: письмо о готовом разрешении, выпуск версии украденной модели у DeepCent. */
 export function eraDay(s: GameState): void {
   if (!s.era) return;
+  securityDay(s);
   for (const [site, day] of Object.entries(s.era.permits)) {
     if (day !== s.day) continue;
     addMail(s, {

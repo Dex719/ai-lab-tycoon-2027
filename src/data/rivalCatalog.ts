@@ -3,6 +3,8 @@
 
 import { RIVAL_MODELS } from './rivalModels';
 import { RIVAL_MODELS_2025 } from './rivalModels2025';
+import { STOLEN_MODELS } from './eraStolenModels';
 import type { RivalModelDef } from '../sim/types';
 
-export const ALL_RIVAL_MODELS: RivalModelDef[] = [...RIVAL_MODELS, ...RIVAL_MODELS_2025];
+/** Модели на украденных весах (STOLEN_MODELS) по календарю не выходят: только после кражи (sim/security.ts). */
+export const ALL_RIVAL_MODELS: RivalModelDef[] = [...RIVAL_MODELS, ...RIVAL_MODELS_2025, ...STOLEN_MODELS];

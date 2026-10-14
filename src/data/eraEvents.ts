@@ -16,16 +16,27 @@ import {
   SAFETY_OK,
 } from '../sim/era';
 import { minPrice } from '../sim/market';
+import { paidLevel, securityDef, SL_MAX } from '../sim/securityLevels';
+import { lastTheft, raiseSecurity, reportTheft } from '../sim/security';
 import type { GameState } from '../sim/types';
 import { LAB_IDS } from '../sim/types';
 import type { EventDef } from './events';
-import { addHype, addRep, order, pay, usd, windowFrom } from './eventKit';
+import { addHype, addRep, order, pay, roll, usd, windowFrom } from './eventKit';
 
 /**
  * id письма инцидента (то же, что sim/era.INCIDENT_EVENT). Своя константа: модули зациклены
  * (sim/era → sim/events → data/events → data/eraEvents → sim/era), и на верхнем уровне чужая константа может быть ещё не готова.
  */
 const INCIDENT_ID = 'era-safety-incident';
+/** id писем о краже весов (те же, что sim/security.THEFT_EVENT и THEFT_EVENT_MAX; своя копия - по той же причине). */
+const THEFT_ID = 'era-weights-stolen';
+const THEFT_MAX_ID = 'era-weights-stolen-max';
+/** Государство помогает с защитой столько дней, кибератаки задерживают DeepCent (sim/security.GUARD_DAYS, SABOTAGE_DAYS). */
+const GUARD_DAYS = 180;
+const SABOTAGE_DAYS = 20;
+const LEAK_CHANCE = 0.5;
+const LEAK_REP = 10;
+const REPORT_REP = 3;
 
 /** Шок дешёвой модели: цены соперников ниже, спрос на API выше - на полгода. */
 export const CHEAP_SHOCK_DAYS = 180;
@@ -50,7 +61,7 @@ function segBrand(s: GameState, seg: 'enterprise' | 'developers', add: number, d
 
 const flagsText = (n: number): string => `${n > 0 ? '+' : '-'}${Math.abs(n)} ${Math.abs(n) === 1 ? 'красный флаг' : 'красных флага'}`;
 
-export const ERA_EVENTS: EventDef[] = [
+const STORY_EVENTS: EventDef[] = [
   // Январь 2025: DeepCent выпускает рассуждающую модель уровня флагмана за малую долю цены.
   {
     id: 'era-cheap-shock',
@@ -250,6 +261,73 @@ export const ERA_EVENTS: EventDef[] = [
   },
 ];
 
+// ---------- Кража весов (sim/security.ts, AI 2027: «February 2027: China Steals Agent-2») ----------
+
+function theftMail(s: GameState): { kind: 'event'; title: string; body: string } {
+  const st = lastTheft(s);
+  const name = st?.modelName ?? 'модели';
+  const attempt = s.era?.attempts?.[s.era.attempts.length - 1];
+  const level = securityDef(attempt?.level ?? paidLevel(s)).name;
+  return {
+    kind: 'event',
+    title: `Веса «${name}» украдены`,
+    body:
+      'Рано утром агент, который следит за сетью лаборатории, заметил необычную передачу данных. ' +
+      `За несколько часов веса модели «${name}»${st ? ` (${Math.round(st.elo)} Эло)` : ''} вывезли по частям. ` +
+      `Почерк - операция спецслужб, которые работают на DeepCent. Защита в тот день - ${level}. ` +
+      'DeepCent сможет запустить свою версию модели примерно через месяц.',
+  };
+}
+
+function raiseHint(s: GameState): string {
+  const next = securityDef(Math.min(SL_MAX, paidLevel(s) + 1));
+  return `уровень ${next.name}: ${usd(next.monthly)} в месяц, исследования медленнее на ${Math.round(next.slowdown * 100)} %`;
+}
+
+const REPORT_CHOICE = {
+  label: 'Сообщить государству',
+  hint: `+${REPORT_REP} репутации; на полгода защита на уровень выше за счёт государства; DeepCent выпустит модель на ${SABOTAGE_DAYS} дней позже`,
+  apply: (s: GameState) => {
+    addRep(s, REPORT_REP);
+    reportTheft(s);
+  },
+};
+
+const SILENT_CHOICE = {
+  label: 'Не разглашать',
+  hint: `утечка с вероятностью ${Math.round(LEAK_CHANCE * 100)} %: -${LEAK_REP} репутации`,
+  apply: (s: GameState) => {
+    if (roll(s, LEAK_CHANCE, false)) addRep(s, -LEAK_REP);
+  },
+};
+
+const THEFT_EVENTS: EventDef[] = [
+  {
+    id: THEFT_ID,
+    repeatable: true,
+    when: { check: () => false },
+    defaultChoice: 2,
+    mail: theftMail,
+    choices: [
+      { label: 'Поднять защиту', hint: '', hintFn: raiseHint, apply: (s) => raiseSecurity(s) },
+      REPORT_CHOICE,
+      SILENT_CHOICE,
+    ],
+  },
+  // Защита уже SL5: поднимать некуда.
+  {
+    id: THEFT_MAX_ID,
+    repeatable: true,
+    when: { check: () => false },
+    defaultChoice: 1,
+    mail: theftMail,
+    choices: [REPORT_CHOICE, SILENT_CHOICE],
+  },
+];
+
+/** Срок помощи государства для подсказок интерфейса. */
+export const THEFT_GUARD_DAYS = GUARD_DAYS;
+
 function govHint(s: GameState): string {
   const days = `разрешения на подключение за ${PERMIT_DAYS_GOV} дней вместо ${PERMIT_DAYS}`;
   return govCheckPasses(s)
@@ -266,3 +344,6 @@ function govCheck(s: GameState): void {
     addRep(s, -10);
   }
 }
+
+/** Все письма эпохи: сюжетные и письма о краже весов. */
+export const ERA_EVENTS: EventDef[] = [...STORY_EVENTS, ...THEFT_EVENTS];

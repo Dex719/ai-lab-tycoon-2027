@@ -388,3 +388,9 @@ export const EXPOSE_REP = -5;
 export const EXPOSE_HYPE_MULT = 0.5;
 
 export const HYPE_OWNERS: readonly HypeOwner[] = ['player', 'openbrain', 'antropik', 'gogle', 'zhipo', 'moonshoot', 'deepcent', 'alibabo'];
+
+// Эпоха 2025-2027: mini-версия модели (sim/deploy.ts, AI 2027: Agent-1-mini «в 10 раз дешевле»).
+/** Mini-версия меньше учителя во столько раз: обслуживание во столько же раз дешевле. */
+export const MINI_PARAMS_DIV = 10;
+/** Mini-версия слабее учителя на столько Эло. */
+export const MINI_ELO_DROP = 60;

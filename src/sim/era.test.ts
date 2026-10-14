@@ -339,7 +339,7 @@ describe('боты до 2027 года', () => {
     expect(r.research.done).toContain('agents');
     const st = runBot('strong', 5, 6000, 'normal', 2027).state;
     expect(playerBestArenaRank(st)).toBeLessThanOrEqual(3);
-  });
+  }, 30_000); // две партии ботов до 2027 года
 
   it('партия до 2024 года у бота кончается 31.12.2024 без эпохи', () => {
     const r = runBot('reasonable', 2).state;

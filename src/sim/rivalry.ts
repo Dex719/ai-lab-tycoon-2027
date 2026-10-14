@@ -87,6 +87,7 @@ import { LABS } from '../data/labs';
 import { personalityOf } from '../data/labPersonalities';
 import { RIVAL_MODELS } from '../data/rivalModels';
 import { ALL_RIVAL_MODELS } from '../data/rivalCatalog';
+import { eraEloAdd } from './eraBoost';
 import { RIVAL_REACTIVE } from '../data/rivalReactive';
 import type { ReactiveTemplate } from '../data/rivalReactive';
 import { ALGO_HISTORY_START, ALGO_LEVEL_DAYS, CHOICE_DAYS, FOREVER, MARKET_MAX_AGE_DAYS, OVERHEAD_MONTHLY } from './constants';
@@ -524,7 +525,8 @@ export function rivalDayIn(s: RivalryGame, def: RivalModelDef): number {
 }
 
 export function rivalEloIn(s: RivalryGame, def: RivalModelDef): number {
-  return def.arenaElo + (s.rivalry.overrides[def.id]?.eloAdd ?? 0);
+  // Эпоха 2025-2027: дистилляция моделей игрока и версии украденных моделей (sim/eraBoost.ts).
+  return def.arenaElo + (s.rivalry.overrides[def.id]?.eloAdd ?? 0) + eraEloAdd(s, def);
 }
 
 export function rivalContextIn(s: RivalryGame, def: RivalModelDef): number {

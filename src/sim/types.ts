@@ -201,6 +201,8 @@ export interface TrainingRun {
   startedDay: number;
   failAtFraction: number | null; // где случится срыв (0..1), null - без срыва
   failPenalty: number; // 0 или 3 после выбора «Продолжить»
+  /** Эпоха 2025-2027 (sim/deploy.ts): дистилляция mini-версии модели с этим id. Нет поля - обычный проект. */
+  miniOf?: string;
 }
 
 export interface PlayerModel {
@@ -226,6 +228,8 @@ export interface PlayerModel {
   review: ReviewState; // внешняя проверка сильной модели перед подпиской
   reviewEndDay: number | null; // день окончания проверки (pending)
   earnedSubs: number; // из earned: выручка подписок, $
+  /** Эпоха 2025-2027: mini-версия модели с этим id (дистилляция). Нет поля - обычная модель. */
+  miniOf?: string;
 }
 
 // Ссылка на модель в рейтингах/рынке
@@ -393,6 +397,25 @@ export interface YearlyState {
 export type EndYear = 2024 | 2027;
 export const END_YEARS: readonly EndYear[] = [2024, 2027];
 
+/** Кража весов (sim/security.ts): какую модель украли и когда DeepCent запустит свою версию. */
+export interface StolenModel {
+  id: string; // id модели DeepCent в каталоге (data/eraStolenModels.ts)
+  modelId: string; // модель игрока
+  modelName: string;
+  elo: number; // Эло украденной модели на день кражи
+  day: number; // день кражи
+  deployDay: number; // день, когда DeepCent выпустит свою версию
+  growth: number; // сколько Эло DeepCent добавила к своей версии после выпуска
+}
+
+/** Попытка кражи весов: удалась (stolen) или защита её отразила. */
+export interface TheftAttempt {
+  day: number;
+  stolen: boolean;
+  modelName: string;
+  level: number; // уровень защиты в день попытки
+}
+
 /** Эпоха 2025-2027 (sim/era.ts): безопасность, инциденты, разрешения на подключение к сети. Свой поток случайных чисел. */
 export interface EraState {
   rng: number; // состояние mulberry32 инцидентов
@@ -400,6 +423,17 @@ export interface EraState {
   incidents: number; // сколько инцидентов было за партию
   govApproved: boolean; // государственная проверка пройдена
   permits: Record<string, number>; // площадка -> день, когда разрешение на подключение к сети готово
+  /** Уровень защиты весов (SL2-SL5, sim/security.ts). Нет поля - SL2. */
+  sl?: number;
+  /** До этого дня государство держит защиту на уровень выше за свой счёт (письмо о краже). */
+  guardUntil?: number;
+  /** Кражи весов и попытки (sim/security.ts). */
+  stolen?: StolenModel[];
+  attempts?: TheftAttempt[];
+  /** Дистилляция выпущенных моделей игрока (sim/deploy.ts): id модели соперника -> прибавка Эло. */
+  distill?: Record<string, number>;
+  /** Модели игрока, о дистилляции которых уже пришло письмо. */
+  distillMailed?: string[];
 }
 
 export interface GameState {

@@ -58,7 +58,10 @@ import {
   TOKENS_B_MIN,
   TRAIN_FLOP_PER_H100E_DAY,
   TRAIN_OVERHEAD,
+  MINI_ELO_DROP,
+  MINI_PARAMS_DIV,
 } from './constants';
+import { miniCaps } from './deploy';
 import { addMail, awaitingEvent, dropChoices, triggerEvent } from './events';
 import { spend } from './finance';
 import { codeLevel, rivalCodeFrontier, rivalFrontierElo } from './leaderboard';
@@ -452,20 +455,24 @@ function keyScores(s: GameState, model: PlayerModel): string {
 
 function finishTraining(s: GameState, t: TrainingRun): void {
   const techs = t.techs ?? [];
-  const caps = capsFromPlan(t.plan, t.algoLevel, t.arch, t.failPenalty, techs);
+  // Mini-версия (эпоха 2025-2027, sim/deploy.ts): способности и RLHF - от учителя, Эло ниже на MINI_ELO_DROP.
+  const parent = t.miniOf ? s.models.find((m) => m.id === t.miniOf) : undefined;
+  const rlhf = parent ? parent.rlhf : t.plan.rlhf;
+  const plan = parent ? { ...t.plan, rlhf } : t.plan;
+  const caps = parent ? miniCaps(parent) : capsFromPlan(t.plan, t.algoLevel, t.arch, t.failPenalty, techs);
   const model: PlayerModel = {
     id: `p${s.nextModelNum++}`,
     name: t.plan.name,
-    plan: t.plan,
-    arch: t.arch,
+    plan,
+    arch: parent ? parent.arch : t.arch,
     algoLevel: t.algoLevel,
     techs: [...techs],
     trainedDay: s.day,
     releasedDay: null,
     caps,
-    overfit: overfitFromPlan(t.plan),
-    rlhf: t.plan.rlhf,
-    arenaElo: arenaElo(caps, t.plan.rlhf, t.algoLevel, techs),
+    overfit: parent ? {} : overfitFromPlan(t.plan),
+    rlhf,
+    arenaElo: arenaElo(caps, rlhf, t.algoLevel, techs),
     price: 0,
     onApi: false,
     exposed: false,
@@ -475,6 +482,7 @@ function finishTraining(s: GameState, t: TrainingRun): void {
     review: 'none',
     reviewEndDay: null,
     earnedSubs: 0,
+    ...(parent ? { miniOf: parent.id } : {}),
   };
   s.models.push(model);
   s.bestFlop = Math.max(s.bestFlop, t.flopTotal);
@@ -489,6 +497,9 @@ function finishTraining(s: GameState, t: TrainingRun): void {
   }
   if (t.failPenalty > 0) {
     lines.push(`Из-за срыва обучения способности модели ниже на ${fmtNum(t.failPenalty)} ${pointsWord(t.failPenalty)}.`);
+  }
+  if (parent) {
+    lines.push(`Mini-версия «${parent.name}»: обслуживание в ${MINI_PARAMS_DIV} раз дешевле, Эло ниже на ${MINI_ELO_DROP}.`);
   }
   lines.push('Модель добавлена в окно «Модели», продажа доступа начинается после выпуска.');
   addMail(s, { kind: 'training', title: `Модель «${model.name}» готова`, body: lines.join(' '), important: true });

@@ -1,6 +1,7 @@
 // Деньги, помесячный учёт, накладные расходы и банкротство (FR-1.5, FR-14.5).
 
 import { BANKRUPT_DAYS, OVERHEAD_MONTHLY, OVERHEAD_REVENUE_SHARE } from './constants';
+import { securityCostPerDay } from './securityLevels';
 import { rentPerDay } from './compute';
 import { addMail } from './events';
 import { emptyLedger } from './state';
@@ -55,7 +56,8 @@ export function lastMonthRevenue(s: GameState): number {
 }
 
 export function overheadPerDay(s: GameState): number {
-  return (OVERHEAD_MONTHLY + OVERHEAD_REVENUE_SHARE * lastMonthRevenue(s)) / 30;
+  // Эпоха 2025-2027: защита весов выше SL2 - тоже зарплаты (охрана, проверки, закрытые сети).
+  return (OVERHEAD_MONTHLY + OVERHEAD_REVENUE_SHARE * lastMonthRevenue(s)) / 30 + securityCostPerDay(s);
 }
 
 /** Ежедневные расходы и проверка банкротства. Вызывается после рынка и контрактов. */
