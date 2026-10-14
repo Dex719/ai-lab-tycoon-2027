@@ -6,7 +6,7 @@ import { BENCHMARKS } from '../../data/benchmarks';
 import { expectedLeaderElo, leaderboard, marketArenaRank, type BoardRow } from '../../sim/leaderboard';
 import { contextLabel } from '../../sim/research';
 import { findRivalDefIn, rivalContextIn } from '../../sim/rivalry';
-import { ARENA_PLACE_TITLE, bestArenaPlace } from '../arena';
+import { arenaPlaceTitle, bestArenaPlace } from '../arena';
 import { formatDateShort, gameEndDay, yearOf } from '../../sim/time';
 import { endYearOf, withEnd } from '../endText';
 import type { BenchmarkDef, BenchmarkId, GameState } from '../../sim/types';
@@ -297,7 +297,6 @@ export function BenchmarksTab({ s }: WindowProps) {
 
 // ---------- Арена ----------
 
-const TIP_RANK = ARENA_PLACE_TITLE;
 const TIP_NOT_SALE = 'Модель не продаётся через API: в зачёт цели не идёт';
 const TIP_GOAL = 'Победа: ваша модель первая по Эло среди моделей в продаже 31.12.2024';
 const TIP_EXPECTED = 'Лучший Эло среди моделей соперников, которые будут продаваться через API к концу 2024 года';
@@ -359,7 +358,7 @@ export function ArenaTab({ s }: WindowProps) {
         <table className="grid an-grid">
           <thead>
             <tr>
-              <th className="num" title={TIP_RANK}>
+              <th className="num" title={arenaPlaceTitle(s)}>
                 №
               </th>
               <th>Модель</th>
@@ -421,7 +420,7 @@ export function ArenaTab({ s }: WindowProps) {
           {
             value: myRank !== null ? fmtRank(myRank) : '-',
             label: myRank !== null ? `Сейчас среди ${fmtNum(onSale)} моделей в продаже` : 'Ваших моделей в продаже нет',
-            title: TIP_RANK,
+            title: arenaPlaceTitle(s),
           },
           { value: fmtRank(1), label: `Цель: среди моделей в продаже на ${formatDateShort(gameEndDay(s))}`, title: withEnd(s, TIP_GOAL) },
           // Планка победы раскрывает будущее: показываем её только в последний год партии.

@@ -4,7 +4,7 @@ import { BENCHMARKS } from '../data/benchmarks';
 import { setAllocation, setRent } from './compute';
 import { SUBS_PRICE_MAX, SUBS_PRICE_MIN, TIER_SUBS_PRICE } from './constants';
 import { applyTender, cancelContract, setAutoApply } from './contracts';
-import { buildDatacenter, buyDcGpus, writeOffDcGpus } from './datacenters';
+import { buildDatacenter, buyDcGpus, sellDcGpus, writeOffDcGpus } from './datacenters';
 import { addMail, applyChoice, deferChoice, markRead } from './events';
 import { ackYearReview } from './goals';
 import { raiseRound } from './investors';
@@ -95,6 +95,7 @@ export function releaseModel(s: GameState, modelId: string, price: number, opts:
   s.hype.player = Math.min(100, s.hype.player + bonus);
   addMail(s, {
     kind: 'news',
+    read: true, // выпуск показывает карточка модели
     title: `Модель «${m.name}» выпущена`,
     body: `Модель доступна клиентам по API${m.onSubs ? ' и по подписке' : ''}. Шумиха от выпуска: +${Math.round(bonus)}.`,
   });
@@ -185,6 +186,7 @@ export {
   setAllocation,
   setAutoApply,
   setRent,
+  sellDcGpus,
   setResearch,
   startReview,
   startTraining,

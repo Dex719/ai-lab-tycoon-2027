@@ -5,11 +5,17 @@
 import { marketArenaRank } from '../sim/leaderboard';
 import { playerBestArenaRank } from '../sim/tick';
 import type { GameState, PlayerModel } from '../sim/types';
+import { withEnd } from './endText';
 import { fmtRank } from './labels';
 
 /** Подсказка к месту на «Арене»: одна на всех. */
 export const ARENA_PLACE_TITLE =
   'Место по Эло среди моделей, которые продаются по API. Цель: 1-е место на 31.12.2024. Модели, снятые с продажи, не считаются.';
+
+/** Та же подсказка с датой конца этой партии (31.12.2024 или 31.12.2027). */
+export function arenaPlaceTitle(s: Pick<GameState, 'endYear'>): string {
+  return withEnd(s, ARENA_PLACE_TITLE);
+}
 
 function safe<T>(f: () => T): T | null {
   try {

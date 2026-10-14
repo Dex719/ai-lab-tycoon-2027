@@ -276,6 +276,10 @@ export interface Mail {
   defaultChoice?: number; // вариант, который выберется сам, если не ответить до replyByDay
   deferred?: boolean; // игрок отложил решение: игра идёт, письмо ждёт ответа в «Почте»
   autoChosen?: boolean; // вариант выбран сам, потому что срок ответа истёк
+  /** Исход выбора со случайностью: повезло или нет и что изменилось («-$10 тыс., -5 репутации»). */
+  outcome?: { lucky: boolean; text: string };
+  /** Награда (цель, оплата, победа в тендере, готовое исследование): уведомление крупнее и дольше. */
+  reward?: boolean;
 }
 
 /**
@@ -320,6 +324,13 @@ export interface MonthRecord extends MonthLedger {
   marketShare: number; // общая доля игрока (взвешенная по сегментам) за последний день месяца
   tokensPerDay: number; // обслуженные токены API игрока в последний день
   subscribers: number; // обслуженные подписчики игрока в последний день
+  /** Для истории партии (нет в старых сохранениях): Эло лучшей модели игрока и лучшей модели соперников на конец месяца. */
+  eloMine?: number;
+  eloRival?: number;
+  /** Место на «Арене» среди моделей в продаже на конец месяца; null - соперники ещё не продают по API. */
+  placeEnd?: number | null;
+  /** Цена за 1 млн токенов самой сильной модели в продаже по API: лаборатория (или 'player') → $. */
+  prices?: Record<string, number>;
 }
 
 /** Заказ карт в свой дата-центр: приедут в день arriveDay. */
@@ -406,7 +417,8 @@ export interface GameState {
   /** Сколько закрытых месяцев лучшая модель игрока была №1 на «Арене» среди моделей, доступных по API. */
   monthsFirst: number;
   hype: Record<HypeOwner, number>; // 0..100
-  compute: { rented: Record<GpuId, number>; alloc: Allocation };
+  /** rentChangedDay - день последнего изменения аренды (для мягкого предупреждения о простое); в старых сохранениях нет. */
+  compute: { rented: Record<GpuId, number>; alloc: Allocation; rentChangedDay?: number };
   /** Свои дата-центры: день открытия функции (null - ещё закрыта) и список построек. */
   datacenters: { unlockedDay: number | null; list: Datacenter[] };
   research: {

@@ -254,6 +254,8 @@ const mail = shapeOf<Mail>({
   defaultChoice: optional(int),
   deferred: optional(bool),
   autoChosen: optional(bool),
+  outcome: optional(shapeOf<NonNullable<Mail['outcome']>>({ lucky: bool, text: str })),
+  reward: optional(bool),
 });
 
 const modifier = shapeOf<Modifier>({
@@ -287,6 +289,10 @@ const monthRecord = shapeOf<MonthRecord>({
   marketShare: num,
   tokensPerDay: num,
   subscribers: num,
+  eloMine: optional(num),
+  eloRival: optional(num),
+  placeEnd: optional(nullable(num)),
+  prices: optional(dict(num)),
 });
 
 const labShares = record([...HYPE_OWNERS, 'none'], num);
@@ -398,6 +404,7 @@ const STATE: Record<keyof GameState, Check> = {
   hype: record(HYPE_OWNERS, num),
   compute: shapeOf<GameState['compute']>({
     rented: record(GPU_IDS, nonNeg),
+    rentChangedDay: optional(num),
     alloc: shapeOf<GameState['compute']['alloc']>({
       training: nonNeg,
       contracts: nonNeg,

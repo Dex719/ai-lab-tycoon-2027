@@ -5,15 +5,15 @@ import { generateMonthly, progressDay as contractsDay } from './contracts';
 import { introduceDue } from './benchmarks';
 import { datacentersDay } from './datacenters';
 import { eraDay, eraMonth } from './era';
-import { expireChoices, fireDue, pendingChoice, pruneModifiers } from './events';
+import { expireChoices, fireDue, pendingChoice, pruneMail, pruneModifiers } from './events';
 import { beginDay, closeMonth, dayStep as financeDay } from './finance';
 import { goalsDay, yearEnd } from './goals';
-import { marketArenaRank, rivalsSellByApi, updateSaturation } from './leaderboard';
+import { marketArenaRank, rivalFrontierElo, rivalsSellByApi, updateSaturation } from './leaderboard';
 import { dayStep as marketDay } from './market';
 import { randomEventDay } from './randomEvents';
 import { progressDay as researchDay } from './research';
-import { releaseDue } from './rivals';
-import { rivalryDay, rivalryMonth } from './rivalry';
+import { marketRivals, releaseDue } from './rivals';
+import { rivalEloIn, rivalPriceIn, rivalryDay, rivalryMonth } from './rivalry';
 import { dayToDate, gameEndDay, isMonthStart } from './time';
 import { monthlyExposure, progressDay as trainingDay, reviewDay } from './training';
 import type { GameState } from './types';
@@ -34,6 +34,24 @@ export function playerBestArenaRank(s: GameState): number | null {
     if (r !== null && (best === null || r < best)) best = r;
   }
   return best;
+}
+
+/** Цены за 1 млн токенов на конец месяца: самая сильная модель каждой лаборатории на витрине API и лучшая модель игрока. */
+export function monthPrices(s: GameState): Record<string, number> {
+  const best = new Map<string, { elo: number; price: number }>();
+  for (const def of marketRivals(s)) {
+    const elo = rivalEloIn(s, def);
+    const cur = best.get(def.lab);
+    if (!cur || elo > cur.elo) best.set(def.lab, { elo, price: rivalPriceIn(s, def) });
+  }
+  for (const m of s.models) {
+    if (m.releasedDay === null || !m.onApi) continue;
+    const cur = best.get('player');
+    if (!cur || m.arenaElo > cur.elo) best.set('player', { elo: m.arenaElo, price: m.price });
+  }
+  const out: Record<string, number> = {};
+  for (const [owner, v] of best) if (Number.isFinite(v.price) && v.price > 0) out[owner] = v.price;
+  return out;
 }
 
 /** Продвинуть игру на один день. Ничего не делает, если игра окончена или ждёт выбора в почте. */
@@ -66,6 +84,12 @@ export function advanceDay(s: GameState): void {
   const monthEnd = isMonthStart(s.day + 1);
   if (monthEnd) {
     closeMonth(s);
+    const rec = s.finance.history[s.finance.history.length - 1];
+    // Лучшая модель игрока в продаже: по ней считается место, и график в итоге партии должен с ним сходиться.
+    rec.eloMine = s.models.reduce((b, m) => (m.releasedDay !== null && m.onApi ? Math.max(b, m.arenaElo) : b), 0);
+    rec.eloRival = rivalFrontierElo(s);
+    rec.placeEnd = rivalsSellByApi(s) ? playerBestArenaRank(s) : null;
+    rec.prices = monthPrices(s);
     // Месяц закрыт на 1-м месте среди моделей по API: считается до разоблачений месяца, по состоянию рынка на его конец.
     // Месяц считается, только когда соперники уже продают модели по API: до этого первое место ничего не значит.
     if (playerBestArenaRank(s) === 1 && rivalsSellByApi(s)) s.monthsFirst += 1;
@@ -75,6 +99,7 @@ export function advanceDay(s: GameState): void {
     rivalryMonth(s);
     updateSaturation(s);
     pruneModifiers(s);
+    pruneMail(s);
     eraMonth(s); // эпоха 2025-2027: красные флаги, репутация за безопасность, инциденты (свой поток случайных чисел)
     if (dayToDate(s.day).month === 12) yearEnd(s); // 31 декабря: итоги года и цели следующего
   }
