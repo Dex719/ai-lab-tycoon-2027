@@ -248,6 +248,32 @@
 .pc-hint { margin-top: 8px; font-size: 12px; color: #9a9da3; }
 .story-side .error { color: #ff8a8a; }
 
+/* Панель замены детали: «Сейчас стоит» слева, «В инвентаре» справа */
+.story-side.pc-panel.wide { width: 620px; bottom: auto; max-height: calc(100% - 16px); }
+.ss-grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.swap-cols { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+.swap-h { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: #b9bcc2; text-transform: none; }
+.swap-h.sub { margin-top: 14px; }
+.swap-cur { padding-right: 16px; border-right: 1px solid #34353a; }
+.swap-big { background: #1b1c1f; border: 1px solid #34353a; border-radius: 2px; padding: 8px; margin-bottom: 8px; }
+.swap-big .part-thumb { width: 100%; height: auto; display: block; }
+.swap-name { color: #fff; font-size: 13px; font-weight: 600; line-height: 1.3; display: flex; justify-content: space-between; gap: 8px; }
+.swap-price { color: #f3d48a; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.swap-specs { margin-top: 4px; }
+.swap-specs .ss-row { line-height: 1.6; font-size: 12px; }
+.swap-note { margin-top: 4px; color: #a9acb2; font-size: 12px; line-height: 1.35; }
+.swap-cur-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.swap-item { display: grid; grid-template-columns: 84px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #34353a; }
+.swap-thumb { background: #1b1c1f; border: 1px solid #34353a; border-radius: 2px; padding: 3px; }
+.swap-thumb .part-thumb { width: 100%; height: auto; display: block; }
+.swap-main { min-width: 0; }
+.swap-diffs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 3px; font-size: 12px; color: #c9ccd1; font-variant-numeric: tabular-nums; }
+.swap-d.good { color: #8fd9a2; }
+.swap-d.bad { color: #ff8a8a; }
+.swap-dk { color: #8f9298; }
+.swap-act { align-self: center; }
+.swap-empty { padding: 8px 0 4px; color: #a9acb2; font-size: 12px; border-top: 1px solid #34353a; }
+
 /* Схема корпуса без 3D */
 .case2d {
   position: absolute; left: 0; top: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -265,7 +291,10 @@
 .cd-part.on rect, .cd-part.on circle { stroke: #ffd28a; stroke-width: 2; }
 
 @media (max-width: 760px) {
-  .story-side.pc-panel { left: 8px; right: 8px; top: auto; width: auto; height: 52%; }
+  .story-side.pc-panel, .story-side.pc-panel.wide { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 52%; max-height: none; }
+  .swap-cols, .ss-grid2 { grid-template-columns: 1fr; }
+  .swap-cur { padding-right: 0; border-right: none; }
+  .swap-big { max-width: 220px; }
   .room-hint { left: 8px; right: 8px; bottom: 8px; }
   .tb-menu span { display: none; }
 }

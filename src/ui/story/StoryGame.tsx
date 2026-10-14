@@ -18,7 +18,7 @@ import { IconAlert, IconBank, IconCalendar, IconCompute, IconContracts, IconFast
 import { getSettings, setSettings } from '../settings';
 import { useViewport } from '../viewport';
 import { clampPos, deskAreaOf, Window, type WinGeom } from '../Window';
-import { CaseDiagram, PcPanel, pcLabels, type PcHotId } from './PcPanel';
+import { CaseDiagram, PcPanel, pcLabels, sectionOf, type PcHotId } from './PcPanel';
 import { WALLPAPER, type Focus, type RoomView, type ScreenRect } from './scene3d/Bedroom';
 import { SceneDialog } from './SceneDialog';
 import { IconFlea, IconShop, IconTower } from './storyIcons';
@@ -58,6 +58,8 @@ interface OpenWin extends WinGeom {
 const LEFT_ICONS = 96;
 /** Ширина панели справа (цели или сборка), px. */
 const SIDE_W = 316;
+/** Панель сборки с открытой заменой детали: две колонки. */
+const SIDE_W_WIDE = 636;
 
 function useWindows(deskRef: React.RefObject<HTMLDivElement | null>) {
   const [wins, setWins] = useState<OpenWin[]>([]);
@@ -112,7 +114,7 @@ function roomView(s: StoryState): RoomView {
     stage: s.rig.stage,
     cards: installedCards(s).map((c) => {
       const m = cardModel(c.model);
-      return { id: c.id, on: c.on, server: m.server, fans: m.fans, shroud: m.shroud, short: shortName(m.name), used: c.used };
+      return { id: c.id, model: c.model, on: c.on, server: m.server, fans: m.fans, shroud: m.shroud, short: shortName(m.name), used: c.used };
     }),
     busy: cardsBusy(s),
     tripped: s.power.tripped,
@@ -121,6 +123,7 @@ function roomView(s: StoryState): RoomView {
     warn: (powerLevel(s) !== 'ok' && cardsBusy(s)) || psuOver(s),
     extension: s.rig.extension,
     pc: {
+      board: board.id,
       form: board.form ?? 'atx',
       pcie: board.pcie ?? 0,
       ramSlots: board.ramSlots ?? 0,
@@ -621,7 +624,7 @@ export function StoryGame({ s }: { s: StoryState }) {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const w = window as unknown as Record<string, unknown>;
-    w.__storyView = { focus: goFocus, select: setPcSel, open: openApp, case2d: setCase2d };
+    w.__storyView = { focus: goFocus, select: setPcSel, open: openApp, case2d: setCase2d, store: storyStore, actions: storyActions };
     return () => {
       delete w.__storyView;
     };
@@ -640,7 +643,8 @@ export function StoryGame({ s }: { s: StoryState }) {
   const caseView = plain ? case2d : focus === 'case';
   const showSide = !phone && (plain ? !case2d : focus === 'room');
   const zoomed = plain ? case2d : focus !== 'room';
-  const sideInset = phone ? 0 : SIDE_W + 16;
+  const pcW = caseView && sectionOf(pcSel) ? SIDE_W_WIDE : SIDE_W;
+  const sideInset = phone ? 0 : pcW + 16;
 
   return (
     <>
@@ -729,14 +733,14 @@ export function StoryGame({ s }: { s: StoryState }) {
             </div>
           )}
           {plain && case2d && (
-            <div className="case2d" style={{ right: phone ? 0 : SIDE_W + 16 }}>
+            <div className="case2d" style={{ right: phone ? 0 : SIDE_W + 16, paddingRight: phone ? 16 : pcW - SIDE_W + 16 }}>
               <div className="case2d-title">Системный блок без боковой крышки</div>
               <CaseDiagram s={s} selected={pcSel} onSelect={setPcSel} />
             </div>
           )}
           {caseView && <PcPanel s={s} selected={pcSel} onSelect={setPcSel} onOpen={openApp} />}
           {zoomed && (
-            <div className="focus-nav" style={{ right: caseView && !phone ? SIDE_W + 24 : 12 }}>
+            <div className="focus-nav" style={{ right: caseView && !phone ? pcW + 24 : 12 }}>
               <button className="btn small" onClick={back}>
                 Назад
               </button>

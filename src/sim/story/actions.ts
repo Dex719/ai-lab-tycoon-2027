@@ -6,7 +6,7 @@ import type { StoryResult, StoryState } from './types';
 
 export { buyFan, buyShopCard, buyStage, sellCard, setEco, toggleCard } from './rig';
 export { buyOffer, haggle } from './flea';
-export { buyPart, installSpare, mountCard, sellSpare, setRam, unmountCard } from './pc';
+export { buyPart, installSpare, mountCard, sellSpare, setRam, swapCard, unmountCard } from './pc';
 export { cancelJob, takeJob } from './jobs';
 export { chooseScene } from './chapter';
 

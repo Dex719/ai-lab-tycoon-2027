@@ -3,7 +3,7 @@ import { newStory } from './actions';
 import { chooseScene } from './chapter';
 import { buyOffer, fleaDay, generatePartOffer, itemName } from './flea';
 import { takeJob, takeProblem, progressJobs } from './jobs';
-import { buyPart, installSpare, mountCard, partProblem, ramOptions, ramPlan, sellSpare, setRam, unmountCard } from './pc';
+import { buyPart, installSpare, mountCard, partProblem, ramOptions, ramPlan, sellSpare, setRam, swapCard, unmountCard } from './pc';
 import {
   boxedCards,
   buyStage,
@@ -64,6 +64,33 @@ describe('материнская плата', () => {
     expect(boxedCards(s)).toHaveLength(2);
     expect(s.rig.spare).toContain('mb_b450');
     expect(mountCard(s, boxedCards(s)[0].id)).toEqual({ ok: false, error: 'На материнской плате нет свободного слота PCIe' });
+  });
+
+  it('замена карты из коробки: новая встаёт в тот же слот, снятая уходит в коробку', () => {
+    const s = fresh();
+    const first = installedCards(s)[0];
+    const spare = installCard(s, 'rtx2070', { used: false, failPerMonth: 0, paid: 0 });
+    installCard(s, 'gtx1070', { used: true, failPerMonth: 0, paid: 0 });
+    // Слоты H310M заняты: rtx2070 уже стоит вторым, gtx1070 в коробке.
+    expect(spare.installed).toBe(true);
+    const boxed = boxedCards(s)[0];
+    expect(swapCard(s, first.id, boxed.id)).toEqual({ ok: true });
+    expect(installedCards(s)[0].id).toBe(boxed.id);
+    expect(boxedCards(s).map((c) => c.id)).toEqual([first.id]);
+    expect(swapCard(s, first.id, boxed.id).ok).toBe(false);
+  });
+
+  it('замена карты не проходит, если новая не подходит (серверной нужна стойка); всё остаётся как было', () => {
+    const s = fresh();
+    installCard(s, 'rtx2080ti', { used: false, failPerMonth: 0, paid: 0 });
+    const boxed = installCard(s, 'teslak80', { used: true, failPerMonth: 0, paid: 0 });
+    expect(boxed.installed).toBe(false);
+    const out = installedCards(s)[0];
+    const before = installedCards(s).map((c) => c.id);
+    const r = swapCard(s, out.id, boxed.id);
+    expect(r.ok).toBe(false);
+    expect(installedCards(s).map((c) => c.id)).toEqual(before);
+    expect(boxed.installed).toBe(false);
   });
 
   it('на стенде нужна плата с 4 слотами, в стойке - майнинговая на 6', () => {

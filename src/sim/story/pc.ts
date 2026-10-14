@@ -220,3 +220,32 @@ export function unmountCard(s: StoryState, id: string): StoryResult {
   addLog(s, `${cardModel(c.model).name} снята и лежит в коробке`, 'info');
   return { ok: true };
 }
+
+/**
+ * Действие: заменить карту в слоте картой из коробки. Снятая карта уходит в коробку, новая встаёт в тот же слот.
+ * Если новая не подходит (питание, стойка), всё остаётся как было.
+ */
+export function swapCard(s: StoryState, outId: string, inId: string): StoryResult {
+  const out = s.rig.cards.find((x) => x.id === outId);
+  const inc = s.rig.cards.find((x) => x.id === inId);
+  if (!out || !inc) return { ok: false, error: 'Карты нет' };
+  if (!out.installed) return { ok: false, error: 'Эта карта не стоит в слоте' };
+  if (inc.installed) return { ok: false, error: 'Карта уже стоит' };
+  out.installed = false;
+  const wasOn = inc.on;
+  inc.on = true;
+  const problem = placeProblem(s, inc.model);
+  if (problem) {
+    out.installed = true;
+    inc.on = wasOn;
+    return { ok: false, error: problem };
+  }
+  inc.installed = true;
+  // Новая карта занимает место снятой в общем списке: порядок слотов не меняется.
+  const list = s.rig.cards;
+  list.splice(list.indexOf(inc), 1);
+  list.splice(list.indexOf(out), 0, inc);
+  refreshTrip(s);
+  addLog(s, `${cardModel(inc.model).name} встала вместо ${cardModel(out.model).name}, снятая карта в коробке`, 'info');
+  return { ok: true };
+}
