@@ -18,6 +18,7 @@ import {
 import { minPrice } from '../sim/market';
 import { paidLevel, securityDef, SL_MAX } from '../sim/securityLevels';
 import { lastTheft, raiseSecurity, reportTheft } from '../sim/security';
+import { onlineActive } from '../sim/eraOnline';
 import { applyFork, forkDeepcentGap, RACE_ELO, RACE_FLAGS, RACE_REP, SLOW_DAYS, SLOW_ELO, SLOW_REP, SLOW_RESEARCH_MULT } from '../sim/eraFork';
 import type { GameState } from '../sim/types';
 import { LAB_IDS } from '../sim/types';
@@ -431,7 +432,7 @@ const FORK_EVENTS: EventDef[] = [
         hint: '',
         hintFn: (s) =>
           `-${SLOW_ELO} Эло модели «${forkName(s)}», красные флаги сброшены, исследования дороже на ${Math.round((SLOW_RESEARCH_MULT - 1) * 100)} % ` +
-          `на ${SLOW_DAYS} дней, +${SLOW_REP} репутации`,
+          `на ${SLOW_DAYS} дней, +${SLOW_REP} репутации${onlineActive(s) ? ', непрерывное обучение выключено' : ''}`,
         apply: (s) => applyFork(s, 'slowdown'),
       },
     ],

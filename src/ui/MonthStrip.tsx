@@ -21,6 +21,8 @@ interface Strip {
   rankFrom: number | null;
   rankTo: number | null;
   goal: { title: string; pct: number } | null;
+  /** Непрерывное обучение (эпоха 2025-2027): модель и прибавка за этот месяц. */
+  online: { name: string; gain: number } | null;
 }
 
 function revenueOf(h: MonthRecord | undefined): number {
@@ -56,8 +58,13 @@ export function MonthStrip({ s }: { s: GameState }) {
       const pct = Math.floor(gp.progress.fraction * 100);
       if (!goal || pct > goal.pct) goal = { title: gp.title, pct };
     }
+    // Непрерывное обучение считается в тот же конец месяца (sim/eraOnline.ts): прибавка видна в итоге месяца.
+    const on = s.era?.online;
+    const onModel = on ? s.models.find((m) => m.id === on.modelId) : undefined;
+    const online = on && onModel && on.lastDay !== undefined && s.day - on.lastDay <= 1 ? { name: onModel.name, gain: on.lastGain ?? 0 } : null;
     setStrip({
       key: months,
+      online,
       title: `${MONTHS[cur.month - 1]} ${cur.year}`,
       revenue: rev,
       revenueDelta: prev && prevRev > 0 ? rev / prevRev - 1 : null,
@@ -111,6 +118,12 @@ export function MonthStrip({ s }: { s: GameState }) {
               <>{strip.rankTo}-е</>
             )}
           </span>
+        </span>
+      )}
+      {strip.online && (
+        <span className="ms-item">
+          <span className="ms-k">{strip.online.name}: непрерывное обучение</span>
+          <span className={`ms-v${tone(strip.online.gain)}`}>{strip.online.gain > 0 ? `+${strip.online.gain} Эло` : 'без роста'}</span>
         </span>
       )}
       {strip.goal && (

@@ -13,6 +13,7 @@ import { bestElo, rivalFrontierElo } from './leaderboard';
 import { securityLevel } from './securityLevels';
 import { dateToDay } from './time';
 import { changeRedFlags, eraEnabled, eraState, redFlags, SAFETY_OK, safetyShare } from './era';
+import { onlineActive, stopOnline } from './eraOnline';
 import type { GameState, PlayerModel } from './types';
 
 /** id письма развилки (то же в data/eraEvents.ts). */
@@ -58,7 +59,8 @@ export function forkBlockReason(s: GameState): string | null {
   const m = forkModel(s);
   if (!m) return 'моделей нет';
   if (m.arenaElo < rivalFrontierElo(s) - FORK_ELO_MARGIN) return 'модель не на переднем крае';
-  if (safetyShare(s) >= SAFETY_OK && redFlags(s) < FORK_MIN_FLAGS) return 'безопасностью заняты достаточно';
+  // Модель, которая учится непрерывно, меняется быстрее проверок: тревожный сигнал и при нормальной доле «Безопасность».
+  if (safetyShare(s) >= SAFETY_OK && redFlags(s) < FORK_MIN_FLAGS && !onlineActive(s)) return 'безопасностью заняты достаточно';
   return null;
 }
 
@@ -93,6 +95,7 @@ export function applyFork(s: GameState, choice: ForkChoice): void {
     changeRedFlags(s, -redFlags(s));
     if (m) m.arenaElo = Math.max(0, m.arenaElo - SLOW_ELO);
     addModifier(s, { id: SLOW_MOD, kind: 'researchCost', mult: SLOW_RESEARCH_MULT, untilDay: s.day + SLOW_DAYS });
+    stopOnline(s); // откат: непрерывное обучение тоже останавливают
   }
   if (f) f.choice = choice;
 }

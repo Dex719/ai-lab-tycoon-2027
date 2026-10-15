@@ -63,6 +63,7 @@ import {
 } from './constants';
 import { miniCaps } from './deploy';
 import { agentsModel, agentsMultiplier, agentsUnlocked, eraStarted } from './era';
+import { onlineActive } from './eraOnline';
 import { addMail, awaitingEvent, dropChoices, triggerEvent } from './events';
 import { spend } from './finance';
 import { codeLevel, rivalCodeFrontier, rivalFrontierElo } from './leaderboard';
@@ -299,7 +300,8 @@ export function labelersCost(plan: TrainingPlan): number {
 
 /** Мощность на один проект: доля «Обучение» делится поровну между идущими проектами (extra - ещё не начатые, для оценки срока). */
 export function trainingPoolPerRun(s: GameState, extra = 0): number {
-  return pool(s, 'training') / Math.max(1, s.trainings.length + extra);
+  // Непрерывное обучение (эпоха 2025-2027, sim/eraOnline.ts) занимает долю «Обучение» как ещё один проект.
+  return pool(s, 'training') / Math.max(1, s.trainings.length + extra + (onlineActive(s) ? 1 : 0));
 }
 
 /**

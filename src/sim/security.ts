@@ -7,6 +7,7 @@
 import { STOLEN_MODELS } from '../data/eraStolenModels';
 import { agentsMultiplier, eraStarted, eraState } from './era';
 import { STOLEN_ELO_LOSS } from './eraBoost';
+import { onlineActive, ONLINE_THEFT_MULT } from './eraOnline';
 import { addMail, awaitingEvent, triggerEvent } from './events';
 import { releaseHypeBonus } from './leaderboard';
 import { nextRandom } from './rng';
@@ -101,7 +102,9 @@ export function theftAttemptChance(s: GameState): number {
   if (theftQuietReason(s) !== null) return 0;
   const lead = Math.min(3, theftLead(s) / 100);
   const a = THEFT_BASE + THEFT_PER_100_ELO * lead + THEFT_PER_AGENTS * Math.max(0, agentsMultiplier(s) - 1);
-  return Math.min(THEFT_ATTEMPT_MAX, a) * (s.firedEvents.includes(CDZ_EVENT) ? 1 : THEFT_BEFORE_CDZ);
+  // Модель, которая учится непрерывно, ценнее для воров: её веса каждый день новые (sim/eraOnline.ts).
+  const online = onlineActive(s) ? ONLINE_THEFT_MULT : 1;
+  return Math.min(THEFT_ATTEMPT_MAX, a * online) * (s.firedEvents.includes(CDZ_EVENT) ? 1 : THEFT_BEFORE_CDZ);
 }
 
 /** Доля попыток, которые удаются при уровне защиты level (по умолчанию - действующий уровень). */

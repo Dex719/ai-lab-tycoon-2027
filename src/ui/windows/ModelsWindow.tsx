@@ -53,7 +53,7 @@ import { tokensWord } from '../../sim/text';
 import { IconCaret, IconChevronLeft, IconModels } from '../icons';
 import { raceMetricOf, raceRows } from '../race';
 import { actions, store } from '../store';
-import { DeployBlock, deployShown, DistillNote, eraListState, ReleaseConfirm } from './ModelsEra';
+import { DeployBlock, deployShown, DistillNote, eraListState, OnlineBlock, onlineListText, ReleaseConfirm } from './ModelsEra';
 import './ModelsWindow.css';
 
 const MAX_PRICE = 10_000;
@@ -222,6 +222,7 @@ function ModelList(props: {
             {era ? era.text : stateLabel(m)}
           </span>
           {era?.agents && <span className="mw-item-state info">{era.agents}</span>}
+          {onlineListText(props.s, m) && <span className="mw-item-state info">{onlineListText(props.s, m)}</span>}
           {rv && rv.tone !== 'good' && <span className={`mw-item-state ${rv.tone}`}>{rv.text}</span>}
           {m.exposed && <span className="mw-item-state bad">Подгонка раскрыта</span>}
         </span>
@@ -1069,6 +1070,7 @@ function ModelCard(props: { s: GameState; m: PlayerModel; open: WindowProps['ope
         {m.exposed && <Alert tone="bad">Подгонка под тесты раскрыта: показаны честные баллы.</Alert>}
         {released && <DistillNote s={s} m={m} />}
         {!released && deployShown(s) && <DeployBlock s={s} m={m} />}
+        <OnlineBlock s={s} m={m} />
         {released ? <SalesBlock s={s} m={m} open={open} /> : <ReleaseBlock s={s} m={m} />}
         <ScoresBlock s={s} m={m} benches={introducedBenchmarks(s)} />
         <Specs

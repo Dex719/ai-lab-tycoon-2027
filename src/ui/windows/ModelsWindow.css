@@ -254,3 +254,7 @@
   .mw-ways, .mw-ways.two { grid-template-columns: minmax(0, 1fr); }
   .mw-way + .mw-way { border-left: none; border-top: 1px solid var(--row-line); }
 }
+/* Непрерывное обучение (эпоха 2025-2027): «подпись - значение», плюс зелёным, плата красным. */
+.mw-online { font-size: 13px; }
+.mw-online .good { color: var(--good-ink); }
+.mw-online .bad { color: var(--bad-ink); }

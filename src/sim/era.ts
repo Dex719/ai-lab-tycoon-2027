@@ -12,6 +12,7 @@ import { dateToDay, formatDate } from './time';
 import { distillMonth } from './deploy';
 import { securityDay, securityMonth } from './security';
 import { forkMonth } from './eraFork';
+import { onlineMonth } from './eraOnline';
 import type { EraState, GameState, PlayerModel, Result, TechId } from './types';
 
 export const ERA_START_DATE = '2025-01-01';
@@ -213,6 +214,7 @@ export function eraMonth(s: GameState): void {
     }
   }
   securityMonth(s); // попытка кражи весов (бросок после инцидента: поток эпохи не меняет прежних бросков)
+  onlineMonth(s); // непрерывное обучение: прибавка Эло и лишний красный флаг (без случайности)
   forkMonth(s); // 2027 год: записка о модели и развилка «Гонка» или «Замедление» (без случайности)
 }
 

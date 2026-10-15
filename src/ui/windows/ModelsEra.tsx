@@ -16,6 +16,20 @@ import {
   type DistillRow,
 } from '../../sim/deploy';
 import { agentsModel, agentsMultiplier, agentsUnlocked, eraStarted } from '../../sim/era';
+import {
+  ONLINE_FLAGS,
+  ONLINE_MAX,
+  ONLINE_THEFT_MULT,
+  onlineCost,
+  onlineNextGain,
+  onlinePower,
+  onlineStartError,
+  onlineState,
+  onlineUnlocked,
+  startOnline,
+  stopOnline,
+} from '../../sim/eraOnline';
+import { formatDate } from '../../sim/time';
 import type { GameState, PlayerModel } from '../../sim/types';
 import { Alert, ConfirmDialog, ErrorText, GuardButton } from '../components/common';
 import { fmtDays, fmtElo, fmtH100e, fmtMoney, fmtMult, fmtParams, fmtPrice, ruPlural } from '../format';
@@ -232,5 +246,120 @@ export function DistillNote({ s, m }: { s: GameState; m: PlayerModel }) {
       На ответах «{m.name}» учатся соперники: {shown.join(', ')}
       {more > 0 ? ` и ещё ${more}` : ''}. Выше {fmtElo(m.arenaElo - DISTILL_MARGIN)} Эло они так не поднимутся.
     </Alert>
+  );
+}
+
+/** Строка в коллекции: модель учится непрерывно (эпоха 2025-2027, sim/eraOnline.ts). */
+export function onlineListText(s: GameState, m: PlayerModel): string | null {
+  const o = onlineState(s);
+  return o && o.modelId === m.id ? `Учится непрерывно: +${o.gained} Эло` : null;
+}
+
+const fmtTimes = (x: number): string => `в ${String(x).replace('.', ',')} раза`;
+
+/** Непрерывное обучение модели: что даёт и чем платит, включение и выключение через подтверждение. */
+export function OnlineBlock({ s, m }: { s: GameState; m: PlayerModel }) {
+  const [ask, setAsk] = useState<'start' | 'stop' | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const o = onlineState(s);
+  const mine = o?.modelId === m.id;
+  if (!onlineUnlocked(s) && !mine) return null;
+  const cost = onlineCost(s);
+  const next = onlineNextGain(s, mine ? o : null);
+  const power = onlinePower(s);
+  const block = mine ? null : onlineStartError(s, m.id);
+
+  function run(kind: 'start' | 'stop') {
+    const r = kind === 'start' ? store.dispatch(startOnline, m.id) : store.dispatch(stopOnline);
+    setErr(r.ok ? null : r.error);
+    setAsk(null);
+  }
+
+  return (
+    <section>
+      <h3 className="mw-h">Непрерывное обучение</h3>
+      <div className="mw-panel">
+        {mine && o ? (
+          <div className="kv mw-online">
+            <span>Включено</span>
+            <span>{formatDate(o.since)}</span>
+            <span>Прибавка за всё время</span>
+            <span className="good">
+              +{o.gained} Эло из {ONLINE_MAX}
+            </span>
+            <span>В прошлом месяце</span>
+            <span>{o.lastGain !== undefined ? `+${o.lastGain} Эло` : '-'}</span>
+            <span>В следующем месяце</span>
+            <span>{next > 0 ? `≈ +${next} Эло` : 'рост закончился'}</span>
+            <span>Мощность</span>
+            <span>{fmtH100e(power)} H100e из доли «Обучение»</span>
+            <span>Красные флаги</span>
+            <span className="bad">+{ONLINE_FLAGS} в месяц сверх обычного</span>
+            <span>Попытки кражи весов</span>
+            <span className="bad">{fmtTimes(ONLINE_THEFT_MULT)} чаще</span>
+          </div>
+        ) : (
+          <div className="kv mw-online">
+            <span>Рост</span>
+            <span className="good">
+              ≈ +{onlineNextGain(s, null)} Эло в первый месяц, дальше меньше, всего до {ONLINE_MAX}
+            </span>
+            <span>Мощность</span>
+            <span>{fmtH100e(power)} H100e из доли «Обучение», как ещё один проект</span>
+            <span>Красные флаги</span>
+            <span className="bad">+{ONLINE_FLAGS} в месяц сверх обычного</span>
+            <span>Попытки кражи весов</span>
+            <span className="bad">{fmtTimes(ONLINE_THEFT_MULT)} чаще</span>
+            <span>Подготовка данных</span>
+            <span className="bad">{fmtMoney(cost)}</span>
+          </div>
+        )}
+        <div className="mw-panel-foot">
+          <span className="mw-sub">Модель учится на данных, которые готовит её прошлая версия.</span>
+          {mine ? (
+            <button type="button" className="btn small" onClick={() => setAsk('stop')}>
+              Выключить
+            </button>
+          ) : (
+            <GuardButton className="btn small" reason={block} onClick={() => setAsk('start')}>
+              Включить за {fmtMoney(cost)}
+            </GuardButton>
+          )}
+        </div>
+        <ErrorText error={err} />
+      </div>
+      {ask === 'start' && (
+        <ConfirmDialog title={`Непрерывное обучение «${m.name}»`} confirmLabel="Включить" onConfirm={() => run('start')} onClose={() => setAsk(null)}>
+          <div className="kv">
+            <span>Цена</span>
+            <span>{fmtMoney(cost)} сразу</span>
+            <span>Срок</span>
+            <span>пока не выключите</span>
+            <span>Рост</span>
+            <span>≈ +{onlineNextGain(s, null)} Эло в первый месяц, всего до {ONLINE_MAX}</span>
+            <span>Мощность</span>
+            <span>доля «Обучение» делится и на эту модель</span>
+            <span>Красные флаги</span>
+            <span>+{ONLINE_FLAGS} в месяц</span>
+            <span>Деньги после оплаты</span>
+            <span>{fmtMoney(s.cash - cost)}</span>
+          </div>
+        </ConfirmDialog>
+      )}
+      {ask === 'stop' && o && (
+        <ConfirmDialog title={`Выключить непрерывное обучение «${m.name}»`} confirmLabel="Выключить" onConfirm={() => run('stop')} onClose={() => setAsk(null)}>
+          <div className="kv">
+            <span>Цена</span>
+            <span>нет</span>
+            <span>Набранное Эло</span>
+            <span>остаётся: +{o.gained}</span>
+            <span>Доля «Обучение»</span>
+            <span>снова только для проектов</span>
+            <span>Включить снова</span>
+            <span>за {fmtMoney(cost)}, рост - с первого месяца</span>
+          </div>
+        </ConfirmDialog>
+      )}
+    </section>
   );
 }

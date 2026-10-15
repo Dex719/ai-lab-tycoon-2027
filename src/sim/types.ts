@@ -490,6 +490,8 @@ export interface EraState {
   distillMailed?: string[];
   /** Развилка 2027 года (sim/eraFork.ts): записка о модели и выбор «Гонка» или «Замедление» (null - ещё не решено). */
   fork?: { day: number; modelId: string; modelName: string; choice: 'race' | 'slowdown' | null };
+  /** Непрерывное обучение одной модели (sim/eraOnline.ts): с какого дня, сколько месяцев и Эло, итог прошлого месяца. */
+  online?: { modelId: string; since: number; months: number; gained: number; lastDay?: number; lastGain?: number };
 }
 
 export interface GameState {

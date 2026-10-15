@@ -552,6 +552,16 @@ const STATE: Record<keyof GameState, Check> = {
           choice: nullable(oneOf(['race', 'slowdown'] as const)),
         }),
       ),
+      online: optional(
+        shapeOf<NonNullable<EraState['online']>>({
+          modelId: str,
+          since: num,
+          months: int,
+          gained: num,
+          lastDay: optional(num),
+          lastGain: optional(num),
+        }),
+      ),
     }),
   ),
   rivalry,
