@@ -602,6 +602,7 @@ const OPTIONAL_FIELDS = new Set([
   'datacenters', 'capex', 'power', 'yearly', 'rentChangedDay',
   'agents', 'interp', 'safety', 'endYear', 'era',
   'sl', 'guardUntil', 'stolen', 'attempts', 'distillMailed', 'miniOf',
+  'quests', 'param', 'results',
 ]);
 /** Необязательные поля по полному пути: имя поля (modelId, price) в других местах обязательно. */
 const OPTIONAL_PATHS = new Set(['mail[].outcome', 'mail[].choices[].story', 'tenders[].application.work', 'contracts[].tender.application.work', 'rivalry.pending[].modelId', 'rivalry.choice.modelId']);

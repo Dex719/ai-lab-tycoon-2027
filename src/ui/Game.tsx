@@ -2,12 +2,13 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { openChoices, pendingChoice, unreadCount } from '../sim/events';
-import { unseenReview } from '../sim/goals';
+import { goalOfferOpen, unseenReview } from '../sim/goals';
 import type { GameState } from '../sim/types';
 import { ChoiceModal } from './ChoiceModal';
 import { Dialog, isFresh } from './components/common';
 import { EndDialog } from './EndDialog';
 import { YearReviewModal } from './YearReviewModal';
+import { GoalChoiceModal } from './GoalChoice';
 import { IconExit, IconFolder, IconGear, IconLogo, IconSave, IconTrophy } from './icons';
 import { formatDateShort } from '../sim/time';
 import { SettingsDialog, SlotsDialog } from './MainMenu';
@@ -66,7 +67,8 @@ function useWindows(deskRef: React.RefObject<HTMLDivElement | null>) {
         const h = Math.max(200, Math.min(defH, area.h - 24));
         const n = ws.filter((x) => !x.min).length;
         const cx = LEFT_ICONS + Math.max(0, (free - w) / 2);
-        const x = Math.max(LEFT_ICONS, Math.min(area.w - w - 8, cx + n * 26));
+        // Каскад не заводит окно под боковую панель: на 1366 px кнопки справа (например, «Выпустить») уходили под сводку.
+        const x = Math.max(LEFT_ICONS, Math.min(area.w - w - 8, area.w - RIGHT_ICONS - w, cx + n * 26));
         const y = Math.max(8, Math.min(area.h - h - 8, (area.h - h) / 2 + n * 22));
         return [...ws, { id, x, y, w, h, z: top, min: false }];
       });
@@ -184,7 +186,7 @@ export function Game({ s }: { s: GameState }) {
   const newTenders = s.tenders.filter((t) => !t.application && t.appearedDay > contractsSeenDay).length;
   const showEnd = !!s.outcome && watched !== s;
   // Пока открыт выбор в письме, итог или диалог, остальной интерфейс закрыт для кликов и клавиатуры.
-  const blocked = showEnd || pendingChoice(s) !== null || dialog !== null || (!s.outcome && unseenReview(s) !== null);
+  const blocked = showEnd || pendingChoice(s) !== null || dialog !== null || (!s.outcome && (unseenReview(s) !== null || goalOfferOpen(s)));
 
   function iconCount(id: WindowId): number {
     if (id === 'mail') return unread;
@@ -320,6 +322,7 @@ export function Game({ s }: { s: GameState }) {
       <ChoiceModal s={s} />
       <Moments s={s} />
       {!s.outcome && !pendingChoice(s) && <YearReviewModal s={s} />}
+      {!s.outcome && !pendingChoice(s) && <GoalChoiceModal s={s} />}
       {showEnd && <EndDialog s={s} onWatch={() => setWatched(s)} />}
       {dialog === 'save' && <SlotsDialog mode="save" onClose={() => setDialog(null)} />}
       {dialog === 'load' && <SlotsDialog mode="load" onClose={() => setDialog(null)} />}

@@ -141,7 +141,7 @@ html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
   .tutor-dock .tutor-collapse { display: none; }
   .tutor-dock .tutor { max-height: 55vh; }
   .tutor-dock:not(.open) .tutor .body p, .tutor-dock:not(.open) .tutor .foot { display: none; }
-  .tutor-dock .tutor .body { padding: 6px 12px 4px; }
+  .tutor-dock .tutor .body { min-height: 0; padding: 6px 12px 4px; }
   .tutor-dock .tutor h3 { margin-bottom: 4px; font-size: 15px; }
   .tutor-toggle {
     display: block; width: calc(100% - 12px); margin: 0 6px; min-height: 40px; background: var(--win-body); color: var(--accent-dark);
@@ -168,7 +168,6 @@ html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
   /* Общие сетки внутри окон */
   .field { grid-template-columns: 1fr; }
   .card { padding: 10px 12px; }
-  .section-title { font-size: 18px; }
   .row { gap: 6px; }
   table.grid { font-size: 13px; }
   table.grid th, table.grid td { padding: 6px 8px; }
@@ -211,7 +210,7 @@ html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
     order: 3; position: sticky; bottom: 0; z-index: 4; padding: 8px 12px 10px; background: var(--win-body);
     border-top: 1px solid var(--line); box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.12);
   }
-  .nm-start { height: 44px; }
+  .btn.nm-start { min-height: 44px; }
   .nm-block { padding: 10px 12px 14px; }
   .nm-mix-row { grid-template-columns: 96px minmax(0, 1fr) 44px; }
 
