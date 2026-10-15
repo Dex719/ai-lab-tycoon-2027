@@ -25,11 +25,15 @@ const UNIT_BY_YEAR: Record<number, number> = {
   2022: 2_000_000,
   2023: 5_000_000,
   2024: 10_000_000,
+  // Эпоха 2025-2027 (только партия до 2027 года): выручка лабораторий к 2026 году - около $1 млрд в год
+  2025: 15_000_000,
+  2026: 20_000_000,
+  2027: 30_000_000,
 };
 
 /** Денежная единица года. */
 export function unitForYear(year: number): number {
-  return UNIT_BY_YEAR[Math.max(2017, Math.min(2024, year))];
+  return UNIT_BY_YEAR[Math.max(2017, Math.min(2027, year))];
 }
 
 export function unitForDay(day: number): number {
