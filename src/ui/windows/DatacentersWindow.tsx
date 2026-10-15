@@ -30,7 +30,7 @@ import {
   stageProgress,
   usedKw,
 } from '../../sim/datacenters';
-import { formatDate } from '../../sim/time';
+import { formatDate, formatDateShort, gameEndDay } from '../../sim/time';
 import { dcSizesFor, needsPermit, PERMIT_FEE, permitDays, permitReadyText, permitStatus, requestPermit } from '../../sim/era';
 import type { Datacenter, GameState, GpuId } from '../../sim/types';
 import { ConfirmDialog, Dialog, ErrorText, GuardButton, ProgressBar, Range } from '../components/common';
@@ -435,7 +435,11 @@ function BuildDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClos
           <dt>Стоимость</dt>
           <dd className="bad">{fmtMoney(cost)}</dd>
           <dt>Срок</dt>
-          <dd>{monthsText(buildMonths(def.id, mw))}</dd>
+          {/* Стройка, которая кончится после конца партии, - предупреждение красным (карты в ней уже не поработают). */}
+          <dd className={s.day + buildMonths(def.id, mw) * MONTH > gameEndDay(s) ? 'bad' : undefined}>
+            {monthsText(buildMonths(def.id, mw))}
+            {s.day + buildMonths(def.id, mw) * MONTH > gameEndDay(s) && `, не успеет до ${formatDateShort(gameEndDay(s))}`}
+          </dd>
           <dt>Риск задержки</dt>
           <dd className={`dc-risk ${risk.tone}`}>
             {risk.text}, {Math.round(def.risk * 100)} % на этап
