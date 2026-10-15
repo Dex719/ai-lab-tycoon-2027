@@ -31,8 +31,7 @@ const INCIDENT_ID = 'era-safety-incident';
 /** id писем о краже весов (те же, что sim/security.THEFT_EVENT и THEFT_EVENT_MAX; своя копия - по той же причине). */
 const THEFT_ID = 'era-weights-stolen';
 const THEFT_MAX_ID = 'era-weights-stolen-max';
-/** Государство помогает с защитой столько дней, кибератаки задерживают DeepCent (sim/security.GUARD_DAYS, SABOTAGE_DAYS). */
-const GUARD_DAYS = 180;
+/** Кибератаки государства задерживают выпуск версии DeepCent (sim/security.SABOTAGE_DAYS; помощь с защитой - полгода). */
 const SABOTAGE_DAYS = 20;
 const LEAK_CHANCE = 0.5;
 const LEAK_REP = 10;
@@ -281,12 +280,12 @@ function theftMail(s: GameState): { kind: 'event'; title: string; body: string }
 
 function raiseHint(s: GameState): string {
   const next = securityDef(Math.min(SL_MAX, paidLevel(s) + 1));
-  return `уровень ${next.name}: ${usd(next.monthly)} в месяц, исследования медленнее на ${Math.round(next.slowdown * 100)} %`;
+  return `защита ${next.name}, -${usd(next.monthly)} в месяц, -${Math.round(next.slowdown * 100)} % к скорости исследований`;
 }
 
 const REPORT_CHOICE = {
   label: 'Сообщить государству',
-  hint: `+${REPORT_REP} репутации; на полгода защита на уровень выше за счёт государства; DeepCent выпустит модель на ${SABOTAGE_DAYS} дней позже`,
+  hint: `+${REPORT_REP} репутации, +1 уровень защиты на полгода за счёт государства, DeepCent выпустит модель на ${SABOTAGE_DAYS} дней позже`,
   apply: (s: GameState) => {
     addRep(s, REPORT_REP);
     reportTheft(s);
@@ -324,9 +323,6 @@ const THEFT_EVENTS: EventDef[] = [
     choices: [REPORT_CHOICE, SILENT_CHOICE],
   },
 ];
-
-/** Срок помощи государства для подсказок интерфейса. */
-export const THEFT_GUARD_DAYS = GUARD_DAYS;
 
 function govHint(s: GameState): string {
   const days = `разрешения на подключение за ${PERMIT_DAYS_GOV} дней вместо ${PERMIT_DAYS}`;

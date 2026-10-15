@@ -7,6 +7,7 @@ import type { WindowProps } from '.';
 import { benchDef, DOMAIN_NAMES, introducedBenchmarks } from '../../sim/benchmarks';
 import { pool, rentPerDay } from '../../sim/compute';
 import {
+  MINI_ELO_DROP,
   SUBS_PRICE_MAX,
   SUBS_PRICE_MIN,
   TIER_API_PRICE_MULT,
@@ -49,6 +50,7 @@ import { tokensWord } from '../../sim/text';
 import { IconChevronLeft, IconModels } from '../icons';
 import { fmtRank } from '../labels';
 import { actions, store } from '../store';
+import { DeployBlock, deployShown, DistillNote, eraListState, ReleaseConfirm } from './ModelsEra';
 import './ModelsWindow.css';
 
 const MAX_PRICE = 10_000;
@@ -153,6 +155,7 @@ const RUN_PREFIX = 'run:';
 // ---------- Левая колонка ----------
 
 function ModelList(props: {
+  s: GameState;
   models: PlayerModel[];
   trainings: TrainingRun[];
   selectedId: string;
@@ -167,6 +170,7 @@ function ModelList(props: {
   const renderModel = (m: PlayerModel) => {
     const st = saleState(m);
     const rv = reviewState(m);
+    const era = eraListState(props.s, m); // эпоха 2025-2027: модель внутри лаборатории и агенты на ней
     return (
       <button
         key={m.id}
@@ -178,8 +182,9 @@ function ModelList(props: {
           <span className="mw-item-name" title={m.name}>{m.name}</span>
           <span className="mw-item-state">
             <TierBadge tier={m.plan.tier} />
-            <span>{st.text}</span>
+            <span>{era ? era.text : st.text}</span>
           </span>
+          {era?.agents && <span className="mw-item-state info">{era.agents}</span>}
           {rv && rv.tone !== 'good' && <span className={`mw-item-state ${rv.tone}`}>{rv.text}</span>}
           {m.exposed && <span className="mw-item-state bad">Подгонка раскрыта</span>}
         </span>
@@ -321,6 +326,7 @@ function ReleaseBlock({ s, m }: { s: GameState; m: PlayerModel }) {
   const [text, setText] = useState(() => priceText(base));
   const [subsText, setSubsText] = useState(() => priceText(TIER_SUBS_PRICE[tier] ?? TIER_SUBS_PRICE.mid));
   const [err, setErr] = useState<string | null>(null);
+  const [ask, setAsk] = useState(false); // эпоха 2025-2027: выпуск через подтверждение с последствиями
   const api = parsePrice(text, s.day);
   const subs = parseSubsPrice(subsText);
 
@@ -344,6 +350,11 @@ function ReleaseBlock({ s, m }: { s: GameState; m: PlayerModel }) {
 
   function release() {
     if (!canRelease) return;
+    if (deployShown(s) && !ask) {
+      setAsk(true);
+      return;
+    }
+    setAsk(false);
     // releaseModel всегда включает API: если игрок снял флажок, выключаем канал сразу после выпуска.
     const r = store.dispatch((st: GameState) => {
       const res = actions.releaseModel(st, m.id, api.price ?? base, { onSubs: subsOn, subsPrice: subs.price ?? undefined });
@@ -441,6 +452,16 @@ function ReleaseBlock({ s, m }: { s: GameState; m: PlayerModel }) {
         </div>
         <ErrorText error={err} />
       </div>
+      {ask && (
+        <ReleaseConfirm
+          s={s}
+          m={m}
+          apiPrice={apiOn ? api.price : null}
+          subsPrice={subsOn ? subs.price : null}
+          onConfirm={release}
+          onClose={() => setAsk(false)}
+        />
+      )}
     </section>
   );
 }
@@ -844,10 +865,20 @@ function TrainingCard({ s, t, open }: { s: GameState; t: TrainingRun; open: Wind
   const left = perDay > 0 ? Math.max(1, Math.ceil((t.flopTotal - t.flopDone) / perDay)) : null;
   // Аренда доли «Обучение» делится между проектами: на этот проект приходится его часть.
   const rentDay = (rentPerDay(s) * s.compute.alloc.training) / Math.max(1, s.trainings.length);
-  const forecast = s.research.done.includes('scaling')
-    ? forecastElo(capsFromPlan(t.plan, t.algoLevel, t.arch, t.failPenalty, t.techs ?? []), t.plan.rlhf, t.algoLevel, t.techs ?? [])
-    : null;
-  const sub = [t.arch === 'transformer' ? 'Трансформер' : 'LSTM', `${fmtParams(t.plan.paramsB)} параметров`, `контекст ${contextLabel(t.plan.context)}`]
+  // Mini-версия (эпоха 2025-2027): Эло учителя минус MINI_ELO_DROP, «Законы масштабирования» не нужны.
+  const teacher = t.miniOf ? s.models.find((x) => x.id === t.miniOf) : undefined;
+  const forecast = teacher
+    ? teacher.arenaElo - MINI_ELO_DROP
+    : s.research.done.includes('scaling')
+      ? forecastElo(capsFromPlan(t.plan, t.algoLevel, t.arch, t.failPenalty, t.techs ?? []), t.plan.rlhf, t.algoLevel, t.techs ?? [])
+      : null;
+  const sub = [
+    teacher ? `Mini-версия «${teacher.name}»` : '',
+    t.arch === 'transformer' ? 'Трансформер' : 'LSTM',
+    `${fmtParams(t.plan.paramsB)} параметров`,
+    `контекст ${contextLabel(t.plan.context)}`,
+  ]
+    .filter(Boolean)
     .join(' · ');
   const items: Kpi[] = [
     { label: 'Готово', value: fmtShare(frac, 0) },
@@ -907,7 +938,7 @@ function TrainingCard({ s, t, open }: { s: GameState; t: TrainingRun; open: Wind
           </div>
         </div>
       </section>
-      <Specs arch={t.arch} plan={t.plan} dates={[['Начато', t.startedDay]]} />
+      <Specs arch={t.arch} plan={teacher ? { ...t.plan, rlhf: teacher.rlhf } : t.plan} dates={[['Начато', t.startedDay]]} />
     </div>
   );
 }
@@ -936,13 +967,15 @@ function ModelCard({ s, m, open }: { s: GameState; m: PlayerModel; open: WindowP
           <div className="mw-head-sub">{sub}</div>
         </div>
         <div className="mw-pills">
-          <span className={`mw-pill ${st.tone}`}>{st.text}</span>
+          <span className={`mw-pill ${st.tone}`}>{eraListState(s, m)?.text ?? st.text}</span>
           <TierBadge tier={m.plan.tier} />
           {rv && <span className={`mw-pill ${rv.tone}`}>{rv.text}</span>}
         </div>
       </header>
       {m.exposed && <Alert tone="bad">Подгонка под бенчмарки раскрыта: показаны честные баллы.</Alert>}
       <Kpis s={s} m={m} />
+      {released && <DistillNote s={s} m={m} />}
+      {!released && deployShown(s) && <DeployBlock s={s} m={m} />}
       {released ? <SalesBlock s={s} m={m} open={open} /> : <ReleaseBlock s={s} m={m} />}
       <ScoresBlock s={s} m={m} benches={introducedBenchmarks(s)} />
       <Specs
@@ -980,6 +1013,7 @@ export default function ModelsWindow({ s, open }: WindowProps) {
   return (
     <div className={`mw${detail ? ' show-detail' : ''}`}>
       <ModelList
+        s={s}
         models={models}
         trainings={s.trainings}
         selectedId={current}

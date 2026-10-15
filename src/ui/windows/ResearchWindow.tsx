@@ -20,6 +20,7 @@ import {
   queueBlockReason,
   researchBlockReason,
   researchDaysLeft,
+  researchSpeedMult,
   rpPerDay,
   TECHS,
   techCost,
@@ -806,7 +807,7 @@ function ResearchDialog({ s, id, onClose, onRent }: { s: GameState; id: TechId; 
   const total = totalH100e(s);
   const cards = GPUS.reduce((sum, g) => sum + s.compute.rented[g.id], 0);
   const power = (total * pct) / 100;
-  const rp = (RP_BASE + RP_K * Math.sqrt(power)) * agentsMultiplier(s);
+  const rp = (RP_BASE + RP_K * Math.sqrt(power)) * researchSpeedMult(s);
   const cost = techCost(s, id);
   const points = s.research.points[id] ?? 0;
   const left = researchDaysLeft(s, id, rp);

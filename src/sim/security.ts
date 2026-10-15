@@ -53,14 +53,22 @@ export function theftTarget(s: GameState): PlayerModel | null {
   return best;
 }
 
-/** Лучшая выпущенная модель DeepCent (с поправками и версиями украденных моделей); null - моделей нет. */
-export function deepcentBest(s: GameState): { name: string; elo: number } | null {
-  let best: { name: string; elo: number } | null = null;
+/**
+ * Лучшая модель DeepCent (с поправками и версиями украденных моделей); null - моделей нет. Версия украденной модели,
+ * которую DeepCent ещё готовит (pending), тоже считается: второй раз ту же модель не крадут.
+ */
+export function deepcentBest(s: GameState): { name: string; elo: number; pending: boolean } | null {
+  let best: { name: string; elo: number; pending: boolean } | null = null;
   for (const id of s.rivalsReleased) {
     const def = findRivalDef(id);
     if (!def || def.lab !== 'deepcent' || def.announcedOnly) continue;
     const elo = rivalEloIn(s, def);
-    if (!best || elo > best.elo) best = { name: def.gameName, elo };
+    if (!best || elo > best.elo) best = { name: def.gameName, elo, pending: false };
+  }
+  for (const st of s.era?.stolen ?? []) {
+    if (s.rivalsReleased.includes(st.id)) continue;
+    const elo = st.elo - STOLEN_ELO_LOSS + st.growth;
+    if (!best || elo > best.elo) best = { name: findRivalDef(st.id)?.gameName ?? st.id, elo, pending: true };
   }
   return best;
 }
@@ -82,7 +90,9 @@ export function theftQuietReason(s: GameState): string | null {
   if (!theftTarget(s)) return 'У лаборатории пока нет моделей';
   if ((s.era?.stolen?.length ?? 0) >= STOLEN_MODELS.length) return 'DeepCent больше не охотится за весами';
   if (quietNow(s)) return 'До конца партии меньше 120 дней: новых попыток не будет';
-  if (theftLead(s) < THEFT_MIN_LEAD) return 'Модели DeepCent не слабее вашей: красть нечего';
+  const lead = theftLead(s);
+  if (lead < 0) return 'Модели DeepCent сильнее вашей: красть нечего';
+  if (lead < THEFT_MIN_LEAD) return `Ваша модель обгоняет DeepCent меньше чем на ${THEFT_MIN_LEAD} Эло: красть нечего`;
   return null;
 }
 

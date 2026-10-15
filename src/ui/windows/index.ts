@@ -12,6 +12,7 @@ import {
   IconModels,
   IconNewModel,
   IconResearch,
+  IconSafety,
 } from '../icons';
 import AnalyticsWindow from './AnalyticsWindow';
 import ComputeWindow from './ComputeWindow';
@@ -21,9 +22,22 @@ import InvestorsWindow from './InvestorsWindow';
 import MailWindow from './MailWindow';
 import ModelsWindow from './ModelsWindow';
 import ResearchWindow from './ResearchWindow';
+import SecurityWindow from './SecurityWindow';
+import { eraStarted } from '../../sim/era';
+import { ERA_START_DAY_UI } from './eraUi';
 import TrainingWindow from './TrainingWindow';
 
-export type WindowId = 'research' | 'compute' | 'newModel' | 'contracts' | 'investors' | 'models' | 'mail' | 'analytics' | 'datacenters';
+export type WindowId =
+  | 'research'
+  | 'compute'
+  | 'newModel'
+  | 'contracts'
+  | 'investors'
+  | 'models'
+  | 'mail'
+  | 'analytics'
+  | 'datacenters'
+  | 'security';
 
 /** Старые имена окон (до редизайна) - чтобы ссылки open('training') и т. п. продолжали работать. */
 export type WindowAlias = 'training' | 'market' | 'finance' | 'ratings';
@@ -71,6 +85,17 @@ export const WINDOWS: WindowDef[] = [
     h: 640,
     Component: DatacentersWindow,
     openedDay: (s) => s.datacenters.unlockedDay,
+  },
+  {
+    // Эпоха 2025-2027: защита весов и проверка моделей (партия до 2027 года, с 01.01.2025).
+    id: 'security',
+    title: 'Безопасность',
+    icon: IconSafety,
+    side: 'left',
+    w: 940,
+    h: 660,
+    Component: SecurityWindow,
+    openedDay: (s) => (eraStarted(s) ? ERA_START_DAY_UI : null),
   },
   { id: 'models', title: 'Модели', icon: IconModels, side: 'right', w: 900, h: 620, Component: ModelsWindow },
   { id: 'mail', title: 'Почта', icon: IconMail, side: 'right', w: 820, h: 520, Component: MailWindow },

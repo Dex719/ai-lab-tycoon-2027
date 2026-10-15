@@ -18,7 +18,9 @@ interface Moment {
   headline: string;
   sub: string;
   body: string;
-  art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf';
+  art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf' | 'theft';
+  /** Надпись на картинке вместо обычной (кража весов: уровень защиты в тот день). */
+  glyph?: string;
 }
 
 function standing(s: GameState): ArenaStanding | null {
@@ -84,6 +86,21 @@ function currentMoments(s: GameState): Moment[] {
       art: 'arena',
     });
   }
+  // Эпоха 2025-2027: первая кража весов (sim/security.ts).
+  const theft = s.era?.stolen?.[0];
+  if (theft) {
+    const attempt = s.era?.attempts?.find((a) => a.stolen && a.day === theft.day);
+    const level = attempt ? `SL${attempt.level}` : '';
+    out.push({
+      id: 'weights-stolen',
+      kicker: 'Безопасность',
+      headline: `Веса «${theft.modelName}» украдены`,
+      sub: `Следы ведут к спецслужбам, которые работают на DeepCent. У Китая теперь есть модель уровня ${fmtInt(theft.elo)} Эло.`,
+      body: `Защита лаборатории в тот день - ${level || 'низкая'}. Кража обостряет гонку: DeepCent сможет запустить свою версию модели примерно через месяц.`,
+      art: 'theft',
+      glyph: level || undefined,
+    });
+  }
   const chat = s.models.find((m) => m.releasedDay !== null && m.rlhf);
   if (chat) {
     out.push({
@@ -100,10 +117,10 @@ function currentMoments(s: GameState): Moment[] {
 
 const flag = (id: string): string => `moment:${id}`;
 
-function Art({ kind }: { kind: Moment['art'] }) {
+function Art({ kind, glyph }: { kind: Moment['art']; glyph?: string }) {
   return (
     <div className={`mo-art art-${kind}`} aria-hidden="true">
-      <span className="mo-glyph">{{ attention: 'Q·K·V', chat: '«…»', trophy: '1', arena: '★', rlhf: '+1' }[kind]}</span>
+      <span className="mo-glyph">{glyph ?? { attention: 'Q·K·V', chat: '«…»', trophy: '1', arena: '★', rlhf: '+1', theft: '0101' }[kind]}</span>
     </div>
   );
 }
@@ -129,7 +146,7 @@ export function Moments({ s }: { s: GameState }) {
     setQueue((q) => [...q, ...now]);
     store.pauseReason = now[0].headline;
     store.setSpeed(0);
-    playSound('first');
+    playSound(now[0].art === 'theft' ? 'rankDown' : 'first');
   }, [s, version]);
 
   const m = queue[0];
@@ -145,7 +162,7 @@ export function Moments({ s }: { s: GameState }) {
         <div className="mo-kicker">{m.kicker}</div>
         <h1 className="mo-headline">{m.headline}</h1>
         <div className="mo-cols">
-          <Art kind={m.art} />
+          <Art kind={m.art} glyph={m.glyph} />
           <div className="mo-text">
             <p className="mo-sub">{m.sub}</p>
             <p className="mo-body">{m.body}</p>

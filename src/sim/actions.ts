@@ -2,6 +2,8 @@
 
 import { BENCHMARKS } from '../data/benchmarks';
 import { setAllocation, setRent } from './compute';
+import { startMini } from './deploy';
+import { setSecurityLevel } from './security';
 import { SUBS_PRICE_MAX, SUBS_PRICE_MIN, TIER_SUBS_PRICE } from './constants';
 import { applyTender, cancelContract, setAutoApply } from './contracts';
 import { buildDatacenter, buyDcGpus, sellDcGpus, writeOffDcGpus } from './datacenters';
@@ -188,6 +190,8 @@ export {
   setRent,
   sellDcGpus,
   setResearch,
+  setSecurityLevel,
+  startMini,
   startReview,
   startTraining,
   unqueueResearch,

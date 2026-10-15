@@ -266,7 +266,7 @@ describe('защита весов', () => {
     freshRival(s, 'deepseak-r1', 1400);
     addModel(s, 1410, false);
     expect(theftAttemptChance(s)).toBe(0);
-    expect(theftQuietReason(s)).toBe('Модели DeepCent не слабее вашей: красть нечего');
+    expect(theftQuietReason(s)).toBe('Ваша модель обгоняет DeepCent меньше чем на 20 Эло: красть нечего');
     addModel(s, 1500, false);
     const a1 = theftAttemptChance(s);
     expect(a1).toBeGreaterThan(0);
@@ -330,7 +330,7 @@ describe('защита весов', () => {
     for (let i = 0; i < 200 && !(s.era!.stolen?.length); i++) securityMonth(s);
     const mail = pendingChoice(s)!;
     expect(mail.choices!.map((c) => c.label)).toEqual(['Поднять защиту', 'Сообщить государству', 'Не разглашать']);
-    expect(mail.choices![0].hint).toContain('SL3');
+    expect(mail.choices![0].hint).toBe('защита SL3, -$5 млн в месяц, -3 % к скорости исследований');
     const twin = structuredClone(s);
     expect(applyChoice(s, mail.id, 0).ok).toBe(true);
     expect(securityLevel(s)).toBe(3);
@@ -371,5 +371,19 @@ describe('сохранения эпохи', () => {
     const r = deserialize(serialize(s));
     expect(r.ok).toBe(true);
     if (r.ok) expect(serialize(r.state)).toBe(serialize(s));
+  });
+});
+
+describe('кража одной модели', () => {
+  it('пока DeepCent готовит версию украденной модели, ту же модель второй раз не крадут', () => {
+    const s = eraGame();
+    s.firedEvents.push('era-china-cdz');
+    freshRival(s, 'deepseak-r1', 1300);
+    addModel(s, 1600, false);
+    s.era!.rng = 99;
+    for (let i = 0; i < 200 && !(s.era!.stolen?.length); i++) securityMonth(s);
+    expect(s.era!.stolen?.length).toBe(1);
+    expect(theftAttemptChance(s)).toBe(0); // отрыв от готовящейся версии меньше 20 Эло
+    expect(theftQuietReason(s)).toBe('Ваша модель обгоняет DeepCent меньше чем на 20 Эло: красть нечего');
   });
 });

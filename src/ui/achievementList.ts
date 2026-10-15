@@ -91,6 +91,19 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   { id: 'founder-control', title: 'Контроль', how: 'Дойти до конца партии с долей основателя от 50 %', check: (s) => ended(s) && s.founderShare >= 0.5 },
   { id: 'bankrupt', title: 'Горький опыт', how: 'Обанкротиться', check: (s) => s.outcome === 'bankrupt' },
+  // Эпоха 2025-2027 (партия до 2027 года).
+  {
+    id: 'weights-kept',
+    title: 'Защита сработала',
+    how: 'Отразить попытку кражи весов',
+    check: (s) => (s.era?.attempts ?? []).some((a) => !a.stolen),
+  },
+  {
+    id: 'mini-model',
+    title: 'Меньше и дешевле',
+    how: 'Выпустить mini-версию модели',
+    check: (s) => s.models.some((m) => m.miniOf !== undefined && m.releasedDay !== null),
+  },
 ];
 
 const KEY = 'ailab.achievements';

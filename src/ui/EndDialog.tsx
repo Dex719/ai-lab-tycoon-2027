@@ -12,6 +12,7 @@ import type { GameState, MonthRecord } from '../sim/types';
 import { useModalFocus } from './components/common';
 import { endYearOf } from './endText';
 import { eraEnabled, redFlags } from '../sim/era';
+import { paidLevel, securityDef } from '../sim/securityLevels';
 import { fmtElo, fmtMoney, fmtNum, fmtShare } from './format';
 import { fmtRank } from './labels';
 import { playSound } from './sound';
@@ -178,6 +179,13 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
               <span>{fmtNum(s.era?.incidents ?? 0)}</span>
               <span>Государственная проверка</span>
               <span>{s.era?.govApproved ? 'пройдена' : 'не пройдена'}</span>
+              <span>Защита весов</span>
+              <span>{securityDef(paidLevel(s)).name}</span>
+              <span>Кражи весов</span>
+              <span className={(s.era?.stolen?.length ?? 0) > 0 ? 'bad' : 'good'}>
+                {fmtNum(s.era?.stolen?.length ?? 0)}
+                {(s.era?.attempts?.length ?? 0) > 0 ? ` из ${fmtNum(s.era?.attempts?.length ?? 0)} попыток` : ''}
+              </span>
             </>
           )}
         </div>

@@ -62,13 +62,14 @@ import {
   MINI_PARAMS_DIV,
 } from './constants';
 import { miniCaps } from './deploy';
+import { agentsModel, agentsMultiplier, agentsUnlocked, eraStarted } from './era';
 import { addMail, awaitingEvent, dropChoices, triggerEvent } from './events';
 import { spend } from './finance';
 import { codeLevel, rivalCodeFrontier, rivalFrontierElo } from './leaderboard';
 import { contextLabel, maxContext } from './research';
 import { EXPOSE_CAP_WITH_RIVALS, exposureMultIn } from './rivalry';
 import { chance, randRange } from './rng';
-import { daysWord, endSentence, pointsWord } from './text';
+import { daysWord, endSentence, pointsWord, timesWord } from './text';
 import { byYear, dateToDay, formatDate, lerpByDate, yearOf } from './time';
 import { DOMAINS, TIER_NAMES } from './types';
 import type { BenchmarkId, DomainId, GameState, PlayerModel, Result, TechId, Tier, TrainingPlan, TrainingRun } from './types';
@@ -500,6 +501,10 @@ function finishTraining(s: GameState, t: TrainingRun): void {
   }
   if (parent) {
     lines.push(`Mini-версия «${parent.name}»: обслуживание в ${MINI_PARAMS_DIV} раз дешевле, Эло ниже на ${MINI_ELO_DROP}.`);
+  }
+  // Эпоха 2025-2027: агенты переходят на новую модель, пока она внутри лаборатории.
+  if (eraStarted(s) && agentsUnlocked(s) && pool(s, 'agents') > 0 && agentsModel(s)?.id === model.id) {
+    lines.push(`Пока модель не выпущена, на ней работают агенты: исследования идут ${timesWord(agentsMultiplier(s))} быстрее.`);
   }
   lines.push('Модель добавлена в окно «Модели», продажа доступа начинается после выпуска.');
   addMail(s, { kind: 'training', title: `Модель «${model.name}» готова`, body: lines.join(' '), important: true });

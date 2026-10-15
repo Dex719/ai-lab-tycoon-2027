@@ -34,3 +34,5 @@
 .end-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 22px 18px; }
 @media (max-width: 520px) { .end-tiles { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .end { animation: none; } }
+.end-kv span.good { color: var(--good-on-dark); }
+.end-kv span.bad { color: var(--bad-on-dark); }
