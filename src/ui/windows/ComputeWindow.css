@@ -194,6 +194,18 @@
   .cw-sum { grid-template-columns: 1fr 1fr; }
 }
 
+/* Плотные строки долей (больше пяти долей, эпоха 2025-2027): название и ползунок слева, процент справа на две строки. */
+.cw-alloc-rows.dense .cw-alloc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 2px 0 1px; }
+.cw-alloc-rows.dense .cw-alloc-top { grid-column: 1; grid-row: 1; }
+.cw-alloc-rows.dense .cw-alloc-name { flex: none; }
+.cw-alloc-rows.dense .cw-alloc-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+/* Число карт в плотной строке не помещается: остаётся мощность в H100e. */
+.cw-alloc-rows.dense .cw-alloc-val .cards-note { display: none; }
+.cw-alloc-rows.dense .cw-alloc-ctl { display: contents; }
+.cw-alloc-rows.dense .cw-alloc-ctl .range { grid-column: 1; grid-row: 2; }
+.cw-alloc-rows.dense .cw-alloc-ctl .cw-pct { grid-column: 2; grid-row: 1 / 3; }
+.cw-alloc-rows.dense .cw-need, .cw-alloc-rows.dense .cw-era-line { grid-column: 1 / -1; }
+
 /* Эпоха 2025-2027: строки под долями «Агенты» и «Безопасность». */
 .cw-era-line { display: flex; align-items: baseline; gap: 8px; min-height: 18px; margin-top: 1px; font-size: 13px; color: var(--text-dim); }
 .cw-era-line b { font-weight: 700; color: var(--text); }

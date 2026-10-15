@@ -87,6 +87,7 @@ export function graphEdges(techs: readonly GraphTech[] = GRAPH_TECHS): [GraphTec
 /** Подпись узла на карте, если полное название не помещается в две строки. */
 export const MAP_LABEL: Partial<Record<TechId, string>> = {
   rlhf: 'RLHF: отзывы людей',
+  interp: 'Интерпрети­руемость', // мягкий перенос: в узком узле карты эпохи не помещается в строку
 };
 
 /** Срок по-человечески: «45 дней», «≈ 5 месяцев», «≈ 1,5 года», «больше 10 лет». */

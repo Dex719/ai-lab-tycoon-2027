@@ -526,7 +526,8 @@ function AllocPanel({ s }: { s: GameState }) {
           {total > 0 ? occ.text : 'Мощности пока нет: доли заработают после аренды.'}
         </div>
       </div>
-      <div className="cw-alloc-rows">
+      {/* Долей больше пяти (эпоха 2025-2027: «Агенты», «Безопасность»): ползунок под названием, процент справа - все строки без прокрутки. */}
+      <div className={`cw-alloc-rows${rows.length > 5 ? ' dense' : ''}`}>
         {rows.map((r) => {
           const h = (total * pv(shown, r.key)) / 100;
           return (

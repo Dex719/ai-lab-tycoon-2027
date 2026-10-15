@@ -230,6 +230,7 @@
 .mw-item-state.inside { color: #0e655f; }
 .mw-item-state.inside .mw-dot { background: #1fa8a0; }
 .mw-st.inside { color: #0e655f; }
+.mw-coll-tags b.inside { color: #0e655f; }
 /* Три варианта - столбцы одной панели через тонкую линию; текущий («сейчас») - фоном столбца. */
 .mw-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #fff; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .mw-ways.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }

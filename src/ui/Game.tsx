@@ -61,7 +61,9 @@ function useWindows(deskRef: React.RefObject<HTMLDivElement | null>) {
         const def = WINDOWS.find((d) => d.id === id)!;
         const free = area.w - LEFT_ICONS - RIGHT_ICONS;
         const w = Math.max(320, Math.min(def.w, free > 480 ? free - 16 : area.w - LEFT_ICONS - 16));
-        const h = Math.max(200, Math.min(def.h, area.h - 24));
+        // Эпоха 2025-2027: у части окон больше строк (доли «Агенты» и «Безопасность») - своя высота.
+        const defH = def.hEra !== undefined && store.state?.endYear === 2027 ? def.hEra : def.h;
+        const h = Math.max(200, Math.min(defH, area.h - 24));
         const n = ws.filter((x) => !x.min).length;
         const cx = LEFT_ICONS + Math.max(0, (free - w) / 2);
         const x = Math.max(LEFT_ICONS, Math.min(area.w - w - 8, cx + n * 26));

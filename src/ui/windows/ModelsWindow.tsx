@@ -243,7 +243,15 @@ function ModelList(props: {
           </span>
           {waiting > 0 && (
             <span>
-              ждут выпуска <b className="idle">{fmtNum(waiting)}</b>
+              {deployShown(props.s) ? (
+                <>
+                  внутри <b className="inside">{fmtNum(waiting)}</b>
+                </>
+              ) : (
+                <>
+                  ждут выпуска <b className="idle">{fmtNum(waiting)}</b>
+                </>
+              )}
             </span>
           )}
           {props.trainings.length > 0 && (

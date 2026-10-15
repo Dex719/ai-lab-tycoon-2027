@@ -55,13 +55,10 @@ import './ResearchWindow.css';
 type Status = 'done' | 'current' | 'available' | 'blocked';
 
 // Размеры карты, px.
-const NW = 192; // ширина узла
 const NH = 56; // высота узла
 const PAD_X = 12;
 const PAD_Y = 12;
-const COL_GAP = 40;
 const ROW_GAP = 8;
-const SPINE = 20; // вертикаль линий - за столько px до столбца цели
 const CHAIN_GAP = 18; // от карты до полосы цепочек
 const CHAIN_H = 58;
 
@@ -69,9 +66,23 @@ const GRAPH_H = MAP_ROWS * NH + (MAP_ROWS - 1) * ROW_GAP;
 const CHAIN_Y = PAD_Y + GRAPH_H + CHAIN_GAP;
 const MAP_H = CHAIN_Y + CHAIN_H + PAD_Y;
 
-/** Ширина карты: три столбца, в партии до 2027 года - четыре. */
-function mapWidth(cols: number): number {
-  return PAD_X * 2 + cols * NW + (cols - 1) * COL_GAP;
+/**
+ * Столбцы карты: три по 192 px через 40 px. В партии до 2027 года столбцов четыре - узлы уже (168 px, значок 32 px,
+ * название 12 px) и промежутки 24 px, чтобы карта поместилась в окно почти без уменьшения.
+ */
+interface MapDims {
+  nw: number; // ширина узла
+  gap: number; // промежуток между столбцами
+  spine: number; // вертикаль линий - за столько px до столбца цели
+  w: number; // ширина карты
+  compact: boolean;
+}
+
+function mapDims(cols: number): MapDims {
+  const compact = cols > 3;
+  const nw = compact ? 168 : 192;
+  const gap = compact ? 24 : 40;
+  return { nw, gap, spine: gap / 2, w: PAD_X * 2 + cols * nw + (cols - 1) * gap, compact };
 }
 
 /** Ширина полосы цепочки: две полосы на всю ширину карты. */
@@ -107,9 +118,9 @@ function pastHistory(s: GameState, id: TechId): boolean {
   return techHistoryDay(s, id) <= s.day;
 }
 
-function posOf(t: GraphTech): { x: number; y: number } {
+function posOf(t: GraphTech, d: MapDims): { x: number; y: number } {
   const c = MAP_CELL[t];
-  return { x: PAD_X + c.col * (NW + COL_GAP), y: PAD_Y + c.row * (NH + ROW_GAP) };
+  return { x: PAD_X + c.col * (d.nw + d.gap), y: PAD_Y + c.row * (NH + ROW_GAP) };
 }
 
 /** Порядок «что изучать»: сначала технологии карты, затем цепочки; внутри - по сроку. */
@@ -153,23 +164,23 @@ function StatusLine({ s, id, status, rp }: { s: GameState; id: TechId; status: S
   return <span className="rs-st">{termText(researchDaysLeft(s, id, rp))}</span>;
 }
 
-function MapNode({ s, id, rp, onOpen }: { s: GameState; id: GraphTech; rp: number; onOpen: (id: TechId) => void }) {
+function MapNode({ s, id, d, rp, onOpen }: { s: GameState; id: GraphTech; d: MapDims; rp: number; onOpen: (id: TechId) => void }) {
   const status = statusOf(s, id);
   const queued = s.research.queue.includes(id);
-  const p = posOf(id);
+  const p = posOf(id, d);
   const info = techInfo(id);
   return (
     <button
       type="button"
       className={`rs-node ${status}${queued ? ' queued' : ''}`}
-      style={{ left: p.x, top: p.y, width: NW, height: NH }}
+      style={{ left: p.x, top: p.y, width: d.nw, height: NH }}
       data-tutorial={id === 'attention' ? 'tech-attention' : undefined}
       data-tech={id}
       title={`${info.name}. ${techGain(s, id)}`}
       onClick={() => onOpen(id)}
     >
       <span className="rs-ico">
-        <TechIcon id={id} size={34} locked={status === 'blocked' && !queued} />
+        <TechIcon id={id} size={d.compact ? 28 : 34} locked={status === 'blocked' && !queued} />
       </span>
       <span className="rs-txt">
         <span className="rs-name">{MAP_LABEL[id] ?? info.name}</span>
@@ -233,13 +244,13 @@ function ChainNode(props: { s: GameState; id: 'algo' | 'context'; x: number; w: 
 }
 
 /** Линия от требования к технологии: вправо, вертикаль перед столбцом цели, вправо к цели. */
-function edgePath(from: GraphTech, to: GraphTech): string {
-  const a = posOf(from);
-  const b = posOf(to);
-  const x1 = a.x + NW;
+function edgePath(from: GraphTech, to: GraphTech, d: MapDims): string {
+  const a = posOf(from, d);
+  const b = posOf(to, d);
+  const x1 = a.x + d.nw;
   const y1 = a.y + NH / 2;
   const y2 = b.y + NH / 2;
-  const xs = b.x - SPINE;
+  const xs = b.x - d.spine;
   return y1 === y2 ? `M${x1} ${y1} H${b.x}` : `M${x1} ${y1} H${xs} V${y2} H${b.x}`;
 }
 
@@ -263,22 +274,23 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>, mapW: number): numbe
   return k;
 }
 
-function TechMap(props: { s: GameState; techs: GraphTech[]; mapW: number; rp: number; onOpen: (id: TechId) => void }) {
-  const { s, techs, mapW, rp, onOpen } = props;
+function TechMap(props: { s: GameState; techs: GraphTech[]; d: MapDims; rp: number; onOpen: (id: TechId) => void }) {
+  const { s, techs, d, rp, onOpen } = props;
+  const mapW = d.w;
   const chainW = chainWidth(mapW);
   // Сначала закрытые линии, сверху - открытые: общие отрезки принимают цвет открытой линии.
   const on = (from: TechId) => s.research.done.includes(from);
   const edges = [...graphEdges(techs)].sort((a, b) => Number(on(a[0])) - Number(on(b[0])));
   return (
-    <div className="rs-map" style={{ width: mapW, height: MAP_H }}>
+    <div className={`rs-map${d.compact ? ' compact' : ''}`} style={{ width: mapW, height: MAP_H }}>
       <svg className="rs-lines" width={mapW} height={MAP_H} aria-hidden="true">
         {edges.map(([from, to]) => (
-          <path key={`${from}-${to}`} className={on(from) ? 'on' : 'off'} d={edgePath(from, to)} />
+          <path key={`${from}-${to}`} className={on(from) ? 'on' : 'off'} d={edgePath(from, to, d)} />
         ))}
         <path className="rs-rule" d={`M${PAD_X} ${CHAIN_Y - 10} H${mapW - PAD_X}`} />
       </svg>
       {techs.map((t) => (
-        <MapNode key={t} s={s} id={t} rp={rp} onOpen={onOpen} />
+        <MapNode key={t} s={s} id={t} d={d} rp={rp} onOpen={onOpen} />
       ))}
       <ChainNode s={s} id="algo" x={PAD_X} w={chainW} rp={rp} onOpen={onOpen} />
       <ChainNode s={s} id="context" x={PAD_X + chainW + 12} w={chainW} rp={rp} onOpen={onOpen} />
@@ -485,7 +497,8 @@ export default function ResearchWindow({ s, open }: WindowProps) {
   const power = pool(s, 'experiments');
   const pick = availableList(s, rp)[0] ?? null;
   const techs = graphTechsFor(eraEnabled(s));
-  const mapW = mapWidth(mapColsFor(techs));
+  const dims = mapDims(mapColsFor(techs));
+  const mapW = dims.w;
   const mapRef = useRef<HTMLDivElement>(null);
   const scale = useFitScale(mapRef, mapW);
 
@@ -504,7 +517,7 @@ export default function ResearchWindow({ s, open }: WindowProps) {
           <div className="rs-mapscroll" ref={mapRef}>
             <div className="rs-mapfit" style={{ width: mapW * scale, height: MAP_H * scale }}>
               <div style={{ transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: '0 0' }}>
-                <TechMap s={s} techs={techs} mapW={mapW} rp={rp} onOpen={setDialog} />
+                <TechMap s={s} techs={techs} d={dims} rp={rp} onOpen={setDialog} />
               </div>
             </div>
           </div>

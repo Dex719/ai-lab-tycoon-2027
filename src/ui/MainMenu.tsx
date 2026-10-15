@@ -39,7 +39,7 @@ export function MainMenu() {
     <div className="menu-screen mm">
       <MenuRacks />
       <h1 className="mm-title">AI Lab Tycoon</h1>
-      <div className="mm-years">2017-2024</div>
+      <div className="mm-years">2017-2027</div>
       <nav className="mm-items" aria-label="Главное меню">
         {last !== null && (
           <button className="mm-item" onClick={cont}>

@@ -68,6 +68,10 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   font-size: 13px; font-weight: 600; line-height: 15px; color: #1f2023;
 }
+/* Карта в четыре столбца (партия до 2027 года): узлы уже - значок и название мельче. */
+.rs-map.compact .rs-node { gap: 7px; }
+.rs-map.compact .rs-ico { width: 32px; height: 32px; }
+.rs-map.compact .rs-name { font-size: 12px; line-height: 14px; }
 .rs-st { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 15px; color: #3f444c; white-space: nowrap; }
 .rs-st.cur { color: var(--accent-dark); font-weight: 600; }
 .rs-st.q { color: var(--accent-dark); }
