@@ -127,6 +127,7 @@ describe('непрерывное обучение: кражи и развилк�
     expect(forkBlockReason(s)).toBeNull();
     applyFork(s, 'slowdown');
     expect(s.era?.online).toBeUndefined();
+    expect(onlineStartError(s, 'p1')).toBe('После замедления комитет надзора не разрешает непрерывное обучение.');
   });
 
   it('режим сохраняется и загружается', () => {

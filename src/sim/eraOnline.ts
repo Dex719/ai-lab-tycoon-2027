@@ -72,6 +72,9 @@ export function onlineNextGain(s: GameState, o: Pick<OnlineState, 'months' | 'ga
 
 export function onlineStartError(s: GameState, modelId: string): string | null {
   if (!onlineUnlocked(s)) return 'Непрерывное обучение пока недоступно.';
+  // После «Замедления» в развилке 2027 года (sim/eraFork.ts) комитет надзора режим не разрешает: иначе концовка
+  // «Замедление» доставалась бы и лаборатории, которая сразу вернулась к гонке.
+  if (s.era?.fork?.choice === 'slowdown') return 'После замедления комитет надзора не разрешает непрерывное обучение.';
   const m = s.models.find((x) => x.id === modelId);
   if (!m) return 'Нет такой модели.';
   const cur = onlineModel(s);
