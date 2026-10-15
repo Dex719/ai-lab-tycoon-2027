@@ -27,7 +27,7 @@ import {
   techRequires,
 } from '../../sim/research';
 import { timesWord, tokensWord } from '../../sim/text';
-import { formatDateShort } from '../../sim/time';
+import { formatDateShort, gameEndDay } from '../../sim/time';
 import type { GameState, TechId } from '../../sim/types';
 import { TECH_IDS } from '../../sim/types';
 import { checkAllocation, percentsOf, soldChannels, toAllocation, withPercent, ZERO_SHARE_WARNING } from '../alloc';
@@ -353,7 +353,11 @@ function NowStrip(props: {
           </div>
           <div className="rs-now-m">
             <b>{fmtPct(share * 100, 0)}</b> · готово через {termText(days)}
-            {Number.isFinite(days) && `, ${formatDateShort(s.day + Math.max(1, days))}`} · {techGain(s, current)}
+            {Number.isFinite(days) &&
+              (s.day + Math.max(1, days) > gameEndDay(s)
+                ? `, не успеет до ${formatDateShort(gameEndDay(s))}`
+                : `, ${formatDateShort(s.day + Math.max(1, days))}`)}{' '}
+            · {techGain(s, current)}
           </div>
         </div>
         <div className="rs-now-side">
