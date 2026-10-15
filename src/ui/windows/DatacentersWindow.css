@@ -146,5 +146,5 @@
 
 /* Эпоха 2025-2027: разрешение на подключение большого дата-центра к сети. */
 .dc-permit { font-weight: 600; }
-.dc-permit.ok { color: #1d6b36; }
-.dc-permit.wait { color: #a85a00; }
+.dc-permit.ok { color: var(--good-ink); }
+.dc-permit.wait { color: var(--warn); }

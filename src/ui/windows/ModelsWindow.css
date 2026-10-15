@@ -227,30 +227,30 @@
 }
 
 /* ---------- Эпоха 2025-2027: внутри или на рынок (ModelsEra.tsx) ---------- */
-/* Невыпущенная модель в эпохе работает внутри лаборатории: это выбор, а не ожидание - свой цвет без жёлтого. */
-.mw-item-state.inside { color: #0e655f; }
-.mw-item-state.inside .mw-dot { background: #1fa8a0; }
-.mw-st.inside { color: #0e655f; }
-.mw-coll-tags b.inside { color: #0e655f; }
-/* Три варианта - столбцы одной панели через тонкую линию; текущий («сейчас») - фоном столбца. */
+/* Невыпущенная модель в эпохе работает внутри лаборатории: это выбор, а не ожидание - обычный текст, бирюзовая точка. */
+.mw-item-state.inside { color: var(--text-body); }
+.mw-item-state.inside .mw-dot { background: var(--c-teal); }
+.mw-st.inside { color: var(--text-body); }
+.mw-coll-tags b.inside { color: var(--text-title); }
+/* Три варианта - столбцы одного белого поля через тонкую линию строк; текущий («сейчас») - фоном столбца. */
 .mw-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #fff; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .mw-ways.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mw-way { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 14px 12px; }
-.mw-way + .mw-way { border-left: 1px solid var(--line-soft); }
+.mw-way + .mw-way { border-left: 1px solid var(--row-line); }
 .mw-way.on { background: var(--panel); }
 .mw-way-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.mw-way-top b { font-size: 15px; font-weight: 600; color: #1f2023; }
-.mw-way-now { font-size: 12.5px; color: #5f636a; }
+.mw-way-top b { font-size: 15px; font-weight: 600; color: var(--text-title); }
+.mw-way-now { font-size: 12px; color: var(--text-dim); }
 .mw-way ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .mw-way-line { display: flex; gap: 6px; font-size: 13px; line-height: 1.35; }
 .mw-way-mark { flex: none; width: 10px; font-weight: 700; }
-.mw-way-line.good { color: #1d6b36; }
-.mw-way-line.bad { color: #b32f2f; }
-.mw-way-line.flat { color: #4a4d54; }
-.mw-way-foot { margin-top: auto; font-size: 12.5px; color: #5f636a; }
+.mw-way-line.good { color: var(--good-ink); }
+.mw-way-line.bad { color: var(--bad-ink); }
+.mw-way-line.flat { color: var(--text-body); }
+.mw-way-foot { margin-top: auto; font-size: 12px; color: var(--text-dim); }
 .mw-way .guard { margin-top: auto; align-self: flex-start; }
 .mw-confirm-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-body); }
 @container (max-width: 560px) {
   .mw-ways, .mw-ways.two { grid-template-columns: minmax(0, 1fr); }
-  .mw-way + .mw-way { border-left: none; border-top: 1px solid var(--line-soft); }
+  .mw-way + .mw-way { border-left: none; border-top: 1px solid var(--row-line); }
 }

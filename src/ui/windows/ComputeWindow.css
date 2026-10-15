@@ -217,10 +217,10 @@
 .cw-alloc-rows.dense .cw-need, .cw-alloc-rows.dense .cw-era-line { grid-column: 1 / -1; }
 
 /* Эпоха 2025-2027: строки под долями «Агенты» и «Безопасность». */
-.cw-era-line { display: flex; align-items: baseline; gap: 8px; min-height: 18px; margin-top: 1px; font-size: 13px; color: var(--text-dim); }
+.cw-era-line { display: flex; align-items: baseline; gap: 8px; min-height: 17px; font-size: 13px; color: var(--text-dim); }
 .cw-era-line b { font-weight: 700; color: var(--text); }
-.cw-era-line b.good { color: #1d6b36; }
-.cw-era-line b.bad { color: #b32f2f; }
+.cw-era-line b.good { color: var(--good-ink); }
+.cw-era-line b.bad { color: var(--bad-ink); }
 .cw-era-note { margin-left: auto; font-weight: 600; white-space: nowrap; }
-.cw-era-note.good { color: #1d6b36; }
-.cw-era-note.warn { color: #a85a00; }
+.cw-era-note.good { color: var(--good-ink); }
+.cw-era-note.warn { color: var(--warn); }

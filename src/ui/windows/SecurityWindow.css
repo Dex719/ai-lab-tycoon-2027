@@ -1,44 +1,41 @@
 /* Окно «Безопасность»: светлый инспектор (как «Модели» в Processor Tycoon). Слева сводка с одним главным числом,
-   справа таблицы. Плоский цвет, обычный шрифт, без плиток и тёмных полос (ANTI_SLOP.md). */
+   справа таблицы. Общий язык окон (ANTI_SLOP.md, второй проход): главное число 36 px, заголовки разделов 16 px,
+   цвета статусов - токены, шапка таблицы как у table.grid. */
 .sec { display: flex; height: 100%; min-height: 0; font-variant-numeric: tabular-nums; container-type: inline-size; }
 .sec-closed { padding: 24px; color: var(--text-dim); }
 
 .sec-side {
-  flex: none; width: clamp(230px, 32%, 300px); overflow: auto; padding: 14px 16px;
+  flex: none; width: clamp(230px, 32%, 300px); overflow: auto; padding: 12px 16px;
   background: var(--win-body); border-right: 1px solid var(--line);
 }
 .sec-main-l { font-size: 13px; color: var(--text-dim); }
-.sec-main-v { margin-top: 2px; font-size: 34px; font-weight: 600; line-height: 1.1; color: var(--text-title); letter-spacing: -0.01em; }
-.sec-main-v.good { color: #1d6b36; }
-.sec-main-v.warn { color: #a85a00; }
-.sec-main-v.bad { color: #b32f2f; }
+.sec-main-v { margin-top: 2px; font-size: 36px; font-weight: 700; line-height: 1.1; color: var(--text-title); letter-spacing: -0.02em; }
+.sec-main-v.good { color: var(--good-ink); }
+.sec-main-v.warn { color: var(--warn); }
+.sec-main-v.bad { color: var(--bad-ink); }
 .sec-main-s { margin-top: 4px; min-height: 2.7em; font-size: 13px; color: var(--text-body); }
 .sec-kv { grid-template-columns: max-content minmax(0, 1fr); margin-top: 10px; font-size: 13px; }
 .sec-kv > span:nth-child(even) { color: var(--text-title); overflow-wrap: anywhere; }
-.sec-kv .bad { color: #b32f2f; font-weight: 600; }
+.sec-kv .bad { color: var(--bad-ink); font-weight: 600; }
 
 .sec-main { flex: 1; min-width: 0; overflow: auto; padding: 2px 16px 16px; background: var(--panel); }
-/* Заголовки разделов и таблицы - как в «Сделках» и «Финале»: 15 px полужирным, серая строка шапки таблицы. */
-.sec-h { margin: 14px 0 6px; font-size: 15px; font-weight: 600; color: var(--text-title); }
+/* Заголовок раздела - 16 px полужирным, как во всех окнах. */
+.sec-h { margin: 14px 0 6px; font-size: 16px; font-weight: 600; color: var(--text-title); }
 .sec-side .sec-h { margin-top: 18px; }
 .sec-empty { font-size: 13px; color: var(--text-dim); }
 
 table.grid.sec-table th { position: static; }
 .sec-table-wrap { overflow-x: auto; }
-table.grid.sec-table th {
-  white-space: normal; vertical-align: bottom; font-size: 12px; font-weight: 600; color: var(--text-dim);
-  background: var(--win-title); border-bottom: 1px solid var(--line);
-}
-table.grid.sec-table tr:nth-child(even) td { background: none; }
-table.grid.sec-table td { border-bottom-color: var(--line-soft); }
+/* Шапка - общая table.grid (13 px полужирным, тёмный текст на белом); длинные подписи переносятся. */
+table.grid.sec-table th { white-space: normal; vertical-align: bottom; }
 table.grid.sec-table td, table.grid.sec-table th { padding-left: 8px; padding-right: 8px; }
 table.grid.sec-table td.sec-lvl { white-space: normal; min-width: 120px; }
 .sec-table td.sec-lvl b { display: block; font-weight: 600; }
 .sec-table td.sec-lvl span { display: block; font-size: 12px; color: var(--text-dim); }
-table.grid.sec-table tr.on td { background: #e3eefc; }
-.sec-table td.good { color: #1d6b36; }
-.sec-table td.warn { color: #a85a00; font-weight: 600; }
-.sec-table td.bad { color: #b32f2f; font-weight: 600; }
+table.grid.sec-table tr.on td { background: var(--row-sel); }
+.sec-table td.good { color: var(--good-ink); }
+.sec-table td.warn { color: var(--warn); font-weight: 600; }
+.sec-table td.bad { color: var(--bad-ink); font-weight: 600; }
 .sec-table td.sec-act { width: 1%; text-align: right; }
 .sec-now { font-size: 13px; color: var(--text-dim); }
 .sec-stolen { margin-top: 8px; }
@@ -47,8 +44,8 @@ table.grid.sec-table tr.on td { background: #e3eefc; }
 .sec-checks .sec-h { margin-top: 18px; }
 .sec-checks-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-size: 13px; color: var(--text-dim); }
 .sec-checks-row b { font-weight: 600; }
-.sec-checks-row b.good { color: #1d6b36; }
-.sec-checks-row b.bad { color: #b32f2f; }
+.sec-checks-row b.good { color: var(--good-ink); }
+.sec-checks-row b.bad { color: var(--bad-ink); }
 .sec-checks-row .btn { margin-left: auto; }
 
 @container (max-width: 760px) {
