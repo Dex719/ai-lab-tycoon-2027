@@ -161,7 +161,6 @@ export function securityMonth(s: GameState): void {
   if (!stolen) {
     addMail(s, {
       kind: 'event',
-      reward: true,
       title: 'Попытка кражи весов отражена',
       body:
         `Защита ${securityDef(level).name} остановила попытку вывезти веса модели «${target.name}». ` +

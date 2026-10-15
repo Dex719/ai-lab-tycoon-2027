@@ -5,8 +5,8 @@ import { useState, type ReactNode } from 'react';
 import { pool } from '../../sim/compute';
 import { MINI_ELO_DROP, MINI_PARAMS_DIV } from '../../sim/constants';
 import {
+  currentLearners,
   deployPreview,
-  distilledRivals,
   DISTILL_MARGIN,
   miniError,
   miniEstimate,
@@ -109,7 +109,7 @@ export function DeployBlock({ s, m }: { s: GameState; m: PlayerModel }) {
             {p.distill.length > 0 ? (
               <Line tone="bad">Соперники учатся на ответах: {distillText(p.distill)}</Line>
             ) : (
-              <Line tone="flat">Свежих моделей соперников слабее этой нет: учиться не на чем</Line>
+              <Line tone="good">Свежие модели соперников сильнее этой: учиться им нечему</Line>
             )}
           </ul>
           <span className="mw-way-foot">Цены и каналы - ниже, в «Выпуске на рынок»</span>
@@ -220,17 +220,17 @@ export function ReleaseConfirm(props: {
   );
 }
 
-/** Для выпущенной модели, на которой учатся соперники: кто и сколько уже получил. */
+/** Для выпущенной модели, на которой учатся соперники: кто учится сейчас и сколько получит за месяц. */
 export function DistillNote({ s, m }: { s: GameState; m: PlayerModel }) {
   if (!deployShown(s) || teacherModel(s)?.id !== m.id) return null;
-  const rows = distilledRivals(s);
+  const rows = currentLearners(s);
   if (rows.length === 0) return null;
-  const shown = rows.slice(0, 3).map((r) => `${r.name} +${Math.round(r.add)} Эло`);
+  const shown = rows.slice(0, 3).map((r, i) => (i === 0 ? `${r.name} +${r.gain} Эло в месяц` : `${r.name} +${r.gain}`));
   const more = rows.length - shown.length;
   return (
     <Alert tone="warn">
-      Соперники учатся на ответах ваших моделей: {shown.join(', ')}
-      {more > 0 ? ` и ещё ${more}` : ''}. Пока «{m.name}» в продаже, они подтягиваются, но не выше {fmtElo(m.arenaElo - DISTILL_MARGIN)} Эло.
+      На ответах «{m.name}» учатся соперники: {shown.join(', ')}
+      {more > 0 ? ` и ещё ${more}` : ''}. Выше {fmtElo(m.arenaElo - DISTILL_MARGIN)} Эло они так не поднимутся.
     </Alert>
   );
 }

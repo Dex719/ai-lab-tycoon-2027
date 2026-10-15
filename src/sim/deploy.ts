@@ -115,14 +115,16 @@ export function distillPreview(s: GameState, teacherElo: number): DistillRow[] {
   return out.sort((a, b) => b.gain - a.gain || a.name.localeCompare(b.name));
 }
 
-/** Модели соперников, которые уже подтянулись на ответах моделей игрока: название и сколько Эло получили. */
-export function distilledRivals(s: GameState): { name: string; lab: LabId; add: number }[] {
-  const out: { name: string; lab: LabId; add: number }[] = [];
-  for (const [id, add] of Object.entries(s.era?.distill ?? {})) {
-    const def = findRivalDef(id);
-    if (def && add > 0) out.push({ name: def.gameName, lab: def.lab, add });
+/** Кто учится на открытой модели игрока прямо сейчас: модели соперников и прибавка за следующий месяц. */
+export function currentLearners(s: GameState): { name: string; lab: LabId; gain: number }[] {
+  const teacher = teacherModel(s);
+  if (!teacher || !eraStarted(s) || s.day > gameEndDay(s) - DISTILL_QUIET_DAYS) return [];
+  const out: { name: string; lab: LabId; gain: number }[] = [];
+  for (const f of labFrontiers(s)) {
+    const gain = distillGain(f.elo, teacher.arenaElo, distilled(s, f.def.id));
+    if (gain > 0) out.push({ name: f.def.gameName, lab: f.lab, gain });
   }
-  return out.sort((a, b) => b.add - a.add);
+  return out.sort((a, b) => b.gain - a.gain || a.name.localeCompare(b.name));
 }
 
 /**

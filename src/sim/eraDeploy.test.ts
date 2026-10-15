@@ -7,6 +7,7 @@ import { newGame, releaseModel } from './actions';
 import { agentsCap, agentsMultiplier, eraDay, eraMonth, INTERNAL_AGENTS_BOOST } from './era';
 import { STOLEN_ELO_LOSS } from './eraBoost';
 import {
+  currentLearners,
   deployPreview,
   distillGain,
   distillMonth,
@@ -343,7 +344,7 @@ describe('защита весов', () => {
     expect(findEvent(THEFT_EVENT_MAX)!.choices!.map((c) => c.label)).toEqual(['Сообщить государству', 'Не разглашать']);
   });
 
-  it('отражённая попытка - письмо-награда, кражи нет', () => {
+  it('отражённая попытка - письмо с уровнем защиты, кражи нет', () => {
     const s = eraGame();
     s.firedEvents.push('era-china-cdz');
     freshRival(s, 'deepseak-r1', 1300);
@@ -352,7 +353,7 @@ describe('защита весов', () => {
     s.era!.rng = 4242;
     for (let i = 0; i < 300 && !(s.era!.attempts?.some((a) => !a.stolen)); i++) securityMonth(s);
     const repelled = s.mail.find((x) => x.title === 'Попытка кражи весов отражена');
-    expect(repelled?.reward).toBe(true);
+    expect(repelled?.reward).toBeUndefined(); // золото - только награды (ANTI_SLOP.md)
     expect(repelled?.body).toContain('SL5');
   });
 });
@@ -398,5 +399,17 @@ describe('новость января 2027 года', () => {
     old.day = dateToDay('2027-01-11');
     eraDay(old);
     expect(old.mail.some((m) => m.title === 'OpenBrain не выпускает новую модель')).toBe(false);
+  });
+});
+
+describe('кто учится сейчас', () => {
+  it('только свежие модели ниже открытой модели игрока, с прибавкой следующего месяца', () => {
+    const s = eraGame();
+    freshRival(s, 'deepseak-r1', 1400);
+    const m = addModel(s, 1500, false);
+    expect(currentLearners(s)).toEqual([]);
+    expect(releaseModel(s, m.id, 2).ok).toBe(true);
+    const rows = currentLearners(s);
+    expect(rows.find((r) => r.name === 'DeepSeak-R1')?.gain).toBe(distillGain(1400, m.arenaElo));
   });
 });
