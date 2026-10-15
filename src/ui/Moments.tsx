@@ -1,14 +1,15 @@
 // «Ваши моменты»: газетная полоса на весь экран, когда лаборатория делает что-то впервые и громко.
 // Показывается один раз за партию (флаг moment:<id> в s.flags), игра встаёт на паузу.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { finaleStart } from '../sim/finale';
 import { arenaStanding, type ArenaStanding } from '../sim/leaderboard';
+import { ruPlural } from '../sim/text';
 import { formatDateShort, gameEndDay } from '../sim/time';
 import type { GameState } from '../sim/types';
 import { fmtGap, raceName } from './ArenaFeedback';
 import { useModalFocus } from './components/common';
-import { fmtInt } from './format';
-import { IconUnlock } from './icons';
+import { fmtDays, fmtInt } from './format';
 import { playSound } from './sound';
 import { store } from './store';
 import './moments.css';
@@ -19,7 +20,7 @@ interface Moment {
   headline: string;
   sub: string;
   body: string;
-  art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf' | 'theft';
+  art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf' | 'final' | 'theft';
 }
 
 function standing(s: GameState): ArenaStanding | null {
@@ -110,24 +111,154 @@ function currentMoments(s: GameState): Moment[] {
       art: 'rlhf',
     });
   }
+  // Финальный квартал (sim/finale.ts): полоса в день старта, с местом в гонке и объявленными рывками.
+  if (s.day >= finaleStart(s) && !s.outcome) {
+    const pushes = s.late?.finale.pushes.length ?? 0;
+    const arena = st && st.metric.kind === 'arena' ? st : null;
+    out.push({
+      id: 'finale-start',
+      kicker: 'Финал',
+      headline: `До итогов гонки ${fmtDays(Math.max(0, gameEndDay(s) - s.day))}`,
+      sub: !arena
+        ? `У «${lab}» нет модели в продаже: место в гонке пока не считается.`
+        : arena.rank === 1
+          ? `«${lab}» на первом месте: «${arena.modelName}», ${fmtInt(arena.value)} Эло.${arena.below ? ` ${arena.below.name} отстаёт на ${fmtGap(arena.metric, arena.below.gap)} Эло.` : ''}`
+          : `«${lab}» на ${arena.rank}-м месте: до первого ${fmtGap(arena.metric, arena.ahead[0]?.gap ?? 0)} Эло (${arena.ahead[0]?.name ?? 'лидер'}).`,
+      body:
+        (pushes > 0
+          ? pushes === 1
+            ? 'Один соперник уже объявил финальный рывок. '
+            : `${pushes} ${ruPlural(pushes, 'соперник', 'соперника', 'соперников')} уже объявили финальные рывки. `
+          : 'Лаборатории готовят выпуски к концу года. ') +
+        'Победит первая модель на «Арене» 31 декабря. Рывки, анонсы и доработка моделей - в окне «Финал».',
+      art: 'final',
+    });
+  }
   return out;
 }
 
 const flag = (id: string): string => `moment:${id}`;
 
-function Art({ kind }: { kind: Moment['art'] }) {
-  if (kind === 'theft') {
-    // Кража весов (эпоха 2025-2027): открытый замок - значок из src/ui/icons, а не символ.
-    return (
-      <div className={`mo-art art-${kind}`} aria-hidden="true">
-        <IconUnlock size={88} strokeWidth={1.6} />
-      </div>
-    );
+/** Карта внимания 8×8: диагональ и несколько дальних связей, как рисунок из статьи. */
+function AttentionFig() {
+  const n = 8;
+  const cells = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const far = (i === 5 && j === 1) || (i === 6 && j === 2) || (i === 7 && j === 4) || (i === 3 && j === 0);
+      const v = far ? 0.75 : Math.exp(-Math.abs(i - j) * 1.1);
+      cells.push(<rect key={`${i}-${j}`} x={40 + j * 15} y={8 + i * 15} width={14} height={14} fillOpacity={0.08 + 0.85 * v} />);
+    }
   }
+  return <g className="mo-ink">{cells}</g>;
+}
+
+const FIGS: Record<string, { caption: string; draw: () => ReactElement }> = {
+  attention: { caption: 'Карта внимания модели', draw: AttentionFig },
+  chat: {
+    caption: 'Диалог с моделью',
+    draw: () => (
+      <g className="mo-line">
+        <path d="M14 14 H120 V54 H40 L28 66 V54 H14 Z" />
+        <path d="M30 28 H104 M30 40 H86" />
+        <path d="M80 72 H186 V124 H172 V136 L160 124 H80 Z" />
+        <path d="M96 86 H170 M96 98 H170 M96 110 H140" />
+      </g>
+    ),
+  },
+  trophy: {
+    caption: 'Таблица теста',
+    draw: () => (
+      <g>
+        <g className="mo-line">
+          <path d="M30 132 H170" />
+          <rect x={36} y={84} width={40} height={48} />
+          <rect x={80} y={56} width={40} height={76} />
+          <rect x={124} y={100} width={40} height={32} />
+        </g>
+        <g className="mo-ink">
+          <rect x={80} y={56} width={40} height={76} fillOpacity={0.85} />
+        </g>
+        <g className="mo-num">
+          <text x={56} y={114}>2</text>
+          <text x={144} y={122}>3</text>
+        </g>
+        <text x={100} y={102} className="mo-num inv">1</text>
+      </g>
+    ),
+  },
+  arena: {
+    caption: '«Арена»: первые места',
+    draw: () => (
+      <g className="mo-ink">
+        {[150, 132, 121, 108, 96].map((w, i) => (
+          <rect key={i} x={24} y={14 + i * 24} width={w} height={14} fillOpacity={i === 0 ? 0.9 : 0.3} />
+        ))}
+      </g>
+    ),
+  },
+  rlhf: {
+    caption: 'Люди выбирают лучший ответ',
+    draw: () => (
+      <g>
+        <g className="mo-line">
+          <rect x={18} y={14} width={76} height={86} />
+          <rect x={106} y={14} width={76} height={86} />
+          <path d="M30 34 H82 M30 48 H82 M30 62 H70 M118 34 H170 M118 48 H158" />
+          <path d="M44 116 L54 126 L72 106" className="mo-tick" />
+        </g>
+        <g className="mo-num">
+          <text x={56} y={92}>А</text>
+          <text x={144} y={92}>Б</text>
+        </g>
+      </g>
+    ),
+  },
+  theft: {
+    caption: 'Замок серверной открыт',
+    draw: () => (
+      <g>
+        <g className="mo-line">
+          <path d="M44 66 V42 a20 20 0 0 1 40 0 V50" />
+          <rect x={30} y={66} width={68} height={58} />
+          <rect x={118} y={18} width={52} height={106} />
+          <path d="M126 38 H162 M126 58 H162 M126 78 H162 M126 98 H162" />
+          <path d="M174 70 H194 M186 62 L194 70 L186 78" />
+        </g>
+        <g className="mo-ink">
+          <circle cx={64} cy={88} r={6} />
+          <rect x={61} y={90} width={6} height={16} />
+        </g>
+      </g>
+    ),
+  },
+  final: {
+    caption: 'Последний день гонки',
+    draw: () => (
+      <g>
+        <g className="mo-line">
+          <rect x={56} y={14} width={88} height={112} />
+          <path d="M56 40 H144" />
+        </g>
+        <g className="mo-ink">
+          <rect x={56} y={14} width={88} height={26} fillOpacity={0.85} />
+        </g>
+        <text x={100} y={94} className="mo-num big">31</text>
+        <text x={100} y={116} className="mo-num small">декабря</text>
+      </g>
+    ),
+  },
+};
+
+/** Рисунок номера: простая гравюра в цвет краски, с подписью. */
+function Art({ kind }: { kind: string }) {
+  const fig = FIGS[kind];
+  if (!fig) return null;
   return (
-    <div className={`mo-art art-${kind}`} aria-hidden="true">
-      <span className="mo-glyph">{{ attention: 'Q·K·V', chat: '«…»', trophy: '1', arena: '★', rlhf: '+1' }[kind]}</span>
-    </div>
+    <figure className="mo-art" aria-hidden="true">
+      <svg viewBox="0 0 200 140">{fig.draw()}</svg>
+      <figcaption>{fig.caption}</figcaption>
+    </figure>
   );
 }
 

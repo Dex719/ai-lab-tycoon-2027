@@ -24,6 +24,17 @@ export const REAL_NAME_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['Fermi Systems', 'NVIDIA'],
   ['Fermi', 'NVIDIA'],
 
+  // Сделки поздней игры (data/deals.ts): стартапы и облачные партнёры
+  ['MozaicML', 'MosaicML'],
+  ['Kodeium', 'Codeium'],
+  ['Charakter.AI', 'Character.AI'],
+  ['Inflexion AI', 'Inflection AI'],
+  ['Adapt AI', 'Adept AI'],
+  ['Skale AI', 'Scale AI'],
+  ['Mikrosoft Azura', 'Microsoft Azure'],
+  ['Amazom AWZ', 'Amazon AWS'],
+  ['Orakle Cloud', 'Oracle Cloud'],
+
   // Бенчмарки
   ['SQuAT', 'SQuAD'],
   ['GLUU', 'GLUE'],
@@ -72,6 +83,14 @@ export const REAL_NAME_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['Previow', 'Preview'],
   ['Mino', 'mini'],
   ['q1', 'o1'],
+
+  // Исторические события (data/historyEvents.ts)
+  ['AlfaGo', 'AlphaGo'],
+  ['AlfaFold', 'AlphaFold'],
+  ['LLaMo', 'LLaMA'],
+  ['Soru', 'Sora'],
+  ['DALL-I', 'DALL-E'],
+  ['Stabil Diffuzion', 'Stable Diffusion'],
 ];
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

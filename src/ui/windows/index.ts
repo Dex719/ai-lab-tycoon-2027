@@ -14,10 +14,15 @@ import {
   IconResearch,
   IconSafety,
 } from '../icons';
+import { IconDeals, IconFinale } from '../icons/late';
+import { dealsOpenedDay } from '../../sim/deals';
+import { finaleOpenedDay } from '../../sim/finale';
 import AnalyticsWindow from './AnalyticsWindow';
 import ComputeWindow from './ComputeWindow';
 import ContractsWindow from './ContractsWindow';
 import DatacentersWindow from './DatacentersWindow';
+import DealsWindow from './DealsWindow';
+import FinaleWindow from './FinaleWindow';
 import InvestorsWindow from './InvestorsWindow';
 import MailWindow from './MailWindow';
 import ModelsWindow from './ModelsWindow';
@@ -37,7 +42,9 @@ export type WindowId =
   | 'mail'
   | 'analytics'
   | 'datacenters'
-  | 'security';
+  | 'security'
+  | 'deals'
+  | 'finale';
 
 /** Старые имена окон (до редизайна) - чтобы ссылки open('training') и т. п. продолжали работать. */
 export type WindowAlias = 'training' | 'market' | 'finance' | 'ratings';
@@ -71,18 +78,18 @@ export interface WindowDef {
 }
 
 export const WINDOWS: WindowDef[] = [
-  { id: 'research', title: 'Исследования', icon: IconResearch, side: 'left', w: 1000, h: 560, Component: ResearchWindow },
-  { id: 'compute', title: 'Мощности', icon: IconCompute, side: 'left', w: 760, h: 600, Component: ComputeWindow },
+  { id: 'research', title: 'Исследования', icon: IconResearch, side: 'left', w: 1060, h: 660, Component: ResearchWindow },
+  { id: 'compute', title: 'Мощности', icon: IconCompute, side: 'left', w: 1000, h: 700, Component: ComputeWindow },
   { id: 'newModel', title: 'Новая модель', icon: IconNewModel, side: 'left', w: 1000, h: 680, Component: TrainingWindow },
   { id: 'contracts', title: 'Контракты', icon: IconContracts, side: 'left', w: 1000, h: 620, Component: ContractsWindow },
-  { id: 'investors', title: 'Инвесторы', icon: IconInvestors, side: 'left', w: 720, h: 560, Component: InvestorsWindow },
+  { id: 'investors', title: 'Инвесторы', icon: IconInvestors, side: 'left', w: 820, h: 600, Component: InvestorsWindow },
   {
     id: 'datacenters',
     title: 'Дата-центры',
     icon: IconDatacenters,
     side: 'left',
     w: 1000,
-    h: 640,
+    h: 680,
     Component: DatacentersWindow,
     openedDay: (s) => s.datacenters.unlockedDay,
   },
@@ -97,7 +104,10 @@ export const WINDOWS: WindowDef[] = [
     Component: SecurityWindow,
     openedDay: (s) => (eraStarted(s) ? ERA_START_DAY_UI : null),
   },
-  { id: 'models', title: 'Модели', icon: IconModels, side: 'right', w: 900, h: 620, Component: ModelsWindow },
-  { id: 'mail', title: 'Почта', icon: IconMail, side: 'right', w: 820, h: 520, Component: MailWindow },
+  // Поздняя игра: сделки с 2023 года (команды, стартапы, облако) и финальный квартал последнего года партии.
+  { id: 'deals', title: 'Сделки', icon: IconDeals, side: 'left', w: 1000, h: 580, Component: DealsWindow, openedDay: dealsOpenedDay },
+  { id: 'finale', title: 'Финал', icon: IconFinale, side: 'left', w: 1000, h: 680, Component: FinaleWindow, openedDay: finaleOpenedDay },
+  { id: 'models', title: 'Модели', icon: IconModels, side: 'right', w: 980, h: 640, Component: ModelsWindow },
+  { id: 'mail', title: 'Почта', icon: IconMail, side: 'right', w: 1000, h: 580, Component: MailWindow },
   { id: 'analytics', title: 'Аналитика', icon: IconAnalytics, side: 'right', w: 1100, h: 660, Component: AnalyticsWindow },
 ];

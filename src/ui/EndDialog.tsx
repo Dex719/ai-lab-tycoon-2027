@@ -2,6 +2,7 @@
 // Главное место, график Эло против лучшего соперника по месяцам, ваши моменты и то, чего лаборатория добилась.
 
 import { useEffect } from 'react';
+import { LABS } from '../data/labs';
 import { valuation } from '../sim/investors';
 import { leaderboard } from '../sim/leaderboard';
 import { DIFFICULTY } from '../sim/rivalry';
@@ -13,6 +14,7 @@ import { useModalFocus } from './components/common';
 import { endYearOf } from './endText';
 import { eraEnabled, redFlags } from '../sim/era';
 import { paidLevel, securityDef } from '../sim/securityLevels';
+import { IconClose, IconTrophy } from './icons';
 import { fmtElo, fmtMoney, fmtNum, fmtShare } from './format';
 import { fmtRank } from './labels';
 import { playSound } from './sound';
@@ -97,6 +99,10 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
   const bestPlace = places.length > 0 ? Math.min(...places) : null;
   const released = s.models.filter((m) => m.releasedDay !== null).length;
   const moments = Object.keys(MOMENT_TITLES).filter((id) => s.flags[`moment:${id}`]);
+  // Финальный квартал (sim/finale.ts): чьи рывки были и сколько раз игрок дорабатывал модели.
+  const finale = s.late?.finale;
+  const pushLabs = [...new Set((finale?.pushes ?? []).map((p) => LABS.find((l) => l.id === p.lab)?.name ?? p.lab))];
+  const updates = finale?.done.length ?? 0;
 
   useEffect(() => {
     playSound(win ? 'first' : bankrupt ? 'rankDown' : 'goal');
@@ -107,90 +113,101 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
       <div
         ref={ref}
         tabIndex={-1}
-        className={`end ${win ? 'win' : bankrupt ? 'lost' : 'done'}`}
+        className={`dialog end ${win ? 'win' : bankrupt ? 'lost' : 'done'}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onKeyDown={onKeyDown}
       >
-        <div className="end-head">
-          <div className="end-title">{title}</div>
-          <div className="end-lead">{lead}</div>
+        <div className="titlebar">
+          <span className="t">{title}</span>
+          <button className="wbtn close" onClick={onWatch} aria-label="Закрыть" title="Закрыть">
+            <IconClose size={14} />
+          </button>
         </div>
-
-        <div className="end-tiles">
-          <div className="end-tile" title={arenaPlaceTitle(s)}>
-            <span className="end-l">Место на «Арене»</span>
-            <span className={`end-big${rank === 1 ? ' gold' : ''}`}>{rank !== null ? `${rank}-е` : '-'}</span>
-            <span className="end-sub">{bestPlace !== null ? `Лучшее за игру: ${bestPlace}-е` : 'Соперников в продаже не было'}</span>
-          </div>
-          <div className="end-tile">
-            <span className="end-l">Месяцев на 1-м месте</span>
-            <span className="end-big">{fmtNum(months)}</span>
-            <span className="end-sub">Моделей выпущено: {released}</span>
-          </div>
-          <div className="end-tile">
-            <span className="end-l">Лучшая модель</span>
-            <span className="end-big small">{best ? best.name : '-'}</span>
-            <span className="end-sub">{best ? `${fmtElo(best.elo)} Эло` : 'Моделей не было'}</span>
-          </div>
-          <div className="end-tile">
-            <span className="end-l">Оценка компании</span>
-            <span className="end-big">{fmtMoney(v.total)}</span>
-            <span className="end-sub">
-              Ваша доля {fmtShare(s.founderShare)}: {fmtMoney(v.total * s.founderShare)}
-            </span>
-          </div>
-        </div>
-
-        <EloChart history={history} lab={s.labName} />
-
-        {moments.length > 0 && (
-          <div className="end-moments">
-            <span className="end-l">Ваши моменты</span>
-            <div className="end-chips">
-              {moments.map((id) => (
-                <span key={id} className="end-chip">
-                  ★ {MOMENT_TITLES[id]}
-                </span>
-              ))}
+        <div className="body end-body">
+          <div className="end-head">
+            {win && <IconTrophy size={44} className="end-cup" />}
+            <div className="end-head-t">
+              <span className="end-place" title={arenaPlaceTitle(s)}>
+                {rank !== null ? `${rank}-е место` : 'Без места'}
+                <small>на «Арене»</small>
+              </span>
+              <span className="end-lead">{lead}</span>
             </div>
           </div>
-        )}
 
-        <div className="end-kv">
-          <span title={DIFFICULTY[s.difficulty].description}>Сложность</span>
-          <span>{DIFFICULTY[s.difficulty].name}</span>
-          <span>Выручка за игру</span>
-          <span>{fmtMoney(revenue)}</span>
-          <span>Деньги</span>
-          <span>{fmtMoney(s.cash)}</span>
-          {subsOpen(s.day) && (
-            <>
-              <span title="Пользователи подписки, обслуженные вчера">Подписчиков</span>
-              <span>{fmtNum(Math.round(Number.isFinite(s.market.playerSubs) ? s.market.playerSubs : 0))}</span>
-            </>
+          <dl className="end-stats">
+            <dt>Лучшее место за игру</dt>
+            <dd>{bestPlace !== null ? `${bestPlace}-е` : 'соперников в продаже не было'}</dd>
+            <dt>Месяцев на 1-м месте</dt>
+            <dd>{fmtNum(months)}</dd>
+            <dt>Лучшая модель</dt>
+            <dd>{best ? `${best.name}, ${fmtElo(best.elo)} Эло` : 'моделей не было'}</dd>
+            <dt>Моделей выпущено</dt>
+            <dd>{released}</dd>
+            <dt>Оценка компании</dt>
+            <dd>{fmtMoney(v.total)}</dd>
+            <dt>Ваша доля {fmtShare(s.founderShare)}</dt>
+            <dd>{fmtMoney(v.total * s.founderShare)}</dd>
+          </dl>
+
+          <EloChart history={history} lab={s.labName} />
+
+          {moments.length > 0 && (
+            <div className="end-moments">
+              <span className="end-l">Ваши моменты</span>
+              <div className="end-chips">
+                {moments.map((id) => (
+                  <span key={id} className="end-chip">
+                    {MOMENT_TITLES[id]}
+                  </span>
+                ))}
+              </div>
+            </div>
           )}
-          {era && (
-            <>
-              <span>Красные флаги</span>
-              <span className={redFlags(s) > 0 ? 'bad' : 'good'}>{fmtNum(redFlags(s))}</span>
-              <span>Инциденты</span>
-              <span>{fmtNum(s.era?.incidents ?? 0)}</span>
-              <span>Государственная проверка</span>
-              <span>{s.era?.govApproved ? 'пройдена' : 'не пройдена'}</span>
-              <span>Защита весов</span>
-              <span>{securityDef(paidLevel(s)).name}</span>
-              <span>Кражи весов</span>
-              <span className={(s.era?.stolen?.length ?? 0) > 0 ? 'bad' : 'good'}>
-                {fmtNum(s.era?.stolen?.length ?? 0)}
-                {(s.era?.attempts?.length ?? 0) > 0 ? ` из ${fmtNum(s.era?.attempts?.length ?? 0)} попыток` : ''}
-              </span>
-            </>
-          )}
+
+          <div className="end-kv">
+            <span title={DIFFICULTY[s.difficulty].description}>Сложность</span>
+            <span>{DIFFICULTY[s.difficulty].name}</span>
+            <span>Выручка за игру</span>
+            <span>{fmtMoney(revenue)}</span>
+            {finale && (
+              <>
+                <span>Финальный квартал</span>
+                <span>
+                  {`${pushLabs.length === 0 ? 'без рывков соперников' : win ? `рывок отбит: ${pushLabs.join(', ')}` : `рывки: ${pushLabs.join(', ')}`}, доработок: ${updates}`}
+                </span>
+              </>
+            )}
+            <span>Деньги</span>
+            <span>{fmtMoney(s.cash)}</span>
+            {subsOpen(s.day) && (
+              <>
+                <span title="Пользователи подписки, обслуженные вчера">Подписчиков</span>
+                <span>{fmtNum(Math.round(Number.isFinite(s.market.playerSubs) ? s.market.playerSubs : 0))}</span>
+              </>
+            )}
+            {era && (
+              <>
+                <span>Красные флаги</span>
+                <span className={redFlags(s) > 0 ? 'bad' : 'good'}>{fmtNum(redFlags(s))}</span>
+                <span>Инциденты</span>
+                <span>{fmtNum(s.era?.incidents ?? 0)}</span>
+                <span>Государственная проверка</span>
+                <span>{s.era?.govApproved ? 'пройдена' : 'не пройдена'}</span>
+                <span>Защита весов</span>
+                <span>{securityDef(paidLevel(s)).name}</span>
+                <span>Кражи весов</span>
+                <span className={(s.era?.stolen?.length ?? 0) > 0 ? 'bad' : 'good'}>
+                  {fmtNum(s.era?.stolen?.length ?? 0)}
+                  {(s.era?.attempts?.length ?? 0) > 0 ? ` из ${fmtNum(s.era?.attempts?.length ?? 0)} попыток` : ''}
+                </span>
+              </>
+            )}
+          </div>
         </div>
-
-        <div className="end-foot">
+        <div className="foot end-foot">
           <button className="btn" onClick={onWatch}>
             Посмотреть игру
           </button>

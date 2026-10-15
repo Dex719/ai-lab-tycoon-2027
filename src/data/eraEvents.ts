@@ -58,6 +58,8 @@ function segBrand(s: GameState, seg: 'enterprise' | 'developers', add: number, d
   addModifier(s, { id, kind: 'segBrand', target: `player:${seg}`, add, untilDay: s.day + days });
 }
 
+const GOV_STORY = 'Надзор проверит лабораторию: итог зависит от безопасности и красных флагов';
+
 const flagsText = (n: number): string => `${n > 0 ? '+' : '-'}${Math.abs(n)} ${Math.abs(n) === 1 ? 'красный флаг' : 'красных флага'}`;
 
 const STORY_EVENTS: EventDef[] = [
@@ -83,11 +85,13 @@ const STORY_EVENTS: EventDef[] = [
     choices: [
       {
         label: 'Снизить цены вдвое',
+        story: 'Ваши модели станут дешевле, выручка с каждого клиента упадёт',
         hint: 'цены ваших моделей по API ×0,5',
         apply: (s) => playerPriceCut(s, CHEAP_SHOCK_PLAYER_PRICE),
       },
       {
         label: 'Сделать ставку на надёжность',
+        story: 'Крупные компании выберут проверенного поставщика, разработчики уйдут к дешёвым',
         hint: `-${usd(RELIABILITY_COST)}, корпоративные клиенты охотнее, разработчики реже`,
         apply: (s) => {
           pay(s, RELIABILITY_COST);
@@ -97,6 +101,7 @@ const STORY_EVENTS: EventDef[] = [
       },
       {
         label: 'Переждать',
+        story: 'Разработчики уйдут к дешёвым моделям, пока шок не пройдёт',
         hint: 'разработчики уходят к дешёвым моделям на полгода',
         apply: (s) => segBrand(s, 'developers', -0.4, CHEAP_SHOCK_DAYS, 'era-cheap-dev'),
       },
@@ -118,13 +123,19 @@ const STORY_EVENTS: EventDef[] = [
     choices: [
       {
         label: 'Дать доступ ко всему коду',
+        story: 'Агенты ускорят работу, но уследить за ними станет сложнее',
         hint: `исследования дешевле на 20 % на год, ${flagsText(2)}`,
         apply: (s) => {
           addModifier(s, { id: 'era-agents-access', kind: 'researchCost', mult: 0.8, untilDay: s.day + 365 });
           changeRedFlags(s, 2);
         },
       },
-      { label: 'Оставить под присмотром', hint: '+2 репутации', apply: (s) => addRep(s, 2) },
+      {
+        label: 'Оставить под присмотром',
+        story: 'Люди проверяют каждый шаг агентов, работа идёт спокойнее',
+        hint: '+2 репутации',
+        apply: (s) => addRep(s, 2),
+      },
     ],
   },
 
@@ -144,11 +155,17 @@ const STORY_EVENTS: EventDef[] = [
     choices: [
       {
         label: 'Пройти проверку',
+        story: GOV_STORY,
         hint: '',
         hintFn: (s) => govHint(s),
         apply: (s) => govCheck(s),
       },
-      { label: 'Отложить проверку', hint: '-2 репутации', apply: (s) => addRep(s, -2) },
+      {
+        label: 'Отложить проверку',
+        story: 'Государство запомнит отказ, разрешения пойдут обычным порядком',
+        hint: '-2 репутации',
+        apply: (s) => addRep(s, -2),
+      },
     ],
   },
 
@@ -170,8 +187,13 @@ const STORY_EVENTS: EventDef[] = [
         `Условия те же: доля «Безопасность» не ниже ${Math.round(SAFETY_OK * 100)} % и не больше ${GOV_CHECK_MAX_FLAGS} красных флагов.`,
     }),
     choices: [
-      { label: 'Пройти проверку', hint: '', hintFn: (s) => govHint(s), apply: (s) => govCheck(s) },
-      { label: 'Отказаться', hint: '-3 репутации', apply: (s) => addRep(s, -3) },
+      { label: 'Пройти проверку', story: GOV_STORY, hint: '', hintFn: (s) => govHint(s), apply: (s) => govCheck(s) },
+      {
+        label: 'Отказаться',
+        story: 'Лаборатория останется без госзаказа и быстрых разрешений',
+        hint: '-3 репутации',
+        apply: (s) => addRep(s, -3),
+      },
     ],
   },
 
@@ -194,15 +216,22 @@ const STORY_EVENTS: EventDef[] = [
     choices: [
       {
         label: 'Ускорить свою работу',
+        story: 'Команда пойдёт быстрее, но проверок станет меньше',
         hint: `исследования дешевле на 15 % на полгода, ${flagsText(2)}`,
         apply: (s) => {
           addModifier(s, { id: 'era-cdz-rush', kind: 'researchCost', mult: 0.85, untilDay: s.day + 180 });
           changeRedFlags(s, 2);
         },
       },
-      { label: 'Предложить переговоры о безопасности', hint: '+5 репутации', apply: (s) => addRep(s, 5) },
+      {
+        label: 'Предложить переговоры о безопасности',
+        story: 'Лабораторию услышат как сторону, которая ищет договорённость',
+        hint: '+5 репутации',
+        apply: (s) => addRep(s, 5),
+      },
       {
         label: 'Призвать к контролю экспорта карт',
+        story: 'DeepCent потеряет часть клиентов, коллеги сочтут заявление резким',
         hint: '-3 репутации, DeepCent теряет часть клиентов',
         apply: (s) => {
           addRep(s, -3);
@@ -228,6 +257,7 @@ const STORY_EVENTS: EventDef[] = [
     choices: [
       {
         label: 'Остановить модель и разобраться',
+        story: 'Модель встанет на проверку, команда найдёт и исправит причину',
         hint: `-${usd(INCIDENT_REVIEW_COST)}, -3 репутации, ${flagsText(-3)}`,
         apply: (s) => {
           pay(s, INCIDENT_REVIEW_COST);
@@ -237,6 +267,7 @@ const STORY_EVENTS: EventDef[] = [
       },
       {
         label: 'Опубликовать разбор',
+        story: 'Честный разбор оценят, но шумиха вокруг модели стихнет',
         hint: `+3 репутации, -5 шумихи, ${flagsText(-2)}`,
         apply: (s) => {
           addRep(s, 3);
@@ -246,7 +277,8 @@ const STORY_EVENTS: EventDef[] = [
       },
       {
         label: 'Не разглашать',
-        hint: `утечка с вероятностью 50 %: -15 репутации; ${flagsText(1)}`,
+        story: 'Об инциденте могут узнать журналисты, и тогда скандал будет громче',
+        hint: `${flagsText(1)}, -15 репутации и -10 шумихи с шансом 50 %`,
         apply: (s) => {
           changeRedFlags(s, 1);
           if (eraRoll(s, 0.5)) {
@@ -285,6 +317,7 @@ function raiseHint(s: GameState): string {
 
 const REPORT_CHOICE = {
   label: 'Сообщить государству',
+  story: 'Государство поможет с защитой и помешает DeepCent',
   hint: `+${REPORT_REP} репутации, +1 уровень защиты на полгода за счёт государства, DeepCent выпустит модель на ${SABOTAGE_DAYS} дней позже`,
   apply: (s: GameState) => {
     addRep(s, REPORT_REP);
@@ -294,7 +327,9 @@ const REPORT_CHOICE = {
 
 const SILENT_CHOICE = {
   label: 'Не разглашать',
-  hint: `утечка с вероятностью ${Math.round(LEAK_CHANCE * 100)} %: -${LEAK_REP} репутации`,
+  story: 'О краже могут узнать журналисты',
+  luck: { good: 'журналисты не узнали о краже', bad: 'журналисты узнали о краже' },
+  hint: `-${LEAK_REP} репутации с шансом ${Math.round(LEAK_CHANCE * 100)} %`,
   apply: (s: GameState) => {
     if (roll(s, LEAK_CHANCE, false)) addRep(s, -LEAK_REP);
   },
@@ -308,7 +343,13 @@ const THEFT_EVENTS: EventDef[] = [
     defaultChoice: 2,
     mail: theftMail,
     choices: [
-      { label: 'Поднять защиту', hint: '', hintFn: raiseHint, apply: (s) => raiseSecurity(s) },
+      {
+        label: 'Поднять защиту',
+        story: 'Защита станет строже, но дороже и тяжелее для исследователей',
+        hint: '',
+        hintFn: raiseHint,
+        apply: (s) => raiseSecurity(s),
+      },
       REPORT_CHOICE,
       SILENT_CHOICE,
     ],

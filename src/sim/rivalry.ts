@@ -91,7 +91,7 @@ import { eraEloAdd } from './eraBoost';
 import { RIVAL_REACTIVE } from '../data/rivalReactive';
 import type { ReactiveTemplate } from '../data/rivalReactive';
 import { ALGO_HISTORY_START, ALGO_LEVEL_DAYS, CHOICE_DAYS, FOREVER, MARKET_MAX_AGE_DAYS, OVERHEAD_MONTHLY } from './constants';
-import { addMail, addModifier, modValue, pendingChoice } from './events';
+import { addMail, addModifier, mailChoices, modValue, pendingChoice } from './events';
 import { spend } from './finance';
 import { bestElo, marketArenaRank } from './leaderboard';
 import { minPrice, refContext, refPrice } from './market';
@@ -103,6 +103,9 @@ import { modelScore } from './training';
 import { LAB_IDS } from './types';
 import type { BenchmarkId, GameState, HypeOwner, LabId, Modifier, ModifierKind, PlayerModel, RivalModelDef, SegmentId, Tier } from './types';
 import { daysWord } from './text';
+import { TEAM_RETAIN_MONTHS, teamDef } from '../data/deals';
+import { dropTeam } from './deals';
+import type { TeamId } from './lateState';
 
 // ---------- Типы ----------
 
@@ -185,7 +188,7 @@ export interface RivalryState {
   extraCount: Record<LabId, number>;
   memory: Record<LabId, LabMemory>;
   lever: Lever | null; // сильная сторона игрока по итогам месяца
-  choice: { lab: LabId; modelId?: string } | null; // контекст последнего письма с выбором
+  choice: { lab: LabId; modelId?: string; team?: TeamId } | null; // контекст последнего письма с выбором (team - кого переманивают)
   history: HistoryRow[]; // последние HISTORY_MAX ходов
   shareHigh: Record<LabId, number>; // наибольшая доля лаборатории (для условия «доля упала»)
 }
@@ -353,6 +356,25 @@ const DENIAL_REP = 20;
 export const EXPOSE_CAP_WITH_RIVALS = 0.6;
 /** Рост цен за годы: расходы на кампании и зарплаты × YEAR_MULT[год]. */
 const YEAR_MULT: Record<number, number> = { 2017: 1, 2019: 1.2, 2020: 1.5, 2021: 2, 2022: 3, 2023: 5, 2024: 8 };
+
+/**
+ * Ответ на господство (2021-2022 и позже): игрок держит не меньше DOMINANCE_SHARE рынка DOMINANCE_MONTHS закрытых
+ * месяцев подряд - соперники снижают цены, даже если характер обычно не позволяет (как OpenBrain в сентябре 2022 года
+ * снизила цены на GTP-3 втрое). Ход тот же - priceCut со слухом, но вес выше и снижение глубже.
+ */
+const DOMINANCE_SHARE = 0.7;
+const DOMINANCE_MONTHS = 2;
+const DOMINANCE_PRICE_WEIGHT = 4;
+const DOMINANCE_CUT_MULT = 2;
+/** При господстве игрока новая цена лаборатории - не выше этой доли самой дешёвой цены игрока. */
+const DOMINANCE_UNDERCUT = 0.6;
+
+/** Игрок держит рынок: общая доля не ниже 70 % на конец двух последних закрытых месяцев. */
+export function playerDominates(s: GameState): boolean {
+  const h = s.finance.history;
+  if (h.length < DOMINANCE_MONTHS) return false;
+  return h.slice(-DOMINANCE_MONTHS).every((r) => r.marketShare >= DOMINANCE_SHARE);
+}
 
 /** Сюжетные модели: их даты и Эло не меняются никогда (на них завязаны события data/events.ts и победа). */
 export const STORY_LOCKED: ReadonlySet<string> = new Set(['gtp-2', 'gtp-2-full', 'gtp-3', 'chatgtp', 'gtp-4', 'q1-previow', 'q1']);
@@ -950,7 +972,7 @@ export function triggerHolds(s: RivalryGame, lab: LabId, move: MoveId): boolean 
       if (priceMovesNow(s) >= diff.priceLabsAtOnce) return false;
       if (!demandRoom(s, MOVES.priceCut.demand)) return false;
       const drop = p.gates.priceCutShareDrop;
-      if (drop !== undefined && (s.rivalry.shareHigh[lab] ?? 0) - shareL < drop) return false;
+      if (drop !== undefined && !playerDominates(s) && (s.rivalry.shareHigh[lab] ?? 0) - shareL < drop) return false;
       const labCheapest = labCheapestApiPrice(s, lab);
       return shareP >= shareL || (cheapest !== null && labCheapest !== null && cheapest <= 0.8 * labCheapest);
     }
@@ -994,6 +1016,8 @@ export function triggerHolds(s: RivalryGame, lab: LabId, move: MoveId): boolean 
     case 'audit':
       return auditTarget(s) !== null;
     case 'poach': {
+      // Звёздную команду (сделки 2023-2024) переманивают всегда, когда лаборатория готова к ходу.
+      if (poachTeam(s) !== null) return true;
       const done = (t: 'rlhf' | 'scaling') => s.research.done.includes(t);
       const early = (done('rlhf') && yearsEarly(s, 'rlhf') > 1) || (done('scaling') && yearsEarly(s, 'scaling') > 1);
       return early || s.research.algoLevel >= 1.5 * Math.max(1, historicAlgoLevel(s.day));
@@ -1023,12 +1047,13 @@ function candidateMoves(s: RivalryGame, lab: LabId): Candidate[] {
     const base = p.weights[move] ?? 0;
     if (base <= 0 || p.never.includes(move)) continue;
     const from = p.gates.moveFrom?.[move];
-    if (from !== undefined && s.day < dateToDay(from)) continue;
+    const dominance = move === 'priceCut' && playerDominates(s);
+    if (from !== undefined && s.day < dateToDay(from) && !dominance) continue;
     if ((r.moveCooldown[`${lab}:${move}`] ?? 0) > s.day) continue;
     if ((r.moveCooldown[`global:${move}`] ?? 0) > s.day) continue;
     if (r.pending.some((x) => x.lab === lab && x.move === move)) continue;
     if (!triggerHolds(s, lab, move)) continue;
-    let weight = base;
+    let weight = base * (dominance ? DOMINANCE_PRICE_WEIGHT : 1);
     if (diff.learning !== 'none') {
       if (r.lever !== null && LEVER_COUNTERS[r.lever].includes(move)) weight *= 1.3;
       const mem = r.memory[lab];
@@ -1087,7 +1112,9 @@ function rumourBody(s: RivalryGame, lab: LabId, move: MoveId, days: number, mode
   const when = `Ожидается примерно через ${daysWord(days)}.`;
   switch (move) {
     case 'priceCut':
-      return `По данным клиентов, ${name} обсуждает с партнёрами новые, более низкие цены на API. ${when}`;
+      return playerDominates(s)
+        ? `По данным клиентов, ${name} готовит глубокое снижение цен на API: ваша доля рынка - ${Math.round(playerShare(s) * 100)} %, и соперники отвечают ценой. ${when}`
+        : `По данным клиентов, ${name} обсуждает с партнёрами новые, более низкие цены на API. ${when}`;
     case 'priceWar':
       return `${name} заметила, что вы снизили цены вслед за ней, и готовит ещё одно снижение. ${when} Каждый месяц ценовой войны отнимает шумиху у самой ${name}.`;
     case 'flagship': {
@@ -1110,8 +1137,11 @@ function rumourBody(s: RivalryGame, lab: LabId, move: MoveId, days: number, mode
       const what = m ? `модели «${m.name}»` : 'вашей модели';
       return `Исследователи ${name} перепроверяют баллы ${what} на свежих вопросах. Результаты ожидаются примерно через ${daysWord(days)}.`;
     }
-    case 'poach':
-      return `Рекрутеры ${name} пишут вашим исследователям. Предложения ожидаются примерно через ${daysWord(days)}.`;
+    case 'poach': {
+      const team = poachTeam(s);
+      const who = team ? `команде ${teamDef(team).leader}` : 'вашим исследователям';
+      return `Рекрутеры ${name} пишут ${who}. Предложения ожидаются примерно через ${daysWord(days)}.`;
+    }
   }
 }
 
@@ -1232,7 +1262,13 @@ function execPriceCut(s: RivalryGame, lab: LabId): string | null {
   const diff = DIFFICULTY[s.difficulty];
   const p = personalityOf(lab);
   if (labNewestApi(s, lab) === null) return null;
-  const mult = clamp(1 - 0.3 * diff.k * p.priceCutMult, 0.05, 0.99);
+  let mult = clamp(1 - 0.3 * diff.k * p.priceCutMult * (playerDominates(s) ? DOMINANCE_CUT_MULT : 1), 0.05, 0.99);
+  // Ответ на господство: цена новейшей модели лаборатории ниже самой дешёвой цены игрока (иначе снижение ничего не меняет).
+  const newest = labNewestApi(s, lab);
+  const mine = playerCheapestPrice(s);
+  if (playerDominates(s) && newest && mine !== null && newest.price > 0) {
+    mult = clamp(Math.min(mult, (DOMINANCE_UNDERCUT * mine) / newest.price), 0.05, 0.99);
+  }
   const until = s.day + MOVES.priceCut.activeDays;
   addRivalModifier(s, { id: `rivalprice-${lab}`, kind: 'rivalPrice', target: lab, mult, add: PRICE_FLOOR_SHARE, untilDay: until });
   addModifier(s, { id: demandId(lab, 'priceCut'), kind: 'demand', mult: MOVES.priceCut.demand, untilDay: until });
@@ -1389,7 +1425,7 @@ function fireChoiceEvent(s: RivalryGame, def: EventDef): void {
   const added = addMail(s, {
     ...mail,
     eventId: def.id,
-    choices: choices.map((c) => ({ label: c.label, hint: c.hint })),
+    choices: mailChoices(s, def) ?? [],
     important: true,
   });
   added.replyByDay = s.day + (def.choiceDays ?? CHOICE_DAYS);
@@ -1433,7 +1469,21 @@ function execAudit(s: RivalryGame, lab: LabId, modelId?: string): string | null 
   return `усомнилась в баллах «${model.name}»`;
 }
 
+/** Команду с самой большой зарплатой переманивают первой; null - звёздных команд нет. */
+function poachTeam(s: GameState): TeamId | null {
+  let best: TeamId | null = null;
+  for (const t of s.late?.teams ?? []) if (best === null || teamDef(t.id).salary > teamDef(best).salary) best = t.id;
+  return best;
+}
+
 function execPoach(s: RivalryGame, lab: LabId): string | null {
+  const team = poachTeam(s);
+  if (team) {
+    s.rivalry.choice = { lab, modelId: s.rivalry.choice?.modelId, team };
+    fireChoiceEvent(s, TEAM_POACH_EVENT);
+    pushActive(s, lab, 'poach');
+    return `переманивает: ${teamDef(team).name.toLowerCase()}`;
+  }
   s.rivalry.choice = { lab, modelId: s.rivalry.choice?.modelId };
   fireChoiceEvent(s, POACH_EVENT);
   pushActive(s, lab, 'poach');
@@ -1559,19 +1609,21 @@ const HYPE_EVENT: EventDef = {
     return {
       kind: 'rival',
       title: `${lab} запустила рекламную кампанию`,
-      body: `${lab} закупила рекламу и выступает с громкими анонсами: её шумиха выросла. Ответная кампания стоит ${fmtMoney(cost)} и даёт +15 шумихи.`,
+      body: `${lab} закупила рекламу и выступает с громкими анонсами: её шумиха выросла. Клиенты, которые выбирают модель, видят рекламу ${lab} чаще вашей. Ответная кампания стоит ${fmtMoney(cost)}.`,
     };
   },
   choices: [
     {
       label: 'Ответная кампания',
-      hint: 'стоимость указана в письме, +15 шумихи',
+      story: 'Своя реклама вернёт внимание к вашим моделям',
+      hint: '',
+      hintFn: (s) => `-${fmtMoney(HYPE_CAMPAIGN_COST * yearMult(s.day))}, +15 шумихи`,
       apply: (s) => {
         spend(s, 'overhead', HYPE_CAMPAIGN_COST * yearMult(s.day));
         s.hype.player = Math.min(100, s.hype.player + 15);
       },
     },
-    { label: 'Не отвечать', hint: 'без изменений', apply: () => {} },
+    { label: 'Не отвечать', story: 'Кампания соперника пройдёт без ответа', hint: 'без изменений', apply: () => {} },
   ],
 };
 
@@ -1590,13 +1642,14 @@ const AUDIT_EVENT: EventDef = {
       title: `${lab} сомневается в баллах модели «${name}»`,
       body:
         `Исследователи ${lab} проверили «${name}» на свежих вопросах: на целевых бенчмарках баллы завышены примерно на ${gap} п.п. ` +
-        'Можно опубликовать честные баллы, снять модель с продажи или отрицать. Отрицание удваивает шанс разоблачения на 180 дней, а позднее разоблачение стоит ещё 20 репутации.',
+        'Статью о проверке они готовят к публикации.',
     };
   },
   choices: [
     {
       label: 'Опубликовать честные баллы',
-      hint: 'модель разоблачена, −5 репутации, шумиха −20 %',
+      story: 'Модель признают подогнанной, но скандала не будет',
+      hint: 'модель разоблачена, -5 репутации, шумиха -20 %',
       apply: (s) => {
         const m = choiceModel(s);
         if (m) m.exposed = true;
@@ -1606,7 +1659,8 @@ const AUDIT_EVENT: EventDef = {
     },
     {
       label: 'Снять с продажи',
-      hint: 'модель снята с API, −10 шумихи',
+      story: 'Модель уйдёт с рынка до конца проверки',
+      hint: 'модель снята с API, -10 шумихи',
       apply: (s) => {
         const m = choiceModel(s);
         if (m) m.onApi = false;
@@ -1615,7 +1669,8 @@ const AUDIT_EVENT: EventDef = {
     },
     {
       label: 'Отрицать',
-      hint: 'шанс разоблачения ×2 на 180 дней; если разоблачат, ещё −20 репутации',
+      story: 'Соперник продолжит проверку, позднее разоблачение ударит сильнее',
+      hint: 'шанс разоблачения ×2 на 180 дней; если разоблачат, ещё -20 репутации',
       apply: (s) => {
         const m = choiceModel(s);
         if (!m) return;
@@ -1637,19 +1692,22 @@ const POACH_EVENT: EventDef = {
     return {
       kind: 'rival',
       title: `${lab} переманивает исследователей`,
-      body: `${lab} предлагает вашим ведущим исследователям зарплаты выше рыночных. Удержать людей стоит ${fmtMoney(cost)}; иначе исследования подорожают на 25 % на 180 дней.`,
+      body: `${lab} предлагает вашим ведущим исследователям зарплаты выше рыночных. Двое уже сходили на собеседование. Удержать людей стоит ${fmtMoney(cost)}.`,
     };
   },
   choices: [
     {
       label: 'Поднять зарплаты',
-      hint: 'стоимость указана в письме (три месяца накладных расходов)',
+      story: 'Исследователи остаются, соперник уходит ни с чем',
+      hint: '',
+      hintFn: (s) => `-${fmtMoney(POACH_MONTHS * OVERHEAD_MONTHLY * yearMult(s.day))}`,
       apply: (s) => {
         spend(s, 'overhead', POACH_MONTHS * OVERHEAD_MONTHLY * yearMult(s.day));
       },
     },
     {
       label: 'Отпустить',
+      story: 'Ведущие исследователи уходят к соперникам',
       hint: 'исследования дороже на 25 % на 180 дней',
       apply: (s) => {
         addModifier(s, { id: `rival-poach-${choiceLab(s)}`, kind: 'researchCost', mult: 1.25, untilDay: s.day + 180 });
@@ -1658,8 +1716,58 @@ const POACH_EVENT: EventDef = {
   ],
 };
 
+function choiceTeam(s: GameState): TeamId | null {
+  const team = (s as RivalryGame).rivalry.choice?.team;
+  return team && s.late?.teams.some((t) => t.id === team) ? team : null;
+}
+
+function retainCost(team: TeamId | null): number {
+  return team ? TEAM_RETAIN_MONTHS * teamDef(team).salary : 0;
+}
+
+/** Переманивают звёздную команду: удержать за полгода зарплаты или отпустить вместе с её эффектом. */
+const TEAM_POACH_EVENT: EventDef = {
+  id: 'rival-poach-team',
+  repeatable: true,
+  when: { check: () => false },
+  defaultChoice: 1,
+  mail: (s) => {
+    const lab = labName(choiceLab(s));
+    const team = choiceTeam(s);
+    if (!team) return { kind: 'rival', title: `${lab} переманивает команду`, body: 'Команды уже нет в лаборатории.' };
+    const def = teamDef(team);
+    return {
+      kind: 'rival',
+      title: `${lab} переманивает команду: ${def.leader}`,
+      body:
+        `${lab} предлагает команде ${def.leader} («${def.name}») вдвое больше денег. Удержать команду стоит ${fmtMoney(retainCost(team))} ` +
+        `(зарплата за ${TEAM_RETAIN_MONTHS} месяцев). Если отпустить, пропадёт эффект: ${def.effect.charAt(0).toLowerCase()}${def.effect.slice(1)}.`,
+    };
+  },
+  choices: [
+    {
+      label: 'Удержать команду',
+      story: 'Команда остаётся и продолжает работу, но обходится дороже',
+      hint: 'полгода зарплаты команды',
+      hintFn: (s) => `${fmtMoney(retainCost(choiceTeam(s)))}, команда остаётся`,
+      apply: (s) => {
+        spend(s, 'overhead', retainCost(choiceTeam(s)));
+      },
+    },
+    {
+      label: 'Отпустить',
+      story: 'Команда уходит к сопернику вместе со своими наработками',
+      hint: 'команда уходит, её эффект пропадает',
+      apply: (s) => {
+        const team = choiceTeam(s);
+        if (team) dropTeam(s, team);
+      },
+    },
+  ],
+};
+
 /** Письма с выбором соперников. Вариант 0 - умеренный (боты выбирают его), defaultChoice - пассивный. */
-export const RIVALRY_EVENTS: EventDef[] = [HYPE_EVENT, AUDIT_EVENT, POACH_EVENT];
+export const RIVALRY_EVENTS: EventDef[] = [HYPE_EVENT, AUDIT_EVENT, POACH_EVENT, TEAM_POACH_EVENT];
 
 // ---------- Боты ----------
 
