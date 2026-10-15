@@ -79,7 +79,7 @@ const BOT_AGENTS_SHARE = 0.15;
 // Защита весов: самый дешёвый уровень, при котором шанс кражи не выше 2 % в месяц, если он стоит не больше
 // 10 % выручки прошлого месяца; иначе - самый высокий уровень в этих деньгах.
 const BOT_THEFT_OK = 0.02;
-const BOT_SECURITY_SHARE = 0.1;
+const BOT_SECURITY_SHARE = 0.15;
 
 export function nextTech(s: GameState): TechId {
   const done = (t: TechId) => s.research.done.includes(t);

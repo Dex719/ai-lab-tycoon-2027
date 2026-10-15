@@ -19,10 +19,10 @@ import type { GameState, PlayerModel, Result, StolenModel } from './types';
 /** Попыток нет, пока лучшая модель лаборатории обгоняет лучшую модель DeepCent меньше чем на столько Эло. */
 export const THEFT_MIN_LEAD = 20;
 /** Шанс попытки в месяц: основа, за каждые 100 Эло отрыва от DeepCent и за каждую единицу ускорения агентов сверх ×1. */
-export const THEFT_BASE = 0.08;
-export const THEFT_PER_100_ELO = 0.15;
-export const THEFT_PER_AGENTS = 0.02;
-export const THEFT_ATTEMPT_MAX = 0.5;
+export const THEFT_BASE = 0.04;
+export const THEFT_PER_100_ELO = 0.1;
+export const THEFT_PER_AGENTS = 0.01;
+export const THEFT_ATTEMPT_MAX = 0.3;
 /** Пока Китай не собрал лаборатории вокруг DeepCent (письмо «Китай объединяет лаборатории»), попытки вдвое реже. */
 export const THEFT_BEFORE_CDZ = 0.5;
 export const CDZ_EVENT = 'era-china-cdz';
@@ -30,7 +30,7 @@ export const CDZ_EVENT = 'era-china-cdz';
 export const THEFT_DEPLOY_DAYS = 30;
 /** После выпуска версия DeepCent растёт на столько Эло в месяц, но не больше чем на THEFT_GROWTH_MAX. */
 export const THEFT_GROWTH_MONTH = 8;
-export const THEFT_GROWTH_MAX = 40;
+export const THEFT_GROWTH_MAX = 24;
 /** За столько дней до конца партии попыток уже нет: версия DeepCent должна выйти до тихих последних 90 дней. */
 export const THEFT_QUIET_DAYS = 120;
 /** Тихие дни в конце партии: соперники не усиливаются (как в rivalry.ts). */
