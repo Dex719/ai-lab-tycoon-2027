@@ -18,6 +18,8 @@ import {
   LAST_PUSH_DAY,
   lastPushDay,
   startUpdate,
+  UPDATE_COST,
+  UPDATE_COST_MULT_2027,
   UPDATE_DAYS,
   updateQuote,
 } from './finale';
@@ -267,6 +269,13 @@ describe('финальный квартал в партии до 2027 года',
       expect(p.fireDay).toBeLessThanOrEqual(lastPushDay(s));
       expect(p.fireDay - p.announceDay).toBeGreaterThanOrEqual(FINALE.normal.notice);
     }
+  });
+
+  it('доработка в партии до 2027 года дороже: деньги в игре к финалу в разы больше', () => {
+    const s = eraStateOn(D('2027-10-05'), 1500);
+    const q = updateQuote(s, 'p1');
+    expect(q.error).toBeNull();
+    expect(q.cost).toBe(UPDATE_COST.flagship * UPDATE_COST_MULT_2027);
   });
 
   it('доработка, которая не успевает, называет 31 декабря 2027 года', () => {

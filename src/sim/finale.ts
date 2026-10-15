@@ -85,6 +85,11 @@ export const UPDATE_GAIN: readonly number[] = [10, 6];
 /** Стоимость первой доработки по уровню модели; вторая дороже в UPDATE_SECOND_MULT раза. */
 export const UPDATE_COST: Record<Tier, number> = { flagship: 60e6, mid: 30e6, light: 15e6 };
 const UPDATE_SECOND_MULT = 1.5;
+/**
+ * В партии до 2027 года выручка лабораторий к финалу в 5-7 раз выше, чем к концу 2024 года (боты: $8 млрд за 2026 год
+ * против $1,2 млрд за 2024-й): доработка дороже в столько раз, чтобы оставаться решением, а не мелочью.
+ */
+export const UPDATE_COST_MULT_2027 = 5;
 
 const LAB_NAME = new Map<LabId, string>(LABS.map((l) => [l.id, l.name]));
 
@@ -343,7 +348,7 @@ export function updateQuote(s: GameState, modelId: string): UpdateQuote {
   const mult = hasTeam(s, 'posttrain') ? TEAM_UPDATE_MULT : 1;
   const gain = Math.round((UPDATE_GAIN[Math.min(nth, UPDATE_GAIN.length - 1)] ?? 0) * mult);
   const tier: Tier = m?.plan.tier ?? 'mid';
-  const cost = UPDATE_COST[tier] * (nth >= 1 ? UPDATE_SECOND_MULT : 1);
+  const cost = UPDATE_COST[tier] * (nth >= 1 ? UPDATE_SECOND_MULT : 1) * (s.endYear === 2027 ? UPDATE_COST_MULT_2027 : 1);
   const endDay = s.day + UPDATE_DAYS;
   const q: UpdateQuote = { nth, gain, cost, days: UPDATE_DAYS, endDay, error: null };
   const running = s.late?.finale.update;
