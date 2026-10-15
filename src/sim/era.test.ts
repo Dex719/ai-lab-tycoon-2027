@@ -33,6 +33,11 @@ import { deserialize, serialize } from './save';
 import { advanceDay, playerBestArenaRank } from './tick';
 import { dateToDay, END_DAY, END_DAY_2027, gameEndDay } from './time';
 import type { GameState, PlayerModel } from './types';
+import { LAB_IDS } from './types';
+import { mainRival } from './duel';
+import { finaleOn } from './finale';
+import { labBestModel } from '../ui/windows/LabsDossier';
+import { moodFor } from '../ui/musicScore';
 
 const ERA_DAY = dateToDay('2025-02-01');
 
@@ -351,6 +356,18 @@ describe('боты до 2027 года', () => {
     expect(r.yearly.goals.length).toBe(3);
     for (const t of r.quests.tasks) expect(t.endDay).toBeLessThanOrEqual(END_DAY_2027);
     expect(r.quests.done).toBeGreaterThan(0);
+  }, 30_000);
+
+  it('досье и главный соперник до конца 2027 года, музыка финала - в последнем квартале 2027 года', () => {
+    const r = runBot('reasonable', 2, 6000, 'normal', 2027).state;
+    expect(mainRival(r)).not.toBeNull();
+    // Досье знает модели 2025-2027 годов: лучшая модель лидера рынка вышла после 2024 года.
+    const bests = LAB_IDS.map((lab) => labBestModel(r, lab)).filter((x) => x !== null);
+    expect(bests.some((b) => dateToDay(b!.def.released) > END_DAY)).toBe(true);
+    const q4 = eraGame(dateToDay('2027-10-02'));
+    expect(finaleOn(q4)).toBe(true);
+    expect(moodFor({ inGame: true, year: 2027, finale: finaleOn(q4), paused: false }).tension).toBe(true);
+    expect(finaleOn(eraGame(dateToDay('2024-10-02')))).toBe(false);
   }, 30_000);
 
   it('партия до 2024 года у бота кончается 31.12.2024 без эпохи', () => {
