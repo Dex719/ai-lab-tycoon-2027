@@ -341,6 +341,18 @@ describe('боты до 2027 года', () => {
     expect(playerBestArenaRank(st)).toBeLessThanOrEqual(3);
   }, 30_000); // две партии ботов до 2027 года
 
+  it('цели и задачи идут до конца партии: итоги 2025 и 2026 годов, цели 2027 года, срок задач - не позже 31.12.2027', () => {
+    const r = runBot('reasonable', 3, 6000, 'normal', 2027).state;
+    const years = r.yearly.reviews.map((x) => x.year);
+    expect(years).toContain(2025);
+    expect(years).toContain(2026);
+    expect(years).not.toContain(2027); // последний год партии кончается итоговым окном
+    expect(r.yearly.year).toBe(2027);
+    expect(r.yearly.goals.length).toBe(3);
+    for (const t of r.quests.tasks) expect(t.endDay).toBeLessThanOrEqual(END_DAY_2027);
+    expect(r.quests.done).toBeGreaterThan(0);
+  }, 30_000);
+
   it('партия до 2024 года у бота кончается 31.12.2024 без эпохи', () => {
     const r = runBot('reasonable', 2).state;
     expect(r.day).toBe(END_DAY);
