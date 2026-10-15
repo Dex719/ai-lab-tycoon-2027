@@ -12,6 +12,7 @@ import { formatDate } from '../sim/time';
 import type { GameState, MonthRecord } from '../sim/types';
 import { useModalFocus } from './components/common';
 import { endYearOf } from './endText';
+import { eraEpilogue } from './eraEnding';
 import { eraEnabled, redFlags } from '../sim/era';
 import { paidLevel, securityDef } from '../sim/securityLevels';
 import { IconClose, IconTrophy } from './icons';
@@ -103,6 +104,8 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
   const finale = s.late?.finale;
   const pushLabs = [...new Set((finale?.pushes ?? []).map((p) => LABS.find((l) => l.id === p.lab)?.name ?? p.lab))];
   const updates = finale?.done.length ?? 0;
+  // Эпоха 2025-2027: концовка по развилке 2027 года; без развилки - обычная концовка без эпилога.
+  const epilogue = eraEpilogue(s, rank);
 
   useEffect(() => {
     playSound(win ? 'first' : bankrupt ? 'rankDown' : 'goal');
@@ -136,6 +139,13 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
               <span className="end-lead">{lead}</span>
             </div>
           </div>
+
+          {epilogue && (
+            <section className={`end-epi ${epilogue.tone}`} aria-label="Эпилог">
+              <h3 className="end-epi-t">{epilogue.title}</h3>
+              <p className="end-epi-p">{epilogue.text}</p>
+            </section>
+          )}
 
           <dl className="end-stats">
             <dt>Лучшее место за игру</dt>

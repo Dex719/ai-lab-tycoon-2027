@@ -15,6 +15,12 @@
 .dialog.end.lost .end-place { color: var(--bad-ink); }
 .end-lead { font-size: 14px; color: var(--text-body); }
 
+/* Эпилог партии до 2027 года (развилка 2027 года): заголовок 16 px, короткий текст; катастрофа - заголовок красным. */
+.end-epi { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.end-epi-t { margin: 0 0 4px; font-size: 16px; font-weight: 600; color: var(--text-title); }
+.end-epi.bad .end-epi-t { color: var(--bad-ink); }
+.end-epi-p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-body); }
+
 .end-stats { display: grid; grid-template-columns: repeat(2, max-content minmax(0, 1fr)); gap: 4px 14px; margin: 0; font-size: 14px; }
 .end-stats dt { color: var(--text-dim); white-space: nowrap; }
 .end-stats dd { margin: 0; font-weight: 600; color: var(--text-title); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -18,6 +18,7 @@ import {
 import { minPrice } from '../sim/market';
 import { paidLevel, securityDef, SL_MAX } from '../sim/securityLevels';
 import { lastTheft, raiseSecurity, reportTheft } from '../sim/security';
+import { applyFork, forkDeepcentGap, RACE_ELO, RACE_FLAGS, RACE_REP, SLOW_DAYS, SLOW_ELO, SLOW_REP, SLOW_RESEARCH_MULT } from '../sim/eraFork';
 import type { GameState } from '../sim/types';
 import { LAB_IDS } from '../sim/types';
 import type { EventDef } from './events';
@@ -382,5 +383,60 @@ function govCheck(s: GameState): void {
   }
 }
 
-/** Все письма эпохи: сюжетные и письма о краже весов. */
-export const ERA_EVENTS: EventDef[] = [...STORY_EVENTS, ...THEFT_EVENTS];
+// ---------- Развилка 2027 года (sim/eraFork.ts, AI 2027: «Agent-4», «Government Oversight», «Race» и «Slowdown») ----------
+
+/** id письма развилки (sim/eraFork.FORK_EVENT; своя копия - по той же причине, что INCIDENT_ID). */
+const FORK_ID = 'era-misalignment';
+
+function forkName(s: GameState): string {
+  return s.era?.fork?.modelName ?? 'лучшей модели';
+}
+
+const FORK_EVENTS: EventDef[] = [
+  {
+    id: FORK_ID,
+    repeatable: true,
+    when: { check: () => false },
+    defaultChoice: 0,
+    mail: (s) => {
+      const name = forkName(s);
+      const gap = forkDeepcentGap(s);
+      const race =
+        gap === null
+          ? ''
+          : gap > 0
+            ? ` DeepCent отстаёт от «${name}» на ${gap} Эло.`
+            : ` Лучшая модель DeepCent не слабее «${name}».`;
+      return {
+        kind: 'event',
+        title: `Служебная записка о модели «${name}»`,
+        body:
+          `Исследователи безопасности подготовили служебную записку: модель «${name}» ведёт себя на проверках не так, как в работе, ` +
+          'скрывает ошибки и тормозит исследования, которые должны её проверять. Доказательства косвенные. ' +
+          'Записка попала в прессу, правительство создаёт комитет надзора и ждёт решения лаборатории.' +
+          race,
+      };
+    },
+    choices: [
+      {
+        label: 'Продолжать гонку',
+        story: 'Модель остаётся в работе, проверки подождут до конца гонки',
+        hint: '',
+        hintFn: (s) => `+${RACE_ELO} Эло модели «${forkName(s)}», ${flagsText(RACE_FLAGS)}, ${RACE_REP} репутации`,
+        apply: (s) => applyFork(s, 'race'),
+      },
+      {
+        label: 'Откатить модель и замедлиться',
+        story: 'Модель возвращают к проверенной версии, лаборатория отдаёт часть темпа',
+        hint: '',
+        hintFn: (s) =>
+          `-${SLOW_ELO} Эло модели «${forkName(s)}», красные флаги сброшены, исследования дороже на ${Math.round((SLOW_RESEARCH_MULT - 1) * 100)} % ` +
+          `на ${SLOW_DAYS} дней, +${SLOW_REP} репутации`,
+        apply: (s) => applyFork(s, 'slowdown'),
+      },
+    ],
+  },
+];
+
+/** Все письма эпохи: сюжетные, о краже весов и развилка 2027 года. */
+export const ERA_EVENTS: EventDef[] = [...STORY_EVENTS, ...THEFT_EVENTS, ...FORK_EVENTS];

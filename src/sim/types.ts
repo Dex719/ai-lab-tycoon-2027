@@ -488,6 +488,8 @@ export interface EraState {
   distill?: Record<string, number>;
   /** Модели игрока, о дистилляции которых уже пришло письмо. */
   distillMailed?: string[];
+  /** Развилка 2027 года (sim/eraFork.ts): записка о модели и выбор «Гонка» или «Замедление» (null - ещё не решено). */
+  fork?: { day: number; modelId: string; modelName: string; choice: 'race' | 'slowdown' | null };
 }
 
 export interface GameState {

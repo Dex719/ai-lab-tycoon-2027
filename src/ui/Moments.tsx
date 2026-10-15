@@ -20,7 +20,7 @@ interface Moment {
   headline: string;
   sub: string;
   body: string;
-  art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf' | 'final' | 'theft';
+  art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf' | 'final' | 'theft' | 'memo';
 }
 
 function standing(s: GameState): ArenaStanding | null {
@@ -98,6 +98,18 @@ function currentMoments(s: GameState): Moment[] {
       sub: `Следы ведут к спецслужбам, которые работают на DeepCent. У Китая теперь есть модель уровня ${fmtInt(theft.elo)} Эло.`,
       body: `Защита лаборатории в тот день - ${level || 'низкая'}. Кража обостряет гонку: DeepCent сможет запустить свою версию модели примерно через месяц.`,
       art: 'theft',
+    });
+  }
+  // Эпоха 2025-2027: записка о модели попала в прессу (развилка 2027 года, sim/eraFork.ts).
+  const fork = s.era?.fork;
+  if (fork) {
+    out.push({
+      id: 'misalignment-memo',
+      kicker: 'Надзор',
+      headline: `Записка о модели «${fork.modelName}» попала в прессу`,
+      sub: `Исследователи «${lab}» пишут: модель ведёт себя на проверках не так, как в работе, и скрывает ошибки.`,
+      body: 'Правительство создаёт комитет надзора. Продолжать гонку или откатить модель, решает лаборатория: письмо - в «Почте».',
+      art: 'memo',
     });
   }
   const chat = s.models.find((m) => m.releasedDay !== null && m.rlhf);
@@ -232,6 +244,22 @@ const FIGS: Record<string, { caption: string; draw: () => ReactElement }> = {
       </g>
     ),
   },
+  memo: {
+    caption: 'Служебная записка',
+    draw: () => (
+      <g>
+        <g className="mo-line">
+          <rect x={52} y={10} width={96} height={122} />
+          <path d="M64 28 H118 M64 42 H136" />
+          <path d="M64 94 H136 M64 108 H128 M64 122 H100" />
+        </g>
+        <g className="mo-ink">
+          <rect x={64} y={56} width={72} height={9} />
+          <rect x={64} y={72} width={50} height={9} />
+        </g>
+      </g>
+    ),
+  },
   final: {
     caption: 'Последний день гонки',
     draw: () => (
@@ -283,7 +311,7 @@ export function Moments({ s }: { s: GameState }) {
     setQueue((q) => [...q, ...now]);
     store.pauseReason = now[0].headline;
     store.setSpeed(0);
-    playSound(now[0].art === 'theft' ? 'rankDown' : 'first');
+    playSound(now[0].art === 'theft' || now[0].art === 'memo' ? 'rankDown' : 'first');
   }, [s, version]);
 
   const m = queue[0];

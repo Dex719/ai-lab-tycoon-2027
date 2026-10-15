@@ -544,6 +544,14 @@ const STATE: Record<keyof GameState, Check> = {
       attempts: optional(arrayOf(theftAttempt)),
       distill: optional(dict(num)),
       distillMailed: optional(arrayOf(str)),
+      fork: optional(
+        shapeOf<NonNullable<EraState['fork']>>({
+          day: num,
+          modelId: str,
+          modelName: str,
+          choice: nullable(oneOf(['race', 'slowdown'] as const)),
+        }),
+      ),
     }),
   ),
   rivalry,
