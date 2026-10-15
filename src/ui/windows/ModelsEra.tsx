@@ -290,7 +290,9 @@ export function OnlineBlock({ s, m }: { s: GameState; m: PlayerModel }) {
             <span>В прошлом месяце</span>
             <span>{o.lastGain !== undefined ? `+${o.lastGain} Эло` : '-'}</span>
             <span>В следующем месяце</span>
-            <span>{next > 0 ? `≈ +${next} Эло` : 'рост закончился'}</span>
+            <span className={next > 0 ? undefined : 'bad'}>
+              {next > 0 ? `≈ +${next} Эло` : o.gained >= ONLINE_MAX ? 'рост закончился' : 'роста не будет: нет мощности в доле «Обучение»'}
+            </span>
             <span>Мощность</span>
             <span>{fmtH100e(power)} H100e из доли «Обучение»</span>
             <span>Красные флаги</span>
