@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { goalProgress } from '../sim/goals';
+import { dayToDate } from '../sim/time';
 import type { GameState, MonthRecord } from '../sim/types';
 import { raceName, standingOf } from './ArenaFeedback';
 import { fmtMoney, fmtShare } from './format';
@@ -61,7 +62,9 @@ export function MonthStrip({ s }: { s: GameState }) {
     // Непрерывное обучение считается в тот же конец месяца (sim/eraOnline.ts): прибавка видна в итоге месяца.
     const on = s.era?.online;
     const onModel = on ? s.models.find((m) => m.id === on.modelId) : undefined;
-    const online = on && onModel && on.lastDay !== undefined && s.day - on.lastDay <= 1 ? { name: onModel.name, gain: on.lastGain ?? 0 } : null;
+    const onDay = on?.lastDay !== undefined ? dayToDate(on.lastDay) : null;
+    const online =
+      on && onModel && onDay && onDay.month === cur.month && onDay.year === cur.year ? { name: onModel.name, gain: on.lastGain ?? 0 } : null;
     setStrip({
       key: months,
       online,
