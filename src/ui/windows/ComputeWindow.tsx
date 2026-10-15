@@ -24,7 +24,7 @@ import { idleWarnings } from '../../sim/idle';
 import { CHAT_MOMENT_DAY, inferenceNeed, marketSnapshot, subsOpen } from '../../sim/market';
 import { TECHS } from '../../sim/research';
 import { timesWord } from '../../sim/text';
-import { formatDateShort } from '../../sim/time';
+import { formatDateShort, gameEndDay } from '../../sim/time';
 import type { GameState, GpuDef, GpuId } from '../../sim/types';
 import {
   ALLOC_ROWS,
@@ -464,7 +464,9 @@ function RowEffect({ s, k, share }: { s: GameState; k: 'training' | 'experiments
       </div>
     );
   }
-  const date = (d: number | null) => (d === null ? 'не скоро' : formatDateShort(s.day + d));
+  // Срок после конца партии (31.12.2024 или 31.12.2027) датой не показываем: проект не успеет.
+  const end = gameEndDay(s);
+  const date = (d: number | null) => (d === null ? 'не скоро' : s.day + d > end ? `после ${formatDateShort(end)}` : formatDateShort(s.day + d));
   const moved = now !== next;
   const tone = !moved ? '' : next === null || (now !== null && next > now) ? ' later' : ' sooner';
   return (
