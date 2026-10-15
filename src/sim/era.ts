@@ -250,8 +250,27 @@ export function requestPermit(s: GameState, site: string): Result {
   return { ok: true };
 }
 
-/** Ежедневно: письмо о готовом разрешении, выпуск версии украденной модели у DeepCent. */
+/** Январь 2027 (AI 2027, «Agent-2 Never Finishes Learning»): OpenBrain держит новую модель внутри. Новость без выбора. */
+export const OPENBRAIN_INSIDE_DATE = '2027-01-11';
+const OPENBRAIN_INSIDE_FLAG = 'era:openbrain-inside';
+
+function openbrainInsideNews(s: GameState): void {
+  const day = dateToDay(OPENBRAIN_INSIDE_DATE);
+  if (!eraEnabled(s) || s.flags[OPENBRAIN_INSIDE_FLAG] || s.day < day || s.day > day + 60) return;
+  s.flags[OPENBRAIN_INSIDE_FLAG] = true;
+  addMail(s, {
+    kind: 'news',
+    title: 'OpenBrain не выпускает новую модель',
+    body:
+      'OpenBrain дообучает новую модель каждый день и не продаёт её: модель работает только внутри лаборатории и втрое ' +
+      'ускоряет её исследования. О настоящих возможностях модели знают руководство, небольшая группа сотрудников и несколько ' +
+      'чиновников.',
+  });
+}
+
+/** Ежедневно: письмо о готовом разрешении, выпуск версии украденной модели у DeepCent, новости эпохи без выбора. */
 export function eraDay(s: GameState): void {
+  openbrainInsideNews(s);
   if (!s.era) return;
   securityDay(s);
   for (const [site, day] of Object.entries(s.era.permits)) {

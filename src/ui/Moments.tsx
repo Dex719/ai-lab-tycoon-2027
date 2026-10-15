@@ -8,6 +8,7 @@ import type { GameState } from '../sim/types';
 import { fmtGap, raceName } from './ArenaFeedback';
 import { useModalFocus } from './components/common';
 import { fmtInt } from './format';
+import { IconUnlock } from './icons';
 import { playSound } from './sound';
 import { store } from './store';
 import './moments.css';
@@ -19,8 +20,6 @@ interface Moment {
   sub: string;
   body: string;
   art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf' | 'theft';
-  /** Надпись на картинке вместо обычной (кража весов: уровень защиты в тот день). */
-  glyph?: string;
 }
 
 function standing(s: GameState): ArenaStanding | null {
@@ -98,7 +97,6 @@ function currentMoments(s: GameState): Moment[] {
       sub: `Следы ведут к спецслужбам, которые работают на DeepCent. У Китая теперь есть модель уровня ${fmtInt(theft.elo)} Эло.`,
       body: `Защита лаборатории в тот день - ${level || 'низкая'}. Кража обостряет гонку: DeepCent сможет запустить свою версию модели примерно через месяц.`,
       art: 'theft',
-      glyph: level || undefined,
     });
   }
   const chat = s.models.find((m) => m.releasedDay !== null && m.rlhf);
@@ -117,10 +115,18 @@ function currentMoments(s: GameState): Moment[] {
 
 const flag = (id: string): string => `moment:${id}`;
 
-function Art({ kind, glyph }: { kind: Moment['art']; glyph?: string }) {
+function Art({ kind }: { kind: Moment['art'] }) {
+  if (kind === 'theft') {
+    // Кража весов (эпоха 2025-2027): открытый замок - значок из src/ui/icons, а не символ.
+    return (
+      <div className={`mo-art art-${kind}`} aria-hidden="true">
+        <IconUnlock size={88} strokeWidth={1.6} />
+      </div>
+    );
+  }
   return (
     <div className={`mo-art art-${kind}`} aria-hidden="true">
-      <span className="mo-glyph">{glyph ?? { attention: 'Q·K·V', chat: '«…»', trophy: '1', arena: '★', rlhf: '+1', theft: '0101' }[kind]}</span>
+      <span className="mo-glyph">{{ attention: 'Q·K·V', chat: '«…»', trophy: '1', arena: '★', rlhf: '+1' }[kind]}</span>
     </div>
   );
 }
@@ -162,7 +168,7 @@ export function Moments({ s }: { s: GameState }) {
         <div className="mo-kicker">{m.kicker}</div>
         <h1 className="mo-headline">{m.headline}</h1>
         <div className="mo-cols">
-          <Art kind={m.art} glyph={m.glyph} />
+          <Art kind={m.art} />
           <div className="mo-text">
             <p className="mo-sub">{m.sub}</p>
             <p className="mo-body">{m.body}</p>

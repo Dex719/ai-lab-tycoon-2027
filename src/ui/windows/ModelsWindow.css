@@ -210,7 +210,8 @@ table.grid.mw-scores th { position: static; }
 .mw-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mw-ways.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mw-way { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
-.mw-way.on { border-color: #e08a1e; box-shadow: inset 0 3px 0 #e08a1e; }
+.mw-way.on { background: #f3f6fa; }
+.mw-way-now { font-size: 13px; color: var(--text-dim); }
 .mw-way-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .mw-way-top b { font-size: 15px; font-weight: 700; color: #1f2023; }
 .mw-way ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }

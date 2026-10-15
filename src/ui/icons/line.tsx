@@ -112,6 +112,17 @@ export function IconLock(p: LineIconProps) {
   );
 }
 
+/** Открытый замок: дужка вынута (кража весов, эпоха 2025-2027). */
+export function IconUnlock(p: LineIconProps) {
+  return (
+    <Line {...p}>
+      <rect x={5} y={11} width={14} height={10} rx={2} />
+      <path d="M8 11 V6 A4 4 0 0 1 15.5 4.5" />
+      <path d="M12 15 V17" />
+    </Line>
+  );
+}
+
 /** Рост и убыток: заполненные стрелки, зелёная вверх и красная вниз. Цвета заданы в иконке (для тёмной панели). */
 export function IconArrowUpDown(p: LineIconProps) {
   return (

@@ -23,8 +23,8 @@
 }
 .mo-glyph { font: 700 44px var(--mono); color: #1e1b16; text-shadow: 2px 2px 0 #f4efe2; }
 .art-trophy .mo-glyph, .art-arena .mo-glyph { font-size: 72px; }
-/* Кража весов: уровень защиты перечёркнут. */
-.art-theft .mo-glyph { font-size: 56px; text-decoration: line-through; text-decoration-color: #a3262a; text-decoration-thickness: 6px; }
+/* Кража весов: открытый замок (SVG). */
+.art-theft { color: #1e1b16; }
 .mo-sub { margin: 0 0 10px; font-size: 18px; line-height: 1.35; font-style: italic; }
 .mo-body { margin: 0; font-size: 15px; line-height: 1.5; color: #3a342b; }
 .mo-foot { display: flex; justify-content: flex-end; margin-top: 18px; }

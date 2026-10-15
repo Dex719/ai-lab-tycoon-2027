@@ -28,6 +28,7 @@ export {
   IconFaster,
   IconInfo,
   IconLock,
+  IconUnlock,
   IconPause,
   IconPlay,
   IconSave,

@@ -387,3 +387,16 @@ describe('кража одной модели', () => {
     expect(theftQuietReason(s)).toBe('Ваша модель обгоняет DeepCent меньше чем на 20 Эло: красть нечего');
   });
 });
+
+describe('новость января 2027 года', () => {
+  it('OpenBrain держит модель внутри: одно письмо в партии до 2027 года, в партии до 2024 года - нет', () => {
+    const s = eraGame(dateToDay('2027-01-11'));
+    eraDay(s);
+    eraDay(s);
+    expect(s.mail.filter((m) => m.title === 'OpenBrain не выпускает новую модель').length).toBe(1);
+    const old = newGame('Тест', 1);
+    old.day = dateToDay('2027-01-11');
+    eraDay(old);
+    expect(old.mail.some((m) => m.title === 'OpenBrain не выпускает новую модель')).toBe(false);
+  });
+});

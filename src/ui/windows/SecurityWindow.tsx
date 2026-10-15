@@ -1,6 +1,6 @@
 // Окно «Безопасность» (эпоха 2025-2027): защита весов от кражи и проверка моделей.
-// Главное число - шанс, что веса украдут в этом месяце; ниже - кто охотится, лестница уровней SL2-SL5 с ценой
-// и замедлением, журнал попыток и (приглушённо) красные флаги из доли «Безопасность».
+// Раскладка - светлый инспектор: слева сводка (главное число - шанс кражи в этом месяце, под ним «подпись - значение»),
+// справа таблица уровней SL2-SL5 и журнал попыток. Без тёмных полос и плиток (ANTI_SLOP.md).
 
 import { useState } from 'react';
 import type { WindowProps } from '.';
@@ -17,7 +17,7 @@ import {
   theftSuccessChance,
   theftTarget,
 } from '../../sim/security';
-import { guardActive, paidLevel, securityDef, securityLevel, SECURITY_LEVELS } from '../../sim/securityLevels';
+import { guardActive, paidLevel, securityDef, securityLevel, SECURITY_LEVELS, SL_MAX } from '../../sim/securityLevels';
 import { findRivalDef } from '../../sim/rivals';
 import { formatDateShort } from '../../sim/time';
 import type { GameState } from '../../sim/types';
@@ -39,80 +39,58 @@ function riskTone(p: number): 'good' | 'warn' | 'bad' {
   return p <= 0.02 ? 'good' : p <= 0.08 ? 'warn' : 'bad';
 }
 
-function Hero({ s }: { s: GameState }) {
-  const chance = theftChance(s);
-  const level = securityLevel(s);
-  const def = securityDef(level);
-  const paid = securityDef(paidLevel(s));
-  const quiet = theftQuietReason(s);
-  return (
-    <div className="sec-hero">
-      <div className="sec-kpi sec-kpi-main">
-        <div className="sec-kpi-l">Шанс кражи весов в этом месяце</div>
-        <div className={`sec-kpi-v ${riskTone(chance)}`}>{pctText(chance)}</div>
-        <div className="sec-kpi-s">
-          {quiet ?? `Попытка в месяц: ${pctText(theftAttemptChance(s))}, удаётся ${pctText(theftSuccessChance(s))} попыток`}
-        </div>
-      </div>
-      <div className="sec-kpi">
-        <div className="sec-kpi-l">Уровень защиты</div>
-        <div className="sec-kpi-v">{def.name}</div>
-        <div className="sec-kpi-s">{guardActive(s) ? `${paid.name} и помощь государства` : def.against}</div>
-      </div>
-      <div className="sec-kpi">
-        <div className="sec-kpi-l">Защита стоит</div>
-        <div className="sec-kpi-v">{paid.monthly > 0 ? fmtMoney(paid.monthly) : '$0'}</div>
-        <div className="sec-kpi-s">
-          {def.slowdown > 0 ? `в месяц, исследования медленнее на ${Math.round(def.slowdown * 100)} %` : 'в месяц, исследования без замедления'}
-        </div>
-      </div>
-    </div>
-  );
+/** Действующий уровень, если выбрать level: помощь государства добавляет один уровень. */
+function withGuard(s: GameState, level: number): number {
+  return Math.min(SL_MAX, level + (guardActive(s) ? 1 : 0));
 }
 
-/** Кто охотится за весами: лучшая модель лаборатории против лучшей модели DeepCent. */
-function Hunters({ s }: { s: GameState }) {
+const slowText = (slowdown: number): string => (slowdown > 0 ? `-${Math.round(slowdown * 100)} %` : 'без замедления');
+
+/** Левая колонка: шанс кражи, защита и кто охотится. */
+function Summary({ s }: { s: GameState }) {
+  const chance = theftChance(s);
+  const def = securityDef(securityLevel(s));
+  const paid = securityDef(paidLevel(s));
+  const quiet = theftQuietReason(s);
   const target = theftTarget(s);
   const dc = deepcentBest(s);
   const lead = theftLead(s);
-  const agents = agentsMultiplier(s);
+  const attempt = theftAttemptChance(s);
   return (
-    <section className="sec-panel">
+    <aside className="sec-side">
+      <div className="sec-main-l">Шанс кражи весов в этом месяце</div>
+      <div className={`sec-main-v ${riskTone(chance)}`}>{pctText(chance)}</div>
+      <div className="sec-main-s">{quiet ?? `Попытка: ${pctText(attempt)} в месяц, удаётся ${pctText(theftSuccessChance(s))} попыток`}</div>
+
+      <div className="kv sec-kv">
+        <span>Уровень защиты</span>
+        <span>{guardActive(s) ? `${def.name} (${paid.name} и государство)` : def.name}</span>
+        <span>Расходы</span>
+        <span>{paid.monthly > 0 ? `${fmtMoney(paid.monthly)} в месяц` : 'нет'}</span>
+        <span>Исследования</span>
+        <span>{slowText(def.slowdown)}</span>
+      </div>
+
       <h3 className="sec-h">Кто охотится за весами</h3>
-      <div className="sec-duel">
-        <div className="sec-side mine">
-          <span className="sec-l">Ваша лучшая модель</span>
-          <b>{target ? target.name : '-'}</b>
-          <span className="sec-num">{target ? `${fmtElo(target.arenaElo)} Эло` : 'моделей нет'}</span>
-          <span className="sec-l">{target ? (target.releasedDay === null ? 'Работает внутри лаборатории' : 'В продаже') : ''}</span>
-        </div>
-        <div className={`sec-gap ${lead >= THEFT_MIN_LEAD ? 'bad' : 'good'}`}>
-          <span className="sec-l">Отрыв</span>
-          <b>{Number.isFinite(lead) ? `${lead >= 0 ? '+' : '-'}${fmtElo(Math.abs(lead))}` : '-'}</b>
-          <span className="sec-l">Эло</span>
-        </div>
-        <div className="sec-side dc">
-          <span className="sec-l">Лучшая модель DeepCent</span>
-          <b>{dc ? dc.name : '-'}</b>
-          <span className="sec-num">{dc ? `${fmtElo(dc.elo)} Эло` : 'моделей нет'}</span>
-          <span className="sec-l">
-            {dc?.pending ? 'Готовится к выпуску' : s.firedEvents.includes('era-china-cdz') ? 'Лаборатории Китая объединены' : ''}
-          </span>
-        </div>
-      </div>
-      <div className="sec-factors">
-        <span title="Чем быстрее агенты ведут исследования, тем ценнее веса">
-          Ускорение агентов: <b>×{fmtMult(Math.round(agents * 10) / 10)}</b>
+      <div className="kv sec-kv">
+        <span>Ваша модель</span>
+        <span>{target ? `${target.name}, ${fmtElo(target.arenaElo)} Эло` : '-'}</span>
+        <span>DeepCent</span>
+        <span>{dc ? `${dc.name}${dc.pending ? ' (готовится)' : ''}, ${fmtElo(dc.elo)} Эло` : '-'}</span>
+        <span title={`Попыток нет, пока отрыв меньше ${THEFT_MIN_LEAD} Эло`}>Отрыв</span>
+        <span className={attempt > 0 ? 'bad' : undefined}>
+          {Number.isFinite(lead) ? `${lead >= 0 ? '+' : '-'}${fmtElo(Math.abs(lead))} Эло` : '-'}
         </span>
-        <span title="Попытка тем вероятнее, чем дальше ваша модель впереди DeepCent">
-          Попыток нет при отрыве меньше <b>{THEFT_MIN_LEAD} Эло</b>
-        </span>
+        <span title="Чем быстрее агенты ведут исследования, тем ценнее веса">Агенты</span>
+        <span>×{fmtMult(Math.round(agentsMultiplier(s) * 10) / 10)}</span>
+        <span>Китай</span>
+        <span>{s.firedEvents.includes('era-china-cdz') ? 'лаборатории объединены' : 'лаборатории порознь'}</span>
       </div>
-    </section>
+    </aside>
   );
 }
 
-function Ladder({ s }: { s: GameState }) {
+function Levels({ s }: { s: GameState }) {
   const [pick, setPick] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const paid = paidLevel(s);
@@ -127,35 +105,48 @@ function Ladder({ s }: { s: GameState }) {
   }
 
   return (
-    <section className="sec-panel">
+    <section>
       <h3 className="sec-h">Уровни защиты</h3>
-      <div className="sec-ladder">
-        {SECURITY_LEVELS.map((d) => {
-          const on = d.level === paid;
-          const chance = theftChance(s, Math.min(5, d.level + (guardActive(s) ? 1 : 0)));
-          return (
-            <div key={d.level} className={`sec-step${on ? ' on' : ''}`}>
-              <div className="sec-step-top">
-                <span className="sec-step-name">{d.name}</span>
-                {on && <span className="sec-pill">Сейчас</span>}
-              </div>
-              <div className="sec-step-who">{d.against}</div>
-              <ul className="sec-step-lines">
-                <li>Удаётся {Math.round(d.success * 100)} % попыток</li>
-                <li>
-                  Кража в месяц: <b className={riskTone(chance)}>{pctText(chance)}</b>
-                </li>
-                <li>{d.monthly > 0 ? `${fmtMoney(d.monthly)} в месяц` : 'Без расходов'}</li>
-                <li>{d.slowdown > 0 ? `Исследования: -${Math.round(d.slowdown * 100)} %` : 'Исследования без замедления'}</li>
-              </ul>
-              {!on && (
-                <button type="button" className="btn small" onClick={() => setPick(d.level)}>
-                  Перейти на {d.name}
-                </button>
-              )}
-            </div>
-          );
-        })}
+      <div className="sec-table-wrap">
+        <table className="grid sec-table">
+          <thead>
+            <tr>
+              <th>Уровень</th>
+              <th className="num">Удаётся попыток</th>
+              <th className="num">Кража в месяц</th>
+              <th className="num">Расходы в месяц</th>
+              <th className="num">Замедление исследований</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {SECURITY_LEVELS.map((d) => {
+              const on = d.level === paid;
+              const chance = theftChance(s, withGuard(s, d.level));
+              return (
+                <tr key={d.level} className={on ? 'on' : undefined}>
+                  <td className="sec-lvl">
+                    <b>{d.name}</b>
+                    <span>{d.against}</span>
+                  </td>
+                  <td className="num">{Math.round(d.success * 100)} %</td>
+                  <td className={`num ${riskTone(chance)}`}>{pctText(chance)}</td>
+                  <td className="num">{d.monthly > 0 ? fmtMoney(d.monthly) : 'нет'}</td>
+                  <td className="num">{d.slowdown > 0 ? `-${Math.round(d.slowdown * 100)} %` : 'нет'}</td>
+                  <td className="sec-act">
+                    {on ? (
+                      <span className="sec-now">выбран</span>
+                    ) : (
+                      <button type="button" className="btn small" onClick={() => setPick(d.level)}>
+                        Перейти
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
       <ErrorText error={err} />
       {next && (
@@ -167,12 +158,11 @@ function Ladder({ s }: { s: GameState }) {
             </span>
             <span>Исследования</span>
             <span>
-              {cur.slowdown > 0 ? `-${Math.round(cur.slowdown * 100)} %` : 'без замедления'} →{' '}
-              {next.slowdown > 0 ? `-${Math.round(next.slowdown * 100)} %` : 'без замедления'}
+              {slowText(cur.slowdown)} → {slowText(next.slowdown)}
             </span>
             <span>Шанс кражи в месяц</span>
             <span>
-              {pctText(theftChance(s))} → {pctText(theftChance(s, Math.min(5, next.level + (guardActive(s) ? 1 : 0))))}
+              {pctText(theftChance(s))} → {pctText(theftChance(s, withGuard(s, next.level)))}
             </span>
           </div>
           <p className="sec-confirm-note">Расходы входят в «Зарплаты и офис» и списываются каждый день.</p>
@@ -186,12 +176,12 @@ function Journal({ s }: { s: GameState }) {
   const attempts = [...(s.era?.attempts ?? [])].reverse();
   const stolen = s.era?.stolen ?? [];
   return (
-    <section className="sec-panel">
+    <section>
       <h3 className="sec-h">Попытки кражи</h3>
       {attempts.length === 0 ? (
         <div className="sec-empty">Попыток пока не было.</div>
       ) : (
-        <table className="grid sec-log">
+        <table className="grid sec-table">
           <thead>
             <tr>
               <th>Дата</th>
@@ -213,24 +203,21 @@ function Journal({ s }: { s: GameState }) {
         </table>
       )}
       {stolen.length > 0 && (
-        <div className="sec-stolen">
+        <div className="kv sec-kv sec-stolen">
           {stolen.map((st) => {
             const def = findRivalDef(st.id);
             const out = s.rivalsReleased.includes(st.id);
             const elo = stolenElo(s, st.id);
-            return (
-              <div key={st.id} className="sec-stolen-row">
-                <b>{def?.gameName ?? st.id}</b>
-                <span>
-                  на весах «{st.modelName}»:{' '}
-                  {out && elo !== null ? `${fmtElo(elo)} Эло, в продаже` : `DeepCent запустит её ${formatDateShort(st.deployDay)}`}
-                </span>
-              </div>
-            );
+            return [
+              <span key={`${st.id}-n`}>
+                {def?.gameName ?? st.id} на весах «{st.modelName}»
+              </span>,
+              <span key={`${st.id}-v`}>{out && elo !== null ? `${fmtElo(elo)} Эло, в продаже` : `выйдет ${formatDateShort(st.deployDay)}`}</span>,
+            ];
           })}
-          {stolen.length >= STOLEN_MODELS.length && <div className="sec-l">Больше DeepCent за весами не охотится.</div>}
         </div>
       )}
+      {stolen.length >= STOLEN_MODELS.length && <div className="sec-empty">Больше DeepCent за весами не охотится.</div>}
     </section>
   );
 }
@@ -240,9 +227,9 @@ function Checks({ s, open }: { s: GameState; open: WindowProps['open'] }) {
   const flags = redFlags(s);
   const share = safetyShare(s);
   return (
-    <section className="sec-panel sec-muted">
+    <section className="sec-checks">
       <h3 className="sec-h">Проверка моделей</h3>
-      <div className="sec-checks">
+      <div className="sec-checks-row">
         <span>
           Красные флаги: <b className={flags > 0 ? 'bad' : 'good'}>{fmtNum(flags)}</b>
         </span>
@@ -271,10 +258,9 @@ export default function SecurityWindow({ s, open }: WindowProps) {
   }
   return (
     <div className="sec">
-      <Hero s={s} />
-      <div className="sec-body">
-        <Hunters s={s} />
-        <Ladder s={s} />
+      <Summary s={s} />
+      <div className="sec-main">
+        <Levels s={s} />
         <Journal s={s} />
         <Checks s={s} open={open} />
       </div>

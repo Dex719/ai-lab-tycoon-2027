@@ -87,7 +87,7 @@ export function DeployBlock({ s, m }: { s: GameState; m: PlayerModel }) {
         <div className="mw-way on">
           <div className="mw-way-top">
             <b>Держать внутри</b>
-            <span className="mw-pill idle">Сейчас</span>
+            <span className="mw-way-now">сейчас</span>
           </div>
           <ul>
             <Line tone={inside.tone}>{inside.text}</Line>
