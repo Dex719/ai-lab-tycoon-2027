@@ -18,11 +18,16 @@ export function replyLine(mail: Mail): string | null {
 
 type Tone = 'good' | 'bad' | 'flat';
 
-/** Цвет части последствия: «+» зелёный, «−» и «-» красный, остальное нейтральное. */
+/**
+ * Цвет части последствия: «+» зелёный, «−» и «-» красный, остальное нейтральное. Красные флаги (эпоха 2025-2027) -
+ * наоборот: «+2 красных флага» красным, «-3 красных флага» и «красные флаги сброшены» зелёным.
+ */
 export function hintTone(part: string): Tone {
   const c = part.trimStart().charAt(0);
-  if (c === '+') return 'good';
-  if (c === '-' || c === '−') return 'bad';
+  const flags = /красн\S* флаг/.test(part);
+  if (flags && /сброшены/.test(part)) return 'good';
+  if (c === '+') return flags ? 'bad' : 'good';
+  if (c === '-' || c === '−') return flags ? 'good' : 'bad';
   return 'flat';
 }
 

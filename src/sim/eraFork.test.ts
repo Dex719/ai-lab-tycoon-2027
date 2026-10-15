@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { NEVER_DATE } from '../data/eraStolenModels';
 import { findEvent } from '../data/events';
 import { ALL_RIVAL_MODELS } from '../data/rivalCatalog';
+import { hintTone } from '../ui/ChoiceModal';
 import { eraEpilogue } from '../ui/eraEnding';
 import { newGame } from './actions';
 import {
@@ -180,5 +181,15 @@ describe('концовки эпохи', () => {
       }
     }
     expect(texts.size).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('цвет последствий в письме развилки', () => {
+  it('красные флаги: больше - красным, меньше и сброс - зелёным', () => {
+    expect(hintTone('+2 красных флага')).toBe('bad');
+    expect(hintTone('-3 красных флага')).toBe('good');
+    expect(hintTone('красные флаги сброшены')).toBe('good');
+    expect(hintTone('+12 Эло модели «Мозг»')).toBe('good');
+    expect(hintTone('-4 репутации')).toBe('bad');
   });
 });

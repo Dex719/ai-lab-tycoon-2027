@@ -237,6 +237,15 @@ function Checks({ s, open }: { s: GameState; open: WindowProps['open'] }) {
           Доля «Безопасность»: <b className={share >= SAFETY_OK ? 'good' : 'bad'}>{Math.round(share * 100)} %</b>
         </span>
         <span>Инцидентов: {fmtNum(s.era?.incidents ?? 0)}</span>
+        {/* Развилка 2027 года (sim/eraFork.ts): записка о модели и решение лаборатории. */}
+        {s.era?.fork && (
+          <span>
+            Записка о «{s.era.fork.modelName}»:{' '}
+            <b className={s.era.fork.choice === 'race' ? 'bad' : s.era.fork.choice === 'slowdown' ? 'good' : undefined}>
+              {s.era.fork.choice === 'race' ? 'гонка продолжается' : s.era.fork.choice === 'slowdown' ? 'модель откатили' : 'ждёт решения в «Почте»'}
+            </b>
+          </span>
+        )}
         {/* Проверку показываем после письма о ней: раньше времени о ней не известно. */}
         {(s.era?.govApproved || s.firedEvents.includes('era-gov-interest')) && (
           <span>
