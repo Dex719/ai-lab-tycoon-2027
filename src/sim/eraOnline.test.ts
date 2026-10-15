@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './actions';
 import { eraState, redFlags, SAFETY_OK } from './era';
-import { applyFork, forkBlockReason } from './eraFork';
+import { applyFork, forkBlockReason, forkMonth } from './eraFork';
 import {
   ONLINE_GAIN,
   ONLINE_MAX,
@@ -125,6 +125,7 @@ describe('непрерывное обучение: кражи и развилк�
     expect(forkBlockReason(s)).toBe('безопасностью заняты достаточно');
     startOnline(s, 'p1');
     expect(forkBlockReason(s)).toBeNull();
+    forkMonth(s);
     applyFork(s, 'slowdown');
     expect(s.era?.online).toBeUndefined();
     expect(onlineStartError(s, 'p1')).toBe('После замедления комитет надзора не разрешает непрерывное обучение.');
