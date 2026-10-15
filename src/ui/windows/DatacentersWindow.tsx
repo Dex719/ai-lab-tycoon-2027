@@ -296,7 +296,8 @@ function SiteDetail(props: {
   const ready = !!dc && dcReady(dc);
   const [mode, setMode] = useState<SceneMode>('campus');
   const scene = ready && mode === 'hall' ? { ...dcFarm(dc), wide: true } : campusSpec(s, def.id);
-  const hallCards = ready ? farmLayout(dcFarm(dc).groups).cards : 0;
+  const hall = ready ? farmLayout(dcFarm(dc).groups) : null;
+  const hallCards = hall?.cards ?? 0;
   return (
     <section className="dc-detail" aria-label={def.name}>
       <div className="dc-detail-head">
@@ -322,6 +323,8 @@ function SiteDetail(props: {
           className="dc-scene-view"
         />
         {ready && mode === 'hall' && hallCards === 0 && <div className="dc-scene-empty">Карт пока нет</div>}
+        {/* Залы на сотни мегаватт: стоек десятки тысяч, на схеме одна стойка изображает несколько */}
+        {ready && mode === 'hall' && hall && hall.scale > 1 && <div className="dc-scene-scale">На схеме одна стойка за {fmtInt(hall.scale)}</div>}
       </div>
       <div className="dc-detail-body">
         {!dc && (

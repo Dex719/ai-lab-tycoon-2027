@@ -16,9 +16,9 @@ import { GPU_LOOK } from './gpuLook';
 import { GeoBatch, canvasTex, meshesOf, mtx, pbr, rng } from './kit';
 import type { CampusSpec } from './specs';
 
-const STAGES = 4;
+export const STAGES = 4;
 
-interface SiteLook {
+export interface SiteLook {
   /** Земля и её пятна (трава, песок, снег), площадка под стройку, дымка у горизонта. */
   ground: string;
   ground2: string;
@@ -31,7 +31,7 @@ interface SiteLook {
   river?: boolean;
 }
 
-const SITE_LOOK: Record<DcSiteId, SiteLook> = {
+export const SITE_LOOK: Record<DcSiteId, SiteLook> = {
   abilene: { ground: '#c9b58f', ground2: '#b8a57c', pad: '#b3a387', sky: '#e4ddd2', flora: 'shrub', floraColors: ['#6f6c42', '#7f7a4c'], density: 0.6 },
   ashburn: { ground: '#8aa26a', ground2: '#7c955e', pad: '#a9a69c', sky: '#dfe4e8', flora: 'tree', floraColors: ['#476f35', '#557d3e'], density: 1 },
   lulea: { ground: '#e9edf1', ground2: '#dde3e9', pad: '#c4c8cd', sky: '#e2e6eb', flora: 'pine', floraColors: ['#2e4a37', '#38563f'], density: 1 },
@@ -39,7 +39,7 @@ const SITE_LOOK: Record<DcSiteId, SiteLook> = {
 };
 
 /** Земля с пятнами: крупный мягкий шум, без резких деталей (повторяется). */
-function groundTex(look: SiteLook): THREE.CanvasTexture {
+export function groundTex(look: SiteLook): THREE.CanvasTexture {
   return canvasTex(
     `campus-ground-${look.ground}`,
     256,
@@ -72,7 +72,7 @@ function hallsFor(mw: number): { n: number; w: number; d: number; h: number } {
 const HALL_GAP = 8;
 
 /** Плита стены с вертикальными швами (повторяющаяся текстура). */
-function wallTex(): THREE.CanvasTexture {
+export function wallTex(): THREE.CanvasTexture {
   return canvasTex(
     'campus-wall',
     128,
@@ -97,6 +97,7 @@ interface Grow {
 
 export function buildCampus(spec: CampusSpec, prev: CampusSpec | null): Content {
   const look = SITE_LOOK[spec.site];
+  const mat = (key: string): THREE.Material => campusMat(look, key);
   const root = new THREE.Group();
   const halls = hallsFor(spec.mw ?? 20);
   const blockD = halls.n * halls.d + (halls.n - 1) * HALL_GAP;
@@ -594,100 +595,105 @@ export function buildCampus(spec: CampusSpec, prev: CampusSpec | null): Content 
       sun.shadow.map?.dispose();
     },
   };
+}
 
-  function mat(key: string): THREE.Material {
-    switch (key) {
-      case 'water':
-        return pbr('#5d7f96', 0.1, 0.3);
-      case 'bank':
-        return pbr('#9b927a', 0, 0.95);
-      case 'pad':
-        return pbr(look.pad, 0, 0.95);
-      case 'flora':
-        return pbr(look.floraColors[0], 0, 0.9, { flatShading: true });
-      case 'flora2':
-        return pbr(look.floraColors[1], 0, 0.9, { flatShading: true });
-      case 'stake':
-      case 'post':
-        return pbr('#8a6a45', 0, 0.8);
-      case 'flag':
-      case 'tape':
-        return pbr('#ee7a2a', 0, 0.7);
-      case 'signStripe':
-        return pbr('#2f80e4', 0, 0.6);
-      case 'sign':
-        return pbr('#f2f3f4', 0, 0.6);
-      case 'fence':
-        return pbr('#9aa1a9', 0.8, 0.4);
-      case 'mesh':
-        return pbr('#aab1b9', 0.6, 0.5, { transparent: true, opacity: 0.35 });
-      case 'trailer':
-        return pbr('#e9e4d8', 0.1, 0.7);
-      case 'trailerWin':
-      case 'glass':
-        return pbr('#2a3b4f', 0.4, 0.15);
-      case 'yellow':
-        return pbr('#e3b12b', 0.3, 0.5);
-      case 'track':
-        return pbr('#2a2b2e', 0.3, 0.8);
-      case 'dirt':
-        return pbr('#8b6b4a', 0, 0.95, { flatShading: true });
-      case 'pylon':
-        return pbr('#8d949c', 0.8, 0.45);
-      case 'insulator':
-        return pbr('#6d8296', 0.3, 0.3);
-      case 'wire':
-        return pbr('#30343a', 0.6, 0.5);
-      case 'gravel':
-        return pbr('#a7a59f', 0, 0.95);
-      case 'transformer':
-        return pbr('#6f7c70', 0.5, 0.55);
-      case 'transformerFin':
-        return pbr('#5d695e', 0.5, 0.6);
-      case 'slab':
-        return pbr('#b1ada4', 0, 0.9);
-      case 'steel':
-        return pbr('#6d737b', 0.8, 0.45);
-      case 'steelDark':
-        return pbr('#3a3e44', 0.7, 0.5);
-      case 'roof':
-        return pbr('#9aa0a7', 0.4, 0.7);
-      case 'parapet':
-        return pbr('#c3c8ce', 0.3, 0.7);
-      case 'hallFloor':
-        return pbr('#4a4f57', 0.2, 0.8);
-      case 'door':
-        return pbr('#7c838c', 0.7, 0.4);
-      case 'crane':
-        return pbr('#e0b028', 0.4, 0.5);
-      case 'craneDark':
-        return pbr('#3d3a33', 0.4, 0.6);
-      case 'chiller':
-        return pbr('#e6e9ec', 0.3, 0.55);
-      case 'fanRing':
-        return pbr('#9aa1a9', 0.6, 0.4);
-      case 'fanHole':
-        return pbr('#1c1e22', 0.2, 0.7);
-      case 'generator':
-        return pbr('#d9dcd5', 0.3, 0.6);
-      case 'asphalt':
-        return pbr('#3b3e43', 0, 0.9);
-      case 'carRed':
-        return pbr('#b8443a', 0.5, 0.35);
-      case 'carBlue':
-        return pbr('#3d64a8', 0.5, 0.35);
-      case 'carWhite':
-        return pbr('#e9ebee', 0.5, 0.35);
-      case 'carGrey':
-        return pbr('#7b8087', 0.5, 0.35);
-      case 'truckBox':
-        return pbr('#f1f2f3', 0.2, 0.6);
-      case 'truckCab':
-        return pbr('#2f6fb3', 0.5, 0.4);
-      case 'tire':
-        return pbr('#141518', 0, 0.9);
-      default:
-        return pbr('#888');
-    }
+/** Материалы кампуса по ключу (общие с кампусом на сотни мегаватт, campusGw.ts). */
+export function campusMat(look: SiteLook, key: string): THREE.Material {
+  switch (key) {
+    case 'water':
+      return pbr('#5d7f96', 0.1, 0.3);
+    case 'bank':
+      return pbr('#9b927a', 0, 0.95);
+    case 'pad':
+      return pbr(look.pad, 0, 0.95);
+    case 'flora':
+      return pbr(look.floraColors[0], 0, 0.9, { flatShading: true });
+    case 'flora2':
+      return pbr(look.floraColors[1], 0, 0.9, { flatShading: true });
+    case 'stake':
+    case 'post':
+      return pbr('#8a6a45', 0, 0.8);
+    case 'flag':
+    case 'tape':
+      return pbr('#ee7a2a', 0, 0.7);
+    case 'signStripe':
+      return pbr('#2f80e4', 0, 0.6);
+    case 'sign':
+      return pbr('#f2f3f4', 0, 0.6);
+    case 'fence':
+      return pbr('#9aa1a9', 0.8, 0.4);
+    case 'mesh':
+      return pbr('#aab1b9', 0.6, 0.5, { transparent: true, opacity: 0.35 });
+    case 'trailer':
+      return pbr('#e9e4d8', 0.1, 0.7);
+    case 'trailerWin':
+    case 'glass':
+      return pbr('#2a3b4f', 0.4, 0.15);
+    case 'yellow':
+      return pbr('#e3b12b', 0.3, 0.5);
+    case 'track':
+      return pbr('#2a2b2e', 0.3, 0.8);
+    case 'dirt':
+      return pbr('#8b6b4a', 0, 0.95, { flatShading: true });
+    case 'pylon':
+      return pbr('#8d949c', 0.8, 0.45);
+    case 'insulator':
+      return pbr('#6d8296', 0.3, 0.3);
+    case 'wire':
+      return pbr('#30343a', 0.6, 0.5);
+    case 'gravel':
+      return pbr('#a7a59f', 0, 0.95);
+    case 'transformer':
+      return pbr('#6f7c70', 0.5, 0.55);
+    case 'transformerFin':
+      return pbr('#5d695e', 0.5, 0.6);
+    case 'slab':
+      return pbr('#b1ada4', 0, 0.9);
+    case 'steel':
+      return pbr('#6d737b', 0.8, 0.45);
+    case 'steelDark':
+      return pbr('#3a3e44', 0.7, 0.5);
+    case 'roof':
+      return pbr('#9aa0a7', 0.4, 0.7);
+    case 'parapet':
+      return pbr('#c3c8ce', 0.3, 0.7);
+    case 'hallFloor':
+      return pbr('#4a4f57', 0.2, 0.8);
+    case 'hallFloorLight':
+      return pbr('#8f949b', 0.2, 0.8);
+    case 'tower':
+      return pbr('#8d949c', 0.8, 0.45);
+    case 'door':
+      return pbr('#7c838c', 0.7, 0.4);
+    case 'crane':
+      return pbr('#e0b028', 0.4, 0.5);
+    case 'craneDark':
+      return pbr('#3d3a33', 0.4, 0.6);
+    case 'chiller':
+      return pbr('#e6e9ec', 0.3, 0.55);
+    case 'fanRing':
+      return pbr('#9aa1a9', 0.6, 0.4);
+    case 'fanHole':
+      return pbr('#1c1e22', 0.2, 0.7);
+    case 'generator':
+      return pbr('#d9dcd5', 0.3, 0.6);
+    case 'asphalt':
+      return pbr('#3b3e43', 0, 0.9);
+    case 'carRed':
+      return pbr('#b8443a', 0.5, 0.35);
+    case 'carBlue':
+      return pbr('#3d64a8', 0.5, 0.35);
+    case 'carWhite':
+      return pbr('#e9ebee', 0.5, 0.35);
+    case 'carGrey':
+      return pbr('#7b8087', 0.5, 0.35);
+    case 'truckBox':
+      return pbr('#f1f2f3', 0.2, 0.6);
+    case 'truckCab':
+      return pbr('#2f6fb3', 0.5, 0.4);
+    case 'tire':
+      return pbr('#141518', 0, 0.9);
+    default:
+      return pbr('#888');
   }
 }

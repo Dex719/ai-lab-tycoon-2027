@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCampus } from './campus';
+import { buildBigCampus, GW_CAMPUS_MW } from './campusGw';
 import { buildFarm } from './farm';
 import { buildGpu } from './gpuModels';
 import { disposeGeometries } from './kit';
@@ -55,6 +56,8 @@ function buildContent(spec: ViewSpec, prev: ViewSpec | null): Content {
     case 'farm':
       return buildFarm(spec, prev?.kind === 'farm' ? prev : null);
     case 'campus':
+      // 300 МВт и 1 ГВт (эпоха 2025-2027) - кампус из нескольких корпусов с подстанциями и линиями 345 кВ
+      if (spec.mw !== null && spec.mw >= GW_CAMPUS_MW) return buildBigCampus(spec, prev?.kind === 'campus' ? prev : null);
       return buildCampus(spec, prev?.kind === 'campus' ? prev : null);
   }
 }
