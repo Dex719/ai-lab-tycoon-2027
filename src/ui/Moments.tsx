@@ -20,7 +20,7 @@ interface Moment {
   headline: string;
   sub: string;
   body: string;
-  art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf' | 'final' | 'theft' | 'memo';
+  art: 'attention' | 'chat' | 'trophy' | 'arena' | 'rlhf' | 'final' | 'theft' | 'memo' | 'protest';
 }
 
 function standing(s: GameState): ArenaStanding | null {
@@ -98,6 +98,17 @@ function currentMoments(s: GameState): Moment[] {
       sub: `Следы ведут к спецслужбам, которые работают на DeepCent. У Китая теперь есть модель уровня ${fmtInt(theft.elo)} Эло.`,
       body: `Защита лаборатории в тот день - ${level || 'низкая'}. Кража обостряет гонку: DeepCent сможет запустить свою версию модели примерно через месяц.`,
       art: 'theft',
+    });
+  }
+  // Эпоха 2025-2027: протест против ИИ у Белого дома (data/eraChapters.ts, AI 2027 «Late 2026: AI Takes Some Jobs»).
+  if (s.firedEvents.includes('era-dc-protest')) {
+    out.push({
+      id: 'dc-protest',
+      kicker: 'Общество',
+      headline: 'Десять тысяч человек вышли против ИИ',
+      sub: 'Протест у Белого дома: люди боятся, что следующая волна моделей заберёт их работу.',
+      body: `На плакатах - названия крупнейших лабораторий, и «${lab}» среди них. Журналисты ждут ответа лаборатории: письмо - в «Почте».`,
+      art: 'protest',
     });
   }
   // Эпоха 2025-2027: записка о модели попала в прессу (развилка 2027 года, sim/eraFork.ts).
@@ -240,6 +251,25 @@ const FIGS: Record<string, { caption: string; draw: () => ReactElement }> = {
         <g className="mo-ink">
           <circle cx={64} cy={88} r={6} />
           <rect x={61} y={90} width={6} height={16} />
+        </g>
+      </g>
+    ),
+  },
+  protest: {
+    caption: 'Плакаты у Белого дома',
+    draw: () => (
+      <g>
+        <g className="mo-line">
+          <path d="M44 132 V64 M100 132 V52 M156 132 V68" />
+          <rect x={20} y={28} width={48} height={36} />
+          <rect x={72} y={14} width={56} height={38} />
+          <rect x={132} y={34} width={48} height={34} />
+          <path d="M28 40 H60 M28 50 H52 M80 26 H120 M80 36 H112 M140 46 H172 M140 56 H160" />
+        </g>
+        <g className="mo-ink">
+          <circle cx={44} cy={110} r={7} />
+          <circle cx={100} cy={104} r={7} />
+          <circle cx={156} cy={112} r={7} />
         </g>
       </g>
     ),

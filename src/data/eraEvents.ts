@@ -24,6 +24,7 @@ import type { GameState } from '../sim/types';
 import { LAB_IDS } from '../sim/types';
 import type { EventDef } from './events';
 import { addHype, addRep, order, pay, roll, usd, windowFrom } from './eventKit';
+import { ERA_CHAPTER_EVENTS } from './eraChapters';
 
 /**
  * id письма инцидента (то же, что sim/era.INCIDENT_EVENT). Своя константа: модули зациклены
@@ -440,4 +441,4 @@ const FORK_EVENTS: EventDef[] = [
 ];
 
 /** Все письма эпохи: сюжетные, о краже весов и развилка 2027 года. */
-export const ERA_EVENTS: EventDef[] = [...STORY_EVENTS, ...THEFT_EVENTS, ...FORK_EVENTS];
+export const ERA_EVENTS: EventDef[] = [...STORY_EVENTS, ...THEFT_EVENTS, ...FORK_EVENTS, ...ERA_CHAPTER_EVENTS];
