@@ -1,0 +1,1142 @@
+/* Концепт «Ведомость»: страница лабораторного журнала. Бумага, чёрная краска, одна киноварь для вашей
+   лаборатории и тревоги. Без скруглений, теней, градиентов и плиток: иерархия держится на шрифте и линейках. */
+
+:root {
+  --paper: #eeeae0;
+  --paper-2: #e5e0d3;
+  --ink: #191917;
+  --ink-2: #55524a;
+  --ink-3: #8a8578;
+  --soft: #cbc4b3;
+  --red: #c2361a;
+  --green: #2e6b3c;
+  --serif: 'PT Serif', Georgia, serif;
+  --sans: 'Golos Text', 'Segoe UI', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.rd {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.rd button {
+  font: inherit;
+  color: inherit;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.muted {
+  color: var(--ink-3);
+}
+.bad {
+  color: var(--red);
+}
+.good {
+  color: var(--green);
+}
+.mine {
+  color: var(--red);
+}
+
+/* ---------- Кнопки, поля, ссылки ---------- */
+
+.rd-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+.rd-btn:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+.rd-btn-ink {
+  background: var(--ink);
+  color: var(--paper) !important;
+}
+.rd-btn-ink:hover:not(:disabled) {
+  background: var(--red);
+  border-color: var(--red);
+}
+.rd-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rd-btn small {
+  font-weight: 400;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.rd-btn-wide {
+  width: 100%;
+}
+
+.rd-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.rd-link:hover {
+  color: var(--red);
+}
+
+.rd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rd-field-l {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.rd-input {
+  font: inherit;
+  font-size: 16px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 0;
+  outline: none;
+}
+.rd-input:focus {
+  border-bottom-color: var(--red);
+}
+
+.rd-err {
+  color: var(--red);
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+.rd-note {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin: 6px 0 0;
+}
+
+/* Ползунок: линия и квадрат. */
+.rd input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+.rd input[type='range']::-webkit-slider-runnable-track {
+  height: 1.5px;
+  background: var(--ink);
+}
+.rd input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6.25px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+.rd input[type='range']::-moz-range-track {
+  height: 1.5px;
+  background: var(--ink);
+}
+.rd input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+.rd-slider-risk input[type='range']::-webkit-slider-thumb {
+  background: var(--red);
+}
+.rd input[type='range']:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- Титул ---------- */
+
+.rd-title {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 40px 16px;
+}
+.rd-title-sheet {
+  width: min(640px, 100%);
+}
+.rd-title-head {
+  display: flex;
+  justify-content: space-between;
+  border-top: 3px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding: 6px 0;
+  font-size: 13px;
+}
+.rd-title-name {
+  font-family: var(--serif);
+  font-size: 72px;
+  line-height: 1;
+  margin: 28px 0 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.rd-title-lead {
+  font-family: var(--serif);
+  font-size: 20px;
+  margin: 0 0 32px;
+  max-width: 34em;
+}
+.rd-title-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border-top: 1px solid var(--ink);
+  padding-top: 20px;
+}
+.rd-title-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rd-title-foot {
+  margin-top: 40px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* ---------- Игровой экран ---------- */
+
+.rd-play {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rd-head {
+  display: grid;
+  grid-template-columns: 1.1fr 1.5fr 1fr 1fr;
+  border-top: 3px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  flex: none;
+}
+.rd-head > div {
+  padding: 10px 20px 10px;
+  border-left: 1px solid var(--ink);
+  min-width: 0;
+}
+.rd-head > div:first-child {
+  border-left: 0;
+}
+.rd-head-name {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rd-head-sub {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+.rd-head-date {
+  font-family: var(--serif);
+  font-size: 26px;
+  line-height: 1.15;
+}
+.rd-head-big {
+  font-family: var(--serif);
+  font-size: 26px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.rd-head-big small {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.rd-speed {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-top: 2px;
+}
+.rd-speed-b {
+  background: none;
+  border: 0;
+  padding: 1px 7px;
+  font-size: 13px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.rd-speed-b:first-child {
+  padding-left: 0;
+}
+.rd-speed-b.on {
+  border-bottom-color: var(--red);
+  font-weight: 600;
+}
+.rd-speed-b:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.rd-head-left {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+/* Линейка времени. */
+.rd-time {
+  flex: none;
+  padding: 6px 20px 8px;
+  border-bottom: 1px solid var(--ink);
+}
+.rd-time-years {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.rd-time-years span {
+  padding-left: 4px;
+}
+.rd-time-years .past {
+  color: var(--ink);
+}
+.rd-time-years .now {
+  color: var(--red);
+  font-weight: 600;
+}
+.rd-time-track {
+  position: relative;
+  height: 26px;
+}
+.rd-time-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 13px;
+  height: 1px;
+  background: var(--ink);
+}
+.rd-time-past {
+  position: absolute;
+  left: 0;
+  top: 11px;
+  height: 5px;
+  background: var(--ink);
+}
+.rd-time-year {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink);
+}
+.rd-time-mark {
+  position: absolute;
+  top: 16px;
+  width: 1px;
+  height: 9px;
+  background: var(--ink-3);
+}
+.rd-time-mark.mine {
+  top: 1px;
+  height: 10px;
+  width: 2px;
+  background: var(--red);
+}
+.rd-time-span {
+  position: absolute;
+  top: 3px;
+  height: 6px;
+  background: var(--red);
+}
+.rd-time-span.planned {
+  background: transparent;
+  border: 1.5px dashed var(--red);
+  height: 8px;
+  top: 16px;
+}
+.rd-time-now {
+  position: absolute;
+  top: -4px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--red);
+}
+
+.rd-pause,
+.rd-notice {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper-2);
+  font-size: 13.5px;
+}
+.rd-notice {
+  margin: 0 0 18px;
+  border: 1px solid var(--ink);
+  border-left: 4px solid var(--red);
+}
+
+.rd-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 248px 1fr;
+}
+
+/* Оглавление. */
+.rd-nav {
+  border-right: 1.5px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.rd-nav ol {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0;
+}
+.rd-nav-b {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  align-items: baseline;
+  padding: 7px 18px;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.rd-nav-b:hover {
+  background: var(--paper-2);
+}
+.rd-nav-b.on {
+  background: var(--ink);
+  color: var(--paper);
+}
+.rd-nav-n {
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--ink-3);
+  grid-row: span 2;
+}
+.rd-nav-b.on .rd-nav-n {
+  color: var(--paper);
+  opacity: 0.6;
+}
+.rd-nav-l {
+  font-size: 15px;
+  font-weight: 500;
+}
+.rd-nav-note {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.rd-nav-b.on .rd-nav-note {
+  color: var(--paper);
+  opacity: 0.75;
+}
+.rd-nav-note.hot {
+  color: var(--red);
+}
+.rd-nav-b.on .rd-nav-note.hot {
+  color: #f2a28f;
+  opacity: 1;
+}
+.rd-nav-foot {
+  margin-top: auto;
+  padding: 12px 18px 14px;
+  border-top: 1px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.rd-nav-foot b {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.rd-nav-foot .rd-link {
+  margin-top: 10px;
+  align-self: flex-start;
+  color: var(--ink-2);
+}
+
+.rd-main {
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 32px 32px;
+}
+
+/* ---------- Страницы ---------- */
+
+.rd-page {
+  max-width: 1180px;
+}
+.rd-sec {
+  border-top: 1px solid var(--ink);
+  padding: 8px 0 18px;
+}
+.rd-sec-race {
+  border-top: 0;
+  padding-top: 0;
+}
+.rd-h {
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.rd-h-n {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--red);
+  min-width: 12px;
+}
+.rd-title-h {
+  font-family: var(--serif);
+  font-size: 34px;
+  line-height: 1.1;
+  margin: 0 0 8px;
+}
+.rd-lead {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  margin: 0 0 12px;
+  max-width: 52em;
+}
+.rd-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 40px;
+}
+
+.rd-item {
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--soft);
+}
+.rd-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.rd-item-sub {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+.rd-sec .rd-btn-wide {
+  margin-top: 12px;
+}
+
+.rd-rule {
+  height: 3px;
+  background: var(--soft);
+  margin-top: 5px;
+}
+.rd-rule > div {
+  height: 100%;
+  background: var(--ink);
+}
+.rd-rule > div.mine {
+  background: var(--red);
+}
+
+.rd-goal {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 6px 0 8px;
+  border-bottom: 1px solid var(--soft);
+  width: 100%;
+  text-align: left;
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+}
+.rd-goal.done > div > div:first-child {
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+.rd-goal-pick {
+  cursor: pointer;
+}
+.rd-goal-pick.done > div > div:first-child {
+  text-decoration: none;
+  font-weight: 600;
+}
+.rd-goal-pick:hover {
+  background: var(--paper-2);
+}
+.rd-check {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--ink);
+  display: inline-grid;
+  place-items: center;
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--red);
+  margin-top: 1px;
+}
+
+.rd-ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.rd-ledger td {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--soft);
+}
+.rd-ledger td:last-child {
+  text-align: right;
+}
+.rd-ledger-total td {
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 0;
+  font-weight: 600;
+  padding-top: 7px;
+}
+
+/* Деление мощности одной полосой. */
+.rd-split {
+  display: flex;
+  height: 16px;
+  border: 1px solid var(--ink);
+}
+.rd-split > div {
+  height: 100%;
+}
+.rd-split-training {
+  background: var(--red);
+}
+.rd-split-contracts {
+  background: var(--ink);
+}
+.rd-split-experiments {
+  background: var(--ink-2);
+}
+.rd-split-api {
+  background: var(--ink-3);
+}
+.rd-split-subs {
+  background: var(--soft);
+}
+.rd-split-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12.5px;
+  margin: 8px 0 10px;
+}
+.rd-split-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+}
+
+.rd-mail {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--soft);
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.rd-mail.unread {
+  color: var(--ink);
+  font-weight: 500;
+}
+.rd-mail-d {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+/* ---------- Шкала гонки ---------- */
+
+.rd-axis {
+  position: relative;
+  margin: 6px 0 4px;
+}
+.rd-axis-stem {
+  position: absolute;
+  width: 1px;
+  background: var(--ink-3);
+}
+.rd-axis-stem.mine {
+  width: 2px;
+  margin-left: -0.5px;
+  background: var(--red);
+}
+.rd-axis-stem.ghost {
+  width: 0;
+  background: none;
+  border-left: 1.5px dashed var(--red);
+}
+.rd-axis-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.rd-axis-label.right {
+  align-items: flex-end;
+}
+.rd-axis-label b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.rd-axis-label span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.rd-axis-label.mine b,
+.rd-axis-label.mine span {
+  color: var(--red);
+}
+.rd-axis-label.ghost b {
+  font-style: italic;
+  font-weight: 500;
+}
+.rd-axis-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--ink);
+}
+.rd-axis-dot.mine {
+  background: var(--red);
+}
+.rd-axis-dot.ghost {
+  background: var(--paper);
+  border: 1.5px solid var(--red);
+}
+.rd-axis-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: var(--ink);
+}
+.rd-axis-tick {
+  position: absolute;
+  width: 1px;
+  height: 6px;
+  background: var(--ink);
+}
+.rd-axis-tick span {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+/* ---------- Техзадание на обучение ---------- */
+
+.rd-tz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  column-gap: 36px;
+  max-width: none;
+}
+.rd-tz-head {
+  margin-bottom: 8px;
+}
+.rd-fs {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.rd-fs:disabled {
+  opacity: 0.45;
+}
+.rd-clause {
+  border-top: 1px solid var(--ink);
+  padding: 8px 0 14px;
+}
+.rd-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--ink);
+  margin-bottom: 12px;
+}
+.rd-options-row {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  margin-bottom: 0;
+}
+.rd-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 8px 12px;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.rd-option:first-child {
+  border-left: 0;
+}
+.rd-option b {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.rd-option span {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.rd-option:hover:not(:disabled) {
+  background: var(--paper-2);
+}
+.rd-option.on {
+  background: var(--ink);
+  color: var(--paper);
+}
+.rd-option.on span {
+  color: var(--paper);
+  opacity: 0.75;
+}
+.rd-option:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.rd-option:disabled span {
+  color: var(--ink-3);
+}
+
+.rd-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rd-slider-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.rd-slider-top b {
+  font-family: var(--serif);
+  font-size: 18px;
+}
+.rd-slider-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.rd-mixbar {
+  display: flex;
+  height: 24px;
+  border: 1px solid var(--ink);
+  margin-bottom: 6px;
+}
+.rd-mixbar > div {
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rd-mix-language {
+  background: var(--ink);
+  color: var(--paper);
+}
+.rd-mix-code {
+  background: var(--ink-3);
+  color: var(--paper);
+}
+.rd-mix-reasoning {
+  background: var(--soft);
+  color: var(--ink);
+}
+.rd-mixrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 48px;
+  gap: 16px;
+  align-items: center;
+  padding: 4px 0;
+}
+.rd-mixrow-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 500;
+  min-width: 0;
+}
+.rd-mixrow-name i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  align-self: center;
+}
+.rd-mixrow-name small {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rd-mixrow b {
+  text-align: right;
+}
+
+.rd-tick {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 2px 0 12px;
+  cursor: pointer;
+}
+.rd-tick input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.rd-tick small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.rd-tick.off {
+  opacity: 0.5;
+  cursor: default;
+}
+.rd-tick:has(input:focus-visible) .rd-check {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.rd-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.rd-tag {
+  padding: 3px 10px;
+  border: 1px solid var(--ink);
+  background: none;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.rd-tag.on {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--paper);
+}
+.rd-tag:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rd-tz-calc {
+  border-left: 1.5px solid var(--ink);
+  padding-left: 28px;
+  align-self: start;
+}
+.rd-calc-elo {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 2px 0 8px;
+}
+.rd-calc-big {
+  font-family: var(--serif);
+  font-size: 64px;
+  line-height: 0.9;
+  font-weight: 700;
+}
+.rd-calc-unit {
+  font-size: 13px;
+  color: var(--ink-2);
+  padding-bottom: 4px;
+}
+.rd-calc-unit span {
+  display: block;
+  font-weight: 600;
+}
+.rd-calc-race {
+  border-top: 1px solid var(--soft);
+  padding-top: 6px;
+  margin-bottom: 6px;
+}
+.rd-calc-race p {
+  margin: 0 0 4px;
+  font-family: var(--serif);
+  font-size: 15.5px;
+}
+.rd-sign {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--ink);
+}
+.rd-sign-confirm {
+  border-top: 3px solid var(--red);
+}
+.rd-sign-text {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 15.5px;
+}
+.rd-sign-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------- Листы: письмо, итоги, цели ---------- */
+
+.rd-sheet {
+  max-width: 760px;
+}
+.rd-sheet-kicker {
+  font-size: 12.5px;
+  color: var(--red);
+  border-top: 3px solid var(--ink);
+  padding-top: 6px;
+  margin-bottom: 8px;
+}
+.rd-sheet .rd-btn {
+  margin-top: 16px;
+}
+.rd-letter {
+  font-family: var(--serif);
+  font-size: 16px;
+  max-width: 40em;
+}
+.rd-letter p {
+  margin: 0 0 10px;
+}
+.rd-choices {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 12px;
+  border-top: 1.5px solid var(--ink);
+}
+.rd-choice {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.rd-choice:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.rd-choice b {
+  font-size: 15px;
+}
+.rd-choice span {
+  font-size: 13.5px;
+}
+.rd-choice small {
+  font-size: 12.5px;
+  opacity: 0.75;
+}
+
+.rd-stub {
+  max-width: 640px;
+}
+
+@media (max-width: 1100px) {
+  .rd-head {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rd-tz {
+    grid-template-columns: 1fr;
+  }
+  .rd-tz-calc {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 3px solid var(--ink);
+    margin-top: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .rd-play {
+    height: auto;
+    overflow: visible;
+  }
+  .rd-body {
+    grid-template-columns: 1fr;
+  }
+  .rd-cols {
+    grid-template-columns: 1fr;
+  }
+  .rd-main {
+    padding: 16px;
+  }
+}
