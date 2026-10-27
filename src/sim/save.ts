@@ -39,6 +39,10 @@ import type {
   Tier,
   TrainingPlan,
   TrainingRun,
+  UsedDelivery,
+  UsedLot,
+  UsedMarketState,
+  UsedOffer,
   YearGoalResult,
   YearGoalState,
   YearlyState,
@@ -372,6 +376,50 @@ const rivalry = shapeOf<RivalryState>({
   shareHigh: record(LAB_IDS, num),
 });
 
+// Рынок б/у карт (usedMarket.ts): объявления, партии в пути и работающие партии.
+const usedModel = oneOf(['gtx1070', 'gtx1080ti', 'rtx2080ti', 'p100'] as const);
+const usedSeller = oneOf(['honest', 'average', 'shady'] as const);
+const usedOffer = shapeOf<UsedOffer>({
+  id: str,
+  seller: usedSeller,
+  model: usedModel,
+  count: int,
+  ask: num,
+  askStart: num,
+  floor: num,
+  patience: num,
+  haggles: int,
+  failPerMonth: nonNeg,
+  delivery: oneOf(['cod', 'prepay'] as const),
+  deliveryDays: int,
+  appearedDay: num,
+  expiresDay: num,
+  reply: optional(str),
+  story: optional(bool),
+});
+const usedLot = shapeOf<UsedLot>({ id: str, model: usedModel, count: int, bought: int, paid: num, failPerMonth: nonNeg, boughtDay: num });
+const usedDelivery = shapeOf<UsedDelivery>({
+  id: str,
+  seller: usedSeller,
+  model: usedModel,
+  count: int,
+  paid: num,
+  failPerMonth: nonNeg,
+  arriveDay: num,
+  scam: bool,
+});
+const usedMarket = shapeOf<UsedMarketState>({
+  unlockedDay: num,
+  rng: int,
+  nextNum: posInt,
+  nextOfferDay: num,
+  offers: arrayOf(usedOffer),
+  deliveries: arrayOf(usedDelivery),
+  lots: arrayOf(usedLot),
+  lostTotal: int,
+  scammed: int,
+});
+
 // Свои дата-центры (datacenters.ts).
 const dcOrder = shapeOf<DcOrder>({ gpu: oneOf(GPU_IDS), count: int, arriveDay: num });
 
@@ -581,6 +629,7 @@ const STATE: Record<keyof GameState, Check> = {
   challenges: optional(arrayOf(oneOf(CHALLENGE_IDS))),
   worldMods: optional(arrayOf(oneOf(WORLD_MOD_IDS))),
   translator: optional(shape({ launchedDay: num, earned: num })),
+  usedMarket: optional(usedMarket),
   coder: optional(
     shape({ launchedDay: num, openDay: num, mode: oneOf(['beta', 'show', 'waitlist'] as const), seats: num, earned: num, crashed: optional(bool) }),
   ),

@@ -1,0 +1,251 @@
+// Тесты рынка б/у видеокарт: детерминированные объявления, торг, покупка и обман, поломки, цена против аренды, место, сохранения.
+
+import { describe, expect, it } from 'vitest';
+import { GPUS } from '../data/gpus';
+import { USED_MODELS, USED_MODEL_IDS, USED_SELLERS } from '../data/usedGpus';
+import { newGame } from './actions';
+import { cheapestH100eDay } from './compute';
+import { deserialize, serialize } from './save';
+import { dateToDay } from './time';
+import type { GameState, UsedOffer } from './types';
+import {
+  buyUsedLot,
+  ensureUsedMarket,
+  generateUsedOffer,
+  haggleUsed,
+  usedCardPrice,
+  usedFailuresMonth,
+  usedFreeSlots,
+  usedMarketDay,
+  usedModelAvailable,
+} from './usedMarket';
+
+/** Игра на августе 2017 с открытым рынком. */
+function market(seed: number): GameState {
+  const s = newGame('Тест', seed);
+  s.day = dateToDay('2017-08-01');
+  ensureUsedMarket(s);
+  return s;
+}
+
+/** Объявление, нарисованное вручную: для проверки торга и покупки. */
+function handOffer(s: GameState, over: Partial<UsedOffer> = {}): UsedOffer {
+  const m = ensureUsedMarket(s);
+  const o: UsedOffer = {
+    id: 'u900',
+    seller: 'average',
+    model: 'gtx1080ti',
+    count: 16,
+    ask: 10000,
+    askStart: 10000,
+    floor: 8000,
+    patience: 4,
+    haggles: 0,
+    failPerMonth: 0.05,
+    delivery: 'cod',
+    deliveryDays: 5,
+    appearedDay: s.day,
+    expiresDay: s.day + 10,
+    ...over,
+  };
+  m.offers.push(o);
+  return o;
+}
+
+describe('рынок б/у карт: объявления', () => {
+  it('одно зерно - одни и те же объявления; цена не ниже границы торга, срок в будущем', () => {
+    const a = market(42);
+    const b = market(42);
+    for (let i = 0; i < 5; i++) {
+      generateUsedOffer(a);
+      generateUsedOffer(b);
+    }
+    expect(a.usedMarket).toEqual(b.usedMarket);
+    expect(a.usedMarket!.offers).toHaveLength(5);
+    for (const o of a.usedMarket!.offers) {
+      expect(o.floor).toBeLessThanOrEqual(o.ask);
+      expect(o.expiresDay).toBeGreaterThan(a.day);
+    }
+  });
+
+  it('генератор рынка не трогает s.rng: объявления, покупка и 60 дней рынка его не сдвигают', () => {
+    const s = market(7);
+    s.cash = 1e9;
+    const rngBefore = s.rng;
+    const marketRngBefore = s.usedMarket!.rng;
+    const o = generateUsedOffer(s);
+    expect(buyUsedLot(s, o.id)).toEqual({ ok: true });
+    for (let i = 0; i < 60; i++) {
+      s.day++;
+      usedMarketDay(s);
+    }
+    expect(s.rng).toBe(rngBefore);
+    expect(s.usedMarket!.rng).not.toBe(marketRngBefore);
+  });
+
+  it('просроченное объявление снимается', () => {
+    const s = market(3);
+    const o = generateUsedOffer(s);
+    s.day = o.expiresDay + 1;
+    usedMarketDay(s);
+    expect(s.usedMarket!.offers.find((x) => x.id === o.id)).toBeUndefined();
+  });
+
+  it('p100 в данных совпадает с GPUS по h100e', () => {
+    expect(USED_MODELS.p100.h100e).toBe(GPUS.find((g) => g.id === 'p100')!.h100e);
+  });
+});
+
+describe('рынок б/у карт: торг', () => {
+  it('выше границы - принято, чуть ниже - встречная, сильно ниже - обида; реплика сохраняется', () => {
+    const s = market(1);
+    const o = handOffer(s); // $10 000, граница $8 000, терпение 4
+    expect(haggleUsed(s, o.id, 10000)).toEqual({ ok: false, error: 'Это не ниже цены продавца' });
+    const r1 = haggleUsed(s, o.id, 7000); // 7000 >= 8000 × 0,85 = 6800: встречная
+    expect(r1.outcome).toBe('counter');
+    expect(o.ask).toBe(9000); // половина пути к границе, кратно $100
+    expect(o.patience).toBe(3);
+    expect(o.reply).toContain('9 тыс.');
+    const r2 = haggleUsed(s, o.id, 4000); // обида: минус 2 терпения
+    expect(r2.outcome).toBe('offended');
+    expect(o.patience).toBe(1);
+    expect(USED_SELLERS.average.lines.offended).toContain(o.reply);
+    const r3 = haggleUsed(s, o.id, 8100);
+    expect(r3.outcome).toBe('accepted');
+    expect(o.ask).toBe(8100);
+    expect(USED_SELLERS.average.lines.accept).toContain(o.reply);
+    expect(o.haggles).toBe(3);
+  });
+
+  it('терпение кончилось - продавец снял объявление, покупка невозможна', () => {
+    const s = market(2);
+    s.cash = 1e9;
+    const o = handOffer(s, { patience: 1 });
+    const r = haggleUsed(s, o.id, 4000);
+    expect(r.outcome).toBe('gone');
+    expect(o.patience).toBe(0);
+    expect(USED_SELLERS.average.lines.gone).toContain(o.reply);
+    expect(buyUsedLot(s, o.id)).toEqual({ ok: false, error: 'Предложение снято' });
+  });
+});
+
+describe('рынок б/у карт: покупка и продавцы', () => {
+  it('продавец с оплатой при получении никогда не обманывает (сиды 1..30): деньги ушли, партия в серверной', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = market(seed);
+      s.cash = 1e9;
+      const o = generateUsedOffer(s, seed % 2 ? 'honest' : 'average');
+      expect(o.delivery).toBe('cod');
+      const cashBefore = s.cash;
+      expect(buyUsedLot(s, o.id)).toEqual({ ok: true });
+      expect(s.cash).toBe(cashBefore - o.ask);
+      s.day += o.deliveryDays;
+      usedMarketDay(s);
+      const m = s.usedMarket!;
+      expect(m.scammed).toBe(0);
+      expect(m.deliveries).toHaveLength(0);
+      expect(m.lots).toHaveLength(1);
+      expect(m.lots[0]).toMatchObject({ model: o.model, count: o.count });
+    }
+  });
+
+  it('предоплата у продавца без отзывов: доля кирпичей близка к его шансу обмана (сиды 1..40), одно зерно - один результат', () => {
+    const shadyScam = (seed: number): boolean => {
+      const s = market(seed);
+      s.cash = 1e9;
+      const o = generateUsedOffer(s, 'shady');
+      expect(o.delivery).toBe('prepay');
+      expect(buyUsedLot(s, o.id)).toEqual({ ok: true });
+      return s.usedMarket!.deliveries[0].scam;
+    };
+    const flags: boolean[] = [];
+    for (let seed = 1; seed <= 40; seed++) flags.push(shadyScam(seed));
+    const scams = flags.filter(Boolean).length;
+    const p = USED_SELLERS.shady.scam;
+    expect(scams).toBeGreaterThan(40 * p * 0.5);
+    expect(scams).toBeLessThan(40 * p * 1.5);
+    for (let seed = 1; seed <= 40; seed++) expect(shadyScam(seed)).toBe(flags[seed - 1]);
+  });
+
+  it('сверх свободных мест покупка отказана с числом мест; без мест - отдельный текст', () => {
+    const s = market(5);
+    s.cash = 1e9;
+    const m = s.usedMarket!;
+    m.lots.push({ id: 'd0', model: 'p100', count: 150, bought: 150, paid: 1, failPerMonth: 0, boughtDay: 0 });
+    const o = handOffer(s, { count: 24, model: 'p100', seller: 'honest' });
+    expect(usedFreeSlots(s)).toBe(10);
+    expect(buyUsedLot(s, o.id)).toEqual({ ok: false, error: 'Места в серверной хватит ещё на 10 карт' });
+    m.lots[0].count = 160;
+    expect(buyUsedLot(s, o.id)).toEqual({ ok: false, error: 'В серверной нет места для новых карт' });
+  });
+});
+
+describe('рынок б/у карт: поломки и цена', () => {
+  it('партия 100 карт при 5 % в месяц за 12 месяцев теряет 25-70 карт, детерминированно, с письмом', () => {
+    const run = (seed: number): GameState => {
+      const s = market(seed);
+      s.usedMarket!.lots.push({ id: 'd1', model: 'p100', count: 100, bought: 100, paid: 90000, failPerMonth: 0.05, boughtDay: 0 });
+      for (let i = 0; i < 12; i++) usedFailuresMonth(s);
+      return s;
+    };
+    const s = run(11);
+    const left = s.usedMarket!.lots.reduce((a, l) => a + l.count, 0);
+    const lost = 100 - left;
+    expect(lost).toBeGreaterThanOrEqual(25);
+    expect(lost).toBeLessThanOrEqual(70);
+    expect(s.usedMarket!.lostTotal).toBe(lost);
+    expect(run(11).usedMarket!.lostTotal).toBe(lost);
+    expect(s.mail.some((m) => m.title.startsWith('Б/у карты вышли из строя'))).toBe(true);
+  });
+
+  it('партия, купленная в этом месяце, не ломается; в месяц без поломок письма нет', () => {
+    const s = market(12);
+    s.usedMarket!.lots.push({ id: 'd2', model: 'gtx1070', count: 40, bought: 40, paid: 5000, failPerMonth: 0.5, boughtDay: s.day });
+    const mailBefore = s.mail.length;
+    usedFailuresMonth(s);
+    expect(s.usedMarket!.lots[0].count).toBe(40);
+    expect(s.mail.length).toBe(mailBefore);
+  });
+
+  it('б/у карта дешевле аренды: цена не больше 130 дней аренды такой же карты в 2017-2020 (p100 в 2020 упирается в минимальную цену)', () => {
+    for (const year of [2017, 2018, 2019, 2020]) {
+      const s = newGame('Тест', 1);
+      s.day = dateToDay(`${year}-03-01`);
+      for (const id of USED_MODEL_IDS) {
+        if (!usedModelAvailable(s, id)) continue;
+        const rentDay = USED_MODELS[id].h100e * cheapestH100eDay(s);
+        expect(usedCardPrice(s, id) / rentDay).toBeLessThanOrEqual(130);
+      }
+    }
+  });
+});
+
+describe('рынок б/у карт: сохранения', () => {
+  it('игра с объявлениями, партиями и торгом сохраняется и загружается', () => {
+    const s = market(9);
+    s.cash = 1e9;
+    generateUsedOffer(s);
+    generateUsedOffer(s, 'shady');
+    const bought = generateUsedOffer(s, 'honest');
+    buyUsedLot(s, bought.id);
+    const first = s.usedMarket!.offers[0];
+    haggleUsed(s, first.id, Math.max(1, first.floor - 100));
+    s.usedMarket!.lots.push({ id: 'd7', model: 'rtx2080ti', count: 8, bought: 8, paid: 3000, failPerMonth: 0.02, boughtDay: 0 });
+    const r = deserialize(serialize(s));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.state.usedMarket).toEqual(s.usedMarket);
+  });
+
+  it('старое сохранение без рынка загружается, испорченный рынок отклоняется', () => {
+    const s = newGame('Тест', 3);
+    const data = JSON.parse(serialize(s)) as Record<string, unknown>;
+    delete data.usedMarket;
+    expect(deserialize(JSON.stringify(data)).ok).toBe(true);
+
+    const s2 = market(4);
+    generateUsedOffer(s2);
+    const bad = JSON.parse(serialize(s2)) as { usedMarket: { offers: { seller: string }[] } };
+    bad.usedMarket.offers[0].seller = 'bogus';
+    expect(deserialize(JSON.stringify(bad)).ok).toBe(false);
+  });
+});

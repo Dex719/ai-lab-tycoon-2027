@@ -542,6 +542,69 @@ export interface YearlyState {
   lastFired: Record<string, number>; // id случайного события -> день последнего письма
 }
 
+/** Рынок б/у видеокарт 2017-2020 (sim/usedMarket.ts). */
+export type UsedModelId = 'gtx1070' | 'gtx1080ti' | 'rtx2080ti' | 'p100';
+export type UsedSellerId = 'honest' | 'average' | 'shady';
+
+/** Объявление о партии б/у карт. ask - сколько просят сейчас, floor - ниже чего продавец не отдаст. */
+export interface UsedOffer {
+  id: string;
+  seller: UsedSellerId;
+  model: UsedModelId;
+  count: number;
+  ask: number;
+  askStart: number;
+  floor: number;
+  patience: number;
+  haggles: number;
+  failPerMonth: number;
+  delivery: 'cod' | 'prepay';
+  deliveryDays: number;
+  appearedDay: number;
+  expiresDay: number;
+  /** Последняя реплика продавца. */
+  reply?: string;
+  story?: boolean;
+}
+
+/** Партия, которая уже работает в серверной. */
+export interface UsedLot {
+  id: string;
+  model: UsedModelId;
+  count: number;
+  bought: number;
+  paid: number;
+  failPerMonth: number;
+  boughtDay: number;
+}
+
+/** Оплаченная партия в пути. scam - посылка окажется кирпичами (игрок этого не знает до прихода). */
+export interface UsedDelivery {
+  id: string;
+  seller: UsedSellerId;
+  model: UsedModelId;
+  count: number;
+  paid: number;
+  failPerMonth: number;
+  arriveDay: number;
+  scam: boolean;
+}
+
+export interface UsedMarketState {
+  unlockedDay: number;
+  /** Свой генератор рынка: не трогает s.rng, поэтому рынок не сдвигает остальную игру. */
+  rng: number;
+  nextNum: number;
+  nextOfferDay: number;
+  offers: UsedOffer[];
+  deliveries: UsedDelivery[];
+  lots: UsedLot[];
+  /** Всего карт, сломавшихся за игру. */
+  lostTotal: number;
+  /** Сколько раз продавец взял предоплату и пропал. */
+  scammed: number;
+}
+
 export interface GameState {
   version: 1;
   seed: number;
@@ -617,6 +680,8 @@ export interface GameState {
   worldMods?: WorldModId[];
   /** Свой переводчик 2017-2020 (sim/translator.ts): когда запущен и сколько заработал; нет - не запущен. */
   translator?: { launchedDay: number; earned: number };
+  /** Рынок б/у видеокарт 2017-2020 (sim/usedMarket.ts); нет - ещё не открыт. */
+  usedMarket?: UsedMarketState;
   /** ИИ-программист с июля 2021 года (sim/products.ts); нет - не запущен. */
   coder?: CoderState;
   /** Совет директоров с доверием к основателю (sim/board.ts); нет - большинство у основателя или старое сохранение. */
