@@ -89,7 +89,7 @@ function snapshot(s: GameState): string {
     share: s.founderShare,
     flops: s.trainings.map((t) => t.flopDone),
     algo: s.research.algoLevel,
-    models: s.models.map((m) => [m.onApi, m.exposed]),
+    models: s.models.map((m) => [m.onApi, m.exposed, m.price]),
   });
 }
 

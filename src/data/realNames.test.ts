@@ -5,6 +5,10 @@ import { BENCHMARKS } from './benchmarks';
 import { LABS } from './labs';
 import { GPUS } from './gpus';
 import { REAL_NAME_PAIRS, toRealNames } from './realNames';
+// Модули игры идут по кругу (events -> eraEvents -> sim/events): сначала грузим sim, потом письма эпохи.
+import { newGame } from '../sim/actions';
+import { dateToDay } from '../sim/time';
+import { ERA_DATE, ERA_EVENTS } from './eraEvents';
 
 describe('toRealNames', () => {
   it('меняет лаборатории, модели, тесты и поставщика', () => {
@@ -70,6 +74,21 @@ describe('toRealNames', () => {
       const shown = norm(toRealNames(m.gameName).replace(/\s*\(.*$/, ''));
       return !norm(m.realName).startsWith(shown);
     }).map((m) => `${m.gameName} -> ${toRealNames(m.gameName)} | ${m.realName}`);
+    expect(bad).toEqual([]);
+  });
+
+  it('письма эпохи 2025-2027 тоже без настоящих названий (в игре - игровые, настоящие - только в настройке показа)', () => {
+    const bad: string[] = [];
+    for (const def of ERA_EVENTS) {
+      const s = newGame('Тест', 1, 'normal', undefined, { endYear: 2027 });
+      s.day = dateToDay(ERA_DATE[def.id]);
+      const m = def.mail(s);
+      const parts = [m.title, m.body, ...(def.choices ?? []).flatMap((c) => [c.label, typeof c.story === 'function' ? c.story(s) : (c.story ?? ''), c.hintFn ? c.hintFn(s) : c.hint])];
+      for (const t of parts) {
+        // Строчное «mini» - обычное слово (часть GPT-4o mini), а не название: проверяем только названия с заглавной.
+        for (const [, real] of REAL_NAME_PAIRS) if (/^[A-Z]/.test(real) && t.includes(real)) bad.push(`${def.id} содержит «${real}»: ${t}`);
+      }
+    }
     expect(bad).toEqual([]);
   });
 });

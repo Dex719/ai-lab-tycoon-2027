@@ -8,6 +8,7 @@
 
 import { EVENTS, EXTRA_EVENTS } from '../data/events';
 import { EARLY_EVENTS } from '../data/earlyEvents';
+import { ERA_DATE } from '../data/eraEvents';
 import { HISTORY_DATE } from '../data/historyEvents';
 import { LATE_DATE, leakTarget } from '../data/lateEvents';
 import { openChoices, triggerEvent } from './events';
@@ -114,7 +115,7 @@ const LEAK_BUSY_YEAR = 10;
 /** Сколько писем по датам (история и поздняя игра) запланировано на год. */
 function datedInYear(year: number): number {
   let n = 0;
-  for (const d of [...Object.values(HISTORY_DATE), ...Object.values(LATE_DATE)]) if (Number(d.slice(0, 4)) === year) n++;
+  for (const d of [...Object.values(HISTORY_DATE), ...Object.values(LATE_DATE), ...Object.values(ERA_DATE)]) if (Number(d.slice(0, 4)) === year) n++;
   return n;
 }
 

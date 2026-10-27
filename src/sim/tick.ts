@@ -28,6 +28,7 @@ import { recordsMonth } from './records';
 import { boardDay, boardMonth } from './board';
 import { productsDay } from './products';
 import { reviewsDay } from './reviews';
+import { eraNewsDay } from '../data/eraEvents';
 import { holesMonth, redTeamDay } from './redteam';
 import { translatorDay } from './translator';
 import { monthlyExposure, progressDay as trainingDay, reviewDay } from './training';
@@ -89,6 +90,7 @@ export function advanceDay(s: GameState): void {
   computeDay(s); // арендованные карты, заказанные раньше, приходят и начинают работать
   datacentersDay(s); // свои дата-центры: этапы стройки, доставка карт (мощность нужна уже сегодня), электричество
   randomEventDay(s); // случайное письмо с выбором: своё расписание и свой поток случайных чисел
+  eraNewsDay(s); // новость 2027 года без выбора: в партии до 2027 года только
   goalsDay(s); // цели года: выдача в начале года и проверка выполнения
 
   researchDay(s);
