@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { GPUS } from '../data/gpus';
 import { USED_MODELS, USED_MODEL_IDS, USED_SELLERS } from '../data/usedGpus';
 import { newGame } from './actions';
-import { cheapestH100eDay } from './compute';
+import { cheapestH100eDay, totalH100e } from './compute';
+import { applyChoice, openChoices, pendingChoice } from './events';
 import { deserialize, serialize } from './save';
+import { staffEffect } from './staffEffects';
+import { advanceDay } from './tick';
 import { dateToDay } from './time';
 import type { GameState, UsedOffer } from './types';
 import {
@@ -18,7 +21,30 @@ import {
   usedFreeSlots,
   usedMarketDay,
   usedModelAvailable,
+  usedUpkeepPerDay,
 } from './usedMarket';
+
+/** Отвечает на письма с выбором первым вариантом, пока игра не пойдёт дальше (как автоигра в интерфейсе). */
+function answerChoices(s: GameState): void {
+  for (let i = 0; i < 1000; i++) {
+    const pending = pendingChoice(s) ?? openChoices(s)[0] ?? null;
+    if (!pending) return;
+    applyChoice(s, pending.id, 0);
+  }
+}
+
+/** Идёт вперёд до дня, отвечая на письма с выбором (advanceDays останавливается на выборе, этот цикл - нет). */
+function runTo(s: GameState, day: number): void {
+  for (let i = 0; i < 20000 && s.day < day && !s.outcome; i++) {
+    answerChoices(s);
+    if (s.day < day) advanceDay(s);
+  }
+}
+
+/** Прожить n дней, отвечая на письма с выбором. */
+function runDays(s: GameState, n: number): void {
+  runTo(s, s.day + n);
+}
 
 /** Игра на августе 2017 с открытым рынком. */
 function market(seed: number): GameState {
@@ -247,5 +273,66 @@ describe('рынок б/у карт: сохранения', () => {
     const bad = JSON.parse(serialize(s2)) as { usedMarket: { offers: { seller: string }[] } };
     bad.usedMarket.offers[0].seller = 'bogus';
     expect(deserialize(JSON.stringify(bad)).ok).toBe(false);
+  });
+});
+
+describe('рынок б/у карт: подключение к игре', () => {
+  it('в июле 2017 рынок открывается: письмо и одно-три объявления', () => {
+    const s = newGame('Тест', 21);
+    runTo(s, dateToDay('2017-07-04'));
+    expect(s.day).toBe(dateToDay('2017-07-04'));
+    expect(s.usedMarket).toBeDefined();
+    expect(s.mail.some((m) => m.title === 'Рынок б/у видеокарт')).toBe(true);
+    const n = s.usedMarket!.offers.length;
+    expect(n).toBeGreaterThanOrEqual(1);
+    expect(n).toBeLessThanOrEqual(3);
+  });
+
+  it('купленная партия через срок доставки добавляет мощность; электричество списывается каждый день', () => {
+    const s = market(31); // 1 августа 2017
+    s.cash = 1e9;
+    const o = generateUsedOffer(s, 'honest');
+    expect(o.delivery).toBe('cod');
+    o.failPerMonth = 0; // этот тест про доставку и электричество, не про поломки
+    const before = totalH100e(s);
+    expect(buyUsedLot(s, o.id)).toEqual({ ok: true });
+    // Партия приходит в день arriveDay: через deliveryDays дней она уже в серверной (один ход на саму доставку).
+    runDays(s, o.deliveryDays + 1);
+    expect(s.usedMarket!.lots).toHaveLength(1);
+    expect(s.usedMarket!.deliveries).toHaveLength(0);
+    // Мощность растёт на count × h100e с поправкой на инфраструктуру в команде (как в totalH100e).
+    const added = totalH100e(s) - before;
+    expect(added).toBeCloseTo(o.count * USED_MODELS[o.model].h100e * (1 + staffEffect(s, 'infra')), 9);
+    // Электричество: за один день расход «power» растёт ровно на суточный расход партии.
+    const upkeep = usedUpkeepPerDay(s);
+    expect(upkeep).toBeGreaterThan(0);
+    answerChoices(s);
+    const powerBefore = s.finance.month.expense.power;
+    advanceDay(s);
+    expect(s.finance.month.expense.power - powerBefore).toBeCloseTo(upkeep, 6);
+  });
+
+  it('после 1 января 2021 года предложений нет и новые не появляются', () => {
+    const s = newGame('Тест', 41);
+    s.day = dateToDay('2020-12-01');
+    ensureUsedMarket(s);
+    generateUsedOffer(s);
+    runDays(s, 40);
+    expect(s.day).toBeGreaterThan(dateToDay('2021-01-01'));
+    expect(s.usedMarket!.offers).toHaveLength(0);
+  });
+
+  it('игра на феврале 2021 года без рынка его не заводит, и после загрузки тоже', () => {
+    const s = newGame('Тест', 51);
+    s.day = dateToDay('2021-02-01');
+    runDays(s, 30);
+    expect(s.day).toBeGreaterThan(dateToDay('2021-02-01'));
+    expect(s.usedMarket).toBeUndefined();
+    const loaded = deserialize(serialize(s));
+    expect(loaded.ok).toBe(true);
+    if (loaded.ok) {
+      runDays(loaded.state, 30);
+      expect(loaded.state.usedMarket).toBeUndefined();
+    }
   });
 });

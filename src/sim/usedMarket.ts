@@ -4,7 +4,7 @@
 
 import { usd } from '../data/eventKit';
 import { USED_MODELS, USED_SELLERS, USED_SELLER_IDS, type UsedModelDef, type UsedSellerDef } from '../data/usedGpus';
-import { cheapestH100eDay } from './compute';
+import { cheapestH100eDay, usedH100e } from './compute';
 import { addMail } from './events';
 import { spend } from './finance';
 import { nextRandom, randInt, randRange } from './rng';
@@ -79,10 +79,8 @@ export function usedFreeSlots(s: GameState): number {
   return USED_MAX_CARDS - usedCardsOwned(s) - usedCardsIncoming(s);
 }
 
-/** Мощность работающих б/у карт, H100e. */
-export function usedH100e(s: GameState): number {
-  return (s.usedMarket?.lots ?? []).reduce((a, l) => a + l.count * USED_MODELS[l.model].h100e, 0);
-}
+/** Мощность работающих б/у карт, H100e (определена в compute.ts; здесь - для импорта из рынка и интерфейса). */
+export { usedH100e };
 
 /** Электричество и обслуживание б/у карт в день, $. */
 export function usedUpkeepPerDay(s: GameState): number {

@@ -6,6 +6,7 @@ import { introduceDue } from './benchmarks';
 import { computeDay } from './compute';
 import { investorsDay } from './investors';
 import { datacentersDay } from './datacenters';
+import { usedMarketDay } from './usedMarket';
 import { duelDay } from './duel';
 import { dealsDay, dealsMonthEnd } from './deals';
 import { finaleDay } from './finale';
@@ -88,6 +89,7 @@ export function advanceDay(s: GameState): void {
   investorsDay(s); // переговоры о раунде инвестиций: в срок закрываются, деньги приходят
   computeDay(s); // арендованные карты, заказанные раньше, приходят и начинают работать
   datacentersDay(s); // свои дата-центры: этапы стройки, доставка карт (мощность нужна уже сегодня), электричество
+  usedMarketDay(s); // рынок б/у карт 2017-2020: предложения, доставка, поломки раз в месяц, электричество
   randomEventDay(s); // случайное письмо с выбором: своё расписание и свой поток случайных чисел
   goalsDay(s); // цели года: выдача в начале года и проверка выполнения
 

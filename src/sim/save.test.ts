@@ -612,6 +612,8 @@ const OPTIONAL_FIELDS = new Set([
   // Рекорды лаборатории (sim/records.ts) появились позже.
   'records',
   'quests', 'param', 'results', 'duel', 'from', 'staff', 'retainedUntil', 'potential', 'lastCourseDay', 'course', 'incoming', 'held', 'round', 'heldPrice', 'stopped',
+  // Рынок б/у карт (usedMarket.ts) появился позже: до его открытия поля нет, загрузка оставляет рынок пустым.
+  'usedMarket',
 ]);
 /** Необязательные поля по полному пути: имя поля (modelId, price) в других местах обязательно. */
 const OPTIONAL_PATHS = new Set(['mail[].outcome', 'mail[].tag', 'mail[].choices[].story', 'tenders[].application.work', 'contracts[].tender.application.work', 'contracts[].warned', 'rivalry.pending[].modelId', 'rivalry.choice.modelId']);

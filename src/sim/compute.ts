@@ -3,6 +3,7 @@
 import { gpuEarlyDays } from './country';
 import { staffEffect } from './staffEffects';
 import { GPUS } from '../data/gpus';
+import { USED_MODELS } from '../data/usedGpus';
 import { DEFAULT_ALLOC, RENT_CAP_2017, RENT_HARD_CAP_MULT, RENT_OVER_CAP_MULT } from './constants';
 import { modValue } from './events';
 import { byYear, dateToDay, yearOf } from './time';
@@ -82,10 +83,15 @@ export function ownedH100e(s: GameState): number {
   return sum;
 }
 
-/** Вся мощность: аренда плюс свои дата-центры. */
+/** Мощность работающих б/у карт: Σ count × h100e партий (рынок в usedMarket.ts; здесь, чтобы не было цикла импорта). */
+export function usedH100e(s: GameState): number {
+  return (s.usedMarket?.lots ?? []).reduce((a, l) => a + l.count * USED_MODELS[l.model].h100e, 0);
+}
+
+/** Вся мощность: аренда, свои дата-центры и б/у карты. */
 export function totalH100e(s: GameState): number {
   // Инфраструктура в команде выжимает из тех же карт больше (staffEffects.ts).
-  return (rentedH100e(s) + ownedH100e(s)) * (1 + staffEffect(s, 'infra'));
+  return (rentedH100e(s) + ownedH100e(s) + usedH100e(s)) * (1 + staffEffect(s, 'infra'));
 }
 
 /** Мощность доли: totalH100e × alloc[kind]. */

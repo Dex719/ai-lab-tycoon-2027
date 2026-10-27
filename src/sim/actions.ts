@@ -12,6 +12,7 @@ export { buyBackStake } from './investors';
 export { launchTranslator } from './translator';
 export { startRedTeam } from './redteam';
 export { launchCoder } from './products';
+export { buyUsedLot, haggleUsed } from './usedMarket';
 import { boardBlock } from './board';
 import { applyCofounder, dispute, releaseDisputed } from './cofounder';
 import { releaseHypeBonus, updateSaturation } from './leaderboard';

@@ -12,6 +12,7 @@ import {
   gpuAvailableDay,
   isGpuAvailable,
   ownedH100e,
+  usedH100e,
   rentCapFor,
   rentCostPerDay,
   rentMaxFor,
@@ -26,6 +27,7 @@ import {
 import { BANKRUPT_DAYS, RENT_OVER_CAP_MULT } from '../../sim/constants';
 import { monthlyRate } from '../runway';
 import { ownedCards } from '../../sim/datacenters';
+import { usedCardsOwned } from '../../sim/usedMarket';
 import { idleWarnings } from '../../sim/idle';
 import { CHAT_MOMENT_DAY, inferenceNeed, marketSnapshot, subsOpen } from '../../sim/market';
 import { TECHS } from '../../sim/research';
@@ -133,6 +135,7 @@ function unitLine(s: GameState, rented: boolean): string {
 function CardsPanel({ s, flash, onEdit, onGiveBack, open }: { s: GameState; flash: RentFlash | null; onEdit: (id: GpuId) => void; onGiveBack: (id: GpuId) => void; open: WindowProps['open'] }) {
   const rentedGpus = GPUS.filter((g) => orderedCount(s, g.id) > 0);
   const own = ownedCards(s);
+  const used = usedCardsOwned(s);
   return (
     <section className="cw-cards">
       <div className="cw-cards-head">
@@ -160,6 +163,13 @@ function CardsPanel({ s, flash, onEdit, onGiveBack, open }: { s: GameState; flas
           <button type="button" className="btn small" onClick={() => open('datacenters')}>
             Дата-центры
           </button>
+        </div>
+      )}
+      {used > 0 && (
+        <div className="cw-own">
+          <span>
+            Б/у карты: <b>{fmtCardsCount(used)}</b>, {fmtH(usedH100e(s))} H100e
+          </span>
         </div>
       )}
     </section>
