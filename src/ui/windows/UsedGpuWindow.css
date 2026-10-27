@@ -1,0 +1,38 @@
+/* Окно «Б/у карты»: одна белая карточка с числом сверху, затем таблица предложений и короткие списки. Без теней и градиентов. */
+
+.ug { height: 100%; min-height: 0; overflow: auto; container-type: inline-size; display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 16px; font-variant-numeric: tabular-nums; }
+.ug-h { margin: 0; font-size: 15px; font-weight: var(--fw-title); color: var(--text); }
+.ug-sub { font-size: 12px; font-weight: var(--fw-small); color: var(--text-2); line-height: 1.3; }
+.ug-strong { font-weight: var(--fw-title); color: var(--text); }
+.ug-empty { margin: 0; font-size: 13px; color: var(--text-2); }
+
+.ug-own { background: var(--surface-card); border: 1px solid var(--edge); border-radius: 6px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+.ug-big { margin-top: 4px; font-size: 30px; font-weight: var(--fw-title); color: var(--text); line-height: 1.1; white-space: nowrap; }
+.ug-big-l { font-size: 13px; font-weight: var(--fw-small); color: var(--text-2); }
+.ug-line { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--edge); font-size: 13px; color: var(--text); }
+
+.ug-sec { display: flex; flex-direction: column; gap: 6px; }
+.ug-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; background: var(--surface-card); border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; }
+.ug-row, .ug-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.5fr) 204px; gap: 12px; padding: 10px 14px; align-items: start; justify-items: start; text-align: left; }
+.ug-head { padding-top: 8px; padding-bottom: 8px; font-size: 12px; font-weight: var(--fw-small); color: var(--text-2); border-bottom: 1px solid var(--edge); }
+.ug-row + .ug-row { border-top: 1px solid var(--edge); }
+.ug-row-s { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; font-size: 13px; color: var(--text); align-items: center; }
+
+.ug-cell { min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--text); }
+.ug-ask-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ug-ask { font-size: 17px; font-weight: var(--fw-title); color: var(--text); }
+.ug-ask-row s { font-size: 12px; color: var(--text-2); }
+.ug-reply { font-style: italic; font-size: 12px; color: var(--text-2); line-height: 1.35; }
+.ug-act { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+
+.ug-hg { display: flex; flex-direction: column; gap: 10px; min-width: 300px; }
+.ug-hg-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--text); }
+.ug-hg-row b { font-size: 18px; font-weight: var(--fw-title); }
+
+/* Узкое окно (1024x768 и телефон): таблица в две колонки, кнопки во всю ширину. Меряем окно, не экран. */
+@container (max-width: 760px) {
+  .ug-head { display: none; }
+  .ug-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ug-act { grid-column: 1 / -1; justify-content: flex-start; }
+  .ug-row-s { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

@@ -11,6 +11,8 @@ import { nextRandom, randInt, randRange } from './rng';
 import { dateToDay, isMonthStart } from './time';
 import type { GameState, Result, UsedMarketState, UsedModelId, UsedOffer, UsedSellerId } from './types';
 
+const exactUsd = (n: number): string => `$${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(Math.round(n))}`;
+
 /** Рынок открывается в июле 2017 года и закрывается с началом 2021-го: дальше б/у карты не предлагают. */
 export const USED_MARKET_OPEN = '2017-07-03';
 export const USED_MARKET_CLOSE = '2021-01-01';
@@ -116,7 +118,7 @@ function offerNum(o: UsedOffer): number {
 function sellerLine(o: UsedOffer, kind: keyof UsedSellerDef['lines'], price?: number): string {
   const lines = USED_SELLERS[o.seller].lines[kind];
   const text = lines[(offerNum(o) + o.haggles) % lines.length];
-  return price === undefined ? text : text.replace('{price}', usd(price));
+  return price === undefined ? text : text.replace('{price}', exactUsd(price));
 }
 
 /** Новое объявление о партии: продавец по весу (или заданный), модель, число карт, цена и нижняя граница торга. */

@@ -131,7 +131,7 @@ describe('рынок б/у карт: торг', () => {
     expect(r1.outcome).toBe('counter');
     expect(o.ask).toBe(9000); // половина пути к границе, кратно $100
     expect(o.patience).toBe(3);
-    expect(o.reply).toContain('9 тыс.');
+    expect(o.reply).toMatch(/\$9\s000/);
     const r2 = haggleUsed(s, o.id, 4000); // обида: минус 2 терпения
     expect(r2.outcome).toBe('offended');
     expect(o.patience).toBe(1);

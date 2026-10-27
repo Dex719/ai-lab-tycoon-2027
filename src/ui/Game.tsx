@@ -116,6 +116,7 @@ const WIN_EDGE = 'var(--brand-edge)';
 const WIN_ACCENT: Record<WindowId, string> = {
   research: WIN_EDGE,
   compute: WIN_EDGE,
+  usedGpu: WIN_EDGE,
   newModel: WIN_EDGE,
   contracts: WIN_EDGE,
   investors: WIN_EDGE,

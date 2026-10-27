@@ -14,10 +14,11 @@ import {
   IconResearch,
   IconTeam,
 } from '../icons';
-import { IconDeals, IconFinale, IconProducts } from '../icons/late';
+import { IconDeals, IconFinale, IconProducts, IconUsedGpu } from '../icons/late';
 import { dealsOpenedDay } from '../../sim/deals';
 import { finaleOpenedDay } from '../../sim/finale';
 import { productsOpenedDay } from '../../sim/products';
+import { usedMarketOpenedDay } from '../../sim/usedMarket';
 import AnalyticsWindow from './AnalyticsWindow';
 import ComputeWindow from './ComputeWindow';
 import ContractsWindow from './ContractsWindow';
@@ -31,10 +32,12 @@ import ProductsWindow from './ProductsWindow';
 import ResearchWindow from './ResearchWindow';
 import TeamWindow from './TeamWindow';
 import TrainingWindow from './TrainingWindow';
+import UsedGpuWindow from './UsedGpuWindow';
 
 export type WindowId =
   | 'research'
   | 'compute'
+  | 'usedGpu'
   | 'newModel'
   | 'contracts'
   | 'investors'
@@ -83,6 +86,8 @@ export interface WindowDef {
 export const WINDOWS: WindowDef[] = [
   { id: 'research', title: 'Исследования', icon: IconResearch, side: 'left', w: 1060, h: 660, Component: ResearchWindow },
   { id: 'compute', title: 'Мощности', icon: IconCompute, side: 'left', w: 1000, h: 560, Component: ComputeWindow },
+  // Б/у карты 2017-2020: ярлык - с июля 2017 года (письмо о рынке); дальше карты только в старых партиях.
+  { id: 'usedGpu', title: 'Б/у карты', icon: IconUsedGpu, side: 'left', w: 940, h: 600, Component: UsedGpuWindow, openedDay: usedMarketOpenedDay },
   { id: 'newModel', title: 'Новая модель', icon: IconNewModel, side: 'left', w: 1000, h: 680, Component: TrainingWindow },
   { id: 'contracts', title: 'Контракты', icon: IconContracts, side: 'left', w: 1000, h: 620, Component: ContractsWindow },
   { id: 'team', title: 'Команда', icon: IconTeam, side: 'left', w: 1040, h: 700, Component: TeamWindow },

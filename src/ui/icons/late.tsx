@@ -60,3 +60,20 @@ export function IconProducts({ size, disabled, className }: IconProps) {
     </Flat>
   );
 }
+
+/** Б/у карты: видеокарта с двумя вентиляторами и жёлтым ценником в углу. */
+export function IconUsedGpu({ size, disabled, className }: IconProps) {
+  const t = toneFor(disabled);
+  return (
+    <Flat size={size} className={className} locked={disabled}>
+      <rect x={5} y={20} width={50} height={28} rx={4} fill={t('#3a3d42')} />
+      <circle cx={19} cy={34} r={9} fill={t('#f4f5f7')} />
+      <circle cx={19} cy={34} r={3} fill={t('#2f80e4')} />
+      <circle cx={38} cy={34} r={9} fill={t('#f4f5f7')} />
+      <circle cx={38} cy={34} r={3} fill={t('#2f80e4')} />
+      <rect x={14} y={48} width={30} height={4} rx={1.5} fill={t('#6b7380')} />
+      <path d="M42 6 H56 Q59 6 59 9 V15 Q59 18 56 18 H42 L37 12 Z" fill={t('#e8b93a')} />
+      <circle cx={53} cy={12} r={1.6} fill={t('#8a6210')} />
+    </Flat>
+  );
+}
