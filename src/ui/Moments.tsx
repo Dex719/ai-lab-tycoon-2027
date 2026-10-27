@@ -2,10 +2,11 @@
 // Показывается один раз за партию (флаг moment:<id> в s.flags), игра встаёт на паузу.
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
-import { FINALE_START } from '../sim/finale';
+import { finaleStart } from '../sim/finale';
 import { arenaStanding, type ArenaStanding } from '../sim/leaderboard';
 import { ruPlural } from '../sim/text';
-import { END_DAY, formatDateShort } from '../sim/time';
+import { formatDateShort, gameEndDay } from '../sim/time';
+import { withEnd } from './endText';
 import type { GameState } from '../sim/types';
 import { fmtGap, raceName } from './ArenaFeedback';
 import { useModalFocus } from './components/common';
@@ -82,8 +83,8 @@ function currentMoments(s: GameState): Moment[] {
       headline: `«${lab}» возглавила «Арену»`,
       sub: `Модель «${st.modelName}» - первая среди моделей в продаже: ${fmtInt(st.value)} Эло.`,
       body: st.below
-        ? `${st.below.name} отстаёт на ${fmtGap(st.metric, st.below.gap)} Эло. Победа - первое место на 31.12.2024.`
-        : 'Победа - первое место на 31.12.2024.',
+        ? withEnd(s, `${st.below.name} отстаёт на ${fmtGap(st.metric, st.below.gap)} Эло. Победа - первое место на 31.12.2024.`)
+        : withEnd(s, 'Победа - первое место на 31.12.2024.'),
       art: 'arena',
     });
   }
@@ -99,13 +100,13 @@ function currentMoments(s: GameState): Moment[] {
     });
   }
   // Финальный квартал (sim/finale.ts): полоса в день старта, с местом в гонке и объявленными рывками.
-  if (s.day >= FINALE_START && !s.outcome) {
+  if (s.day >= finaleStart(s) && !s.outcome) {
     const pushes = s.late?.finale.pushes.length ?? 0;
     const arena = st && st.metric.kind === 'arena' ? st : null;
     out.push({
       id: 'finale-start',
       kicker: 'Финал',
-      headline: `До итогов гонки ${fmtDays(Math.max(0, END_DAY - s.day))}`,
+      headline: `До итогов гонки ${fmtDays(Math.max(0, gameEndDay(s) - s.day))}`,
       sub: !arena
         ? `У «${lab}» нет модели в продаже: место в гонке пока не считается.`
         : arena.rank === 1

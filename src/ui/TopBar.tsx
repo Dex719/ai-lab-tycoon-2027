@@ -9,7 +9,8 @@ import { ArenaStrip } from './ArenaFeedback';
 import { MoneyFlies, useCountUp } from './Juice';
 import { FlashNum } from './FlashNum';
 import { LabStats } from './LabStats';
-import { dayToDate, END_DAY, formatDateShort } from '../sim/time';
+import { dayToDate, formatDateShort, gameEndDay } from '../sim/time';
+import { withEnd } from './endText';
 
 /** С 1 октября 2024 года рядом с датой идёт отсчёт до конца партии. */
 const FINAL_DAYS = 92;
@@ -204,9 +205,9 @@ export function TopBar({ s, phone, sheetOpen, onToggleSheet }: { s: GameState; p
             </div>
             <div className="hb-row hb-sub">
               <Runway cash={s.cash} rate={rate} />
-              {!s.outcome && END_DAY - s.day <= FINAL_DAYS && (
-                <span className={`tb-final${END_DAY - s.day <= 30 ? ' hot' : ''}`} title="31.12.2024 партия заканчивается: побеждает первая модель на «Арене» среди моделей в продаже">
-                  До финала {fmtDays(Math.max(0, END_DAY - s.day))}
+              {!s.outcome && gameEndDay(s) - s.day <= FINAL_DAYS && (
+                <span className={`tb-final${gameEndDay(s) - s.day <= 30 ? ' hot' : ''}`} title={withEnd(s, '31.12.2024 партия заканчивается: побеждает первая модель на «Арене» среди моделей в продаже')}>
+                  До финала {fmtDays(Math.max(0, gameEndDay(s) - s.day))}
                 </span>
               )}
             </div>
@@ -262,10 +263,10 @@ export function TopBar({ s, phone, sheetOpen, onToggleSheet }: { s: GameState; p
           <span key={beat.n} className={beat.n > 0 ? `tb-date-v beat${beat.year ? ' year' : ''}` : 'tb-date-v'}>
             {formatDateShort(s.day)}
           </span>
-          {!s.outcome && END_DAY - s.day <= FINAL_DAYS && (
-            <span className={`tb-final${END_DAY - s.day <= 30 ? ' hot' : ''}`} title="31.12.2024 партия заканчивается: побеждает первая модель на «Арене» среди моделей в продаже">
+          {!s.outcome && gameEndDay(s) - s.day <= FINAL_DAYS && (
+            <span className={`tb-final${gameEndDay(s) - s.day <= 30 ? ' hot' : ''}`} title={withEnd(s, '31.12.2024 партия заканчивается: побеждает первая модель на «Арене» среди моделей в продаже')}>
               <span className="tb-final-k">До финала </span>
-              {fmtDays(Math.max(0, END_DAY - s.day))}
+              {fmtDays(Math.max(0, gameEndDay(s) - s.day))}
             </span>
           )}
         </div>

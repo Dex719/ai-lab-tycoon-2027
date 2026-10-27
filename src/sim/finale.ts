@@ -18,18 +18,37 @@ import { hasTeam, lateOf, TEAM_UPDATE_MULT, type FinalPush } from './lateState';
 import { addRivalModifier, findRivalDefIn, rivalDayIn, rivalEloIn, STORY_LOCKED, type Difficulty } from './rivalry';
 import { findRivalDef } from './rivals';
 import { daysWord, endSentence, ruPlural } from './text';
-import { dateToDay, END_DAY, formatDate } from './time';
-import type { GameState, LabId, PlayerModel, Result, Tier } from './types';
+import { dateToDay, dayToDate, END_DAY, formatDate, gameEndDay } from './time';
+import type { EndYear, GameState, LabId, PlayerModel, Result, Tier } from './types';
 import { LAB_IDS } from './types';
 
 export const FINALE_START = dateToDay('2024-10-01');
 /** После этого дня рывков нет. */
 export const LAST_PUSH_DAY = dateToDay('2024-12-20');
+type EndOf = { endYear?: EndYear };
+
+/** Начало финала: 1 октября года конца партии (2024 или 2027). */
+export function finaleStart(s: EndOf): number {
+  return gameEndDay(s) - (END_DAY - FINALE_START);
+}
+
+/** После этого дня рывков нет: 20 декабря года конца партии. */
+export function lastPushDay(s: EndOf): number {
+  return gameEndDay(s) - (END_DAY - LAST_PUSH_DAY);
+}
+
+/** Год конца партии: в тексте про «не успеет до 31 декабря ...». */
+export function finaleYear(s: EndOf): number {
+  return dayToDate(gameEndDay(s)).year;
+}
+
 /**
  * Первая проверка - в последний день сентября: 1 октября игрок уже видит объявленные рывки (газетная полоса, окно).
- * Дальше проверки 30 октября и 19 ноября (рывок через notice дней - не позже LAST_PUSH_DAY).
+ * Дальше проверки 30 октября и 19 ноября (рывок через notice дней - не позже lastPushDay).
  */
-const FIRST_CHECK = FINALE_START - 1;
+function firstCheck(s: EndOf): number {
+  return finaleStart(s) - 1;
+}
 const CHECK_OFFSETS = [0, 30, 50];
 
 interface FinaleDef {
@@ -89,12 +108,13 @@ function fmtMoney(n: number): string {
 
 /** Идёт финальный квартал (и партия ещё не окончена). */
 export function finaleOn(s: GameState): boolean {
-  return s.day >= FINALE_START;
+  return s.day >= finaleStart(s);
 }
 
 /** День открытия окна «Финал» или null, если ещё рано. */
 export function finaleOpenedDay(s: GameState): number | null {
-  return s.day >= FINALE_START ? FINALE_START : null;
+  const start = finaleStart(s);
+  return s.day >= start ? start : null;
 }
 
 // ---------- Игрок ----------
@@ -141,18 +161,18 @@ function candidateOf(s: GameState, lab: LabId, playerElo: number, def: FinaleDef
     const base = rivalEloIn(s, m);
     if (base >= playerElo) return null; // лаборатория уже впереди
     if (STORY_LOCKED.has(id)) continue;
-    const fireDay = Math.min(LAST_PUSH_DAY, s.day + def.notice + stagger);
+    const fireDay = Math.min(lastPushDay(s), s.day + def.notice + stagger);
     if (fireDay < s.day + def.notice) continue;
     list.push({ lab, modelId: id, name: m.gameName, kind: 'update', base, fireDay });
   }
   for (const m of RIVAL_MODELS) {
     if (m.lab !== lab || released.has(m.id) || !rivalInRace(m) || m.announcedOnly) continue;
     const day = rivalDayIn(s, m);
-    if (day > END_DAY) continue;
+    if (day > gameEndDay(s)) continue;
     const base = rivalEloIn(s, m);
     if (base >= playerElo) return null; // выйдет и так выше игрока: её объявит announceCatalog
     if (STORY_LOCKED.has(m.id)) continue;
-    const fireDay = Math.min(day, LAST_PUSH_DAY);
+    const fireDay = Math.min(day, lastPushDay(s));
     if (fireDay < s.day + def.notice) continue;
     list.push({ lab, modelId: m.id, name: m.gameName, kind: 'release', base, fireDay });
   }
@@ -201,7 +221,7 @@ function planPushes(s: GameState): void {
   list.sort((a, b) => b.target - a.target || LAB_IDS.indexOf(a.c.lab) - LAB_IDS.indexOf(b.c.lab));
   const n = Math.min(def.perCheck, def.maxPushes - f.pushes.length);
   list.slice(0, n).forEach(({ c, target }, i) => {
-    const fireDay = c.kind === 'update' ? Math.min(LAST_PUSH_DAY, c.fireDay + i * PUSH_STAGGER) : c.fireDay;
+    const fireDay = c.kind === 'update' ? Math.min(lastPushDay(s), c.fireDay + i * PUSH_STAGGER) : c.fireDay;
     const p: FinalPush = {
       lab: c.lab,
       modelId: c.modelId,
@@ -239,7 +259,7 @@ function announceCatalog(s: GameState): void {
   for (const m of RIVAL_MODELS) {
     if (released.has(m.id) || f.announced.includes(m.id) || !rivalInRace(m) || m.announcedOnly) continue;
     const day = rivalDayIn(s, m);
-    if (day < FIRST_CHECK || day > END_DAY || day - s.day > def.notice) continue;
+    if (day < firstCheck(s) || day > gameEndDay(s) || day - s.day > def.notice) continue;
     const elo = rivalEloIn(s, m);
     if (me && elo < me.arenaElo - ANNOUNCE_RELEVANT) continue;
     f.announced.push(m.id);
@@ -279,7 +299,7 @@ function firePush(s: GameState, p: FinalPush): void {
     target: p.lab,
     mult: PUSH_PRICE_MULT,
     add: PUSH_PRICE_FLOOR,
-    untilDay: END_DAY,
+    untilDay: gameEndDay(s),
   });
   const pct = Math.round((1 - PUSH_PRICE_MULT) * 100);
   const me = playerBestApi(s);
@@ -331,7 +351,7 @@ export function updateQuote(s: GameState, modelId: string): UpdateQuote {
     q.error = `Идёт доработка «${r?.name ?? 'модели'}» до ${formatDate(running.endDay)}.`;
   } else if (m.exposed) q.error = 'Подгонка этой модели раскрыта: дорабатывать её нет смысла.';
   else if (nth >= UPDATE_GAIN.length) q.error = 'Модель уже доработана дважды.';
-  else if (endDay > END_DAY) q.error = `Не успеет до 31 декабря 2024: доработка идёт ${daysWord(UPDATE_DAYS)}.`;
+  else if (endDay > gameEndDay(s)) q.error = `Не успеет до 31 декабря ${finaleYear(s)}: доработка идёт ${daysWord(UPDATE_DAYS)}.`;
   else if (s.cash < cost) q.error = `Не хватает денег: нужно ${fmtMoney(cost)}, на счету ${endSentence(fmtMoney(Math.max(0, s.cash)))}`;
   return q;
 }
@@ -366,9 +386,9 @@ function finishUpdate(s: GameState): void {
 
 /** Ежедневно с 30 сентября 2024 года (после ходов соперников): проверки, анонсы, рывки, доработка. */
 export function finaleDay(s: GameState): void {
-  if (s.day < FIRST_CHECK) return;
+  if (s.day < firstCheck(s)) return;
   const f = lateOf(s).finale;
-  while (f.checks < CHECK_OFFSETS.length && s.day >= FIRST_CHECK + CHECK_OFFSETS[f.checks]) {
+  while (f.checks < CHECK_OFFSETS.length && s.day >= firstCheck(s) + CHECK_OFFSETS[f.checks]) {
     planPushes(s);
     f.checks += 1;
   }

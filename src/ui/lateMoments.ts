@@ -4,9 +4,9 @@
 import { startupDef } from '../data/deals';
 import { LABS } from '../data/labs';
 import { dealMoney } from '../sim/deals';
-import { FINALE_START, finaleThreats, pushesText } from '../sim/finale';
+import { finaleStart, finaleThreats, pushesText } from '../sim/finale';
 import type { ArenaStanding } from '../sim/leaderboard';
-import { END_DAY } from '../sim/time';
+import { gameEndDay } from '../sim/time';
 import type { GameState, LabId } from '../sim/types';
 import { fmtDays, fmtInt, fmtMoney, ruPlural } from './format';
 import { LAB_STAGES, metricStage, stageFlag } from './labStage';
@@ -24,7 +24,7 @@ const labName = (id: LabId | string): string => LABS.find((l) => l.id === id)?.n
 
 /** Рывок отбит: рывок соперника в финале состоялся за последние 2 недели, а лаборатория по-прежнему первая на «Арене». */
 function pushHeld(s: GameState, st: ArenaStanding | null): LateMoment | null {
-  if (s.day < FINALE_START || s.outcome || !st || st.rank !== 1 || st.metric.kind !== 'arena') return null;
+  if (s.day < finaleStart(s) || s.outcome || !st || st.rank !== 1 || st.metric.kind !== 'arena') return null;
   const threats = finaleThreats(s);
   const t = threats.find((x) => x.kind !== 'release' && x.done && s.day - x.day <= 14 && x.elo < st.value);
   if (!t) return null;
@@ -39,7 +39,7 @@ function pushHeld(s: GameState, st: ArenaStanding | null): LateMoment | null {
       `Модель «${st.modelName}» выше: ${fmtInt(st.value)} Эло.`,
     body:
       (pending > 0 ? `Объявлен ещё ${pushesText(pending)}. ` : 'Других объявленных рывков нет. ') +
-      `До итогов гонки ${fmtDays(Math.max(0, END_DAY - s.day))}.`,
+      `До итогов гонки ${fmtDays(Math.max(0, gameEndDay(s) - s.day))}.`,
     art: 'push',
   };
 }

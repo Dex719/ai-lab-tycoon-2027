@@ -129,10 +129,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'honest',
     title: 'Честная игра',
-    how: 'Дойти до конца 2024 года без подгонки под тесты',
+    how: 'Дойти до конца партии без подгонки под тесты',
     check: (s) => ended(s) && released(s).length > 0 && s.models.every((m) => !(m.plan.benchShare > 0)),
   },
-  { id: 'founder-control', title: 'Контроль', how: 'Дойти до конца 2024 года с долей основателя от 50 %', check: (s) => ended(s) && s.founderShare >= 0.5 },
+  { id: 'founder-control', title: 'Контроль', how: 'Дойти до конца партии с долей основателя от 50 %', check: (s) => ended(s) && s.founderShare >= 0.5 },
   { id: 'bankrupt', title: 'Горький опыт', how: 'Обанкротиться', check: (s) => s.outcome === 'bankrupt' },
   { id: 'ch-no-investors', title: 'Своими силами', how: 'Выиграть с испытанием «Без инвесторов»', check: (s) => s.outcome === 'victory' && !!s.challenges?.includes('no-investors') },
   { id: 'ch-honest', title: 'Чистая победа', how: 'Выиграть с испытанием «Честная лаборатория»', check: (s) => s.outcome === 'victory' && !!s.challenges?.includes('honest') },

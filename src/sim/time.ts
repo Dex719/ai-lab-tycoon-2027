@@ -1,6 +1,6 @@
 // Игровое время: день - целое число дней от 01.01.2017 (день 0), календарь UTC.
 
-import { END_DATE, START_DATE } from './constants';
+import { END_DATE, END_DATE_2027, START_DATE } from './constants';
 
 const MS_PER_DAY = 86_400_000;
 const EPOCH = Date.UTC(2017, 0, 1);
@@ -51,6 +51,12 @@ export function formatDateShort(day: number): string {
 
 export const START_DAY = dateToDay(START_DATE);
 export const END_DAY = dateToDay(END_DATE);
+export const END_DAY_2027 = dateToDay(END_DATE_2027);
+
+/** День конца партии: 31.12.2024 или 31.12.2027 (поле endYear; нет поля - 2024). */
+export function gameEndDay(s: { endYear?: 2024 | 2027 }): number {
+  return s.endYear === 2027 ? END_DAY_2027 : END_DAY;
+}
 
 // Дни точек кривой разбираются один раз на массив (кривые - константы, вызываются много раз за тик).
 const curveDays = new WeakMap<object, number[]>();

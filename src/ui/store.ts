@@ -7,7 +7,7 @@ import { TICK_MS } from '../sim/constants';
 import type { Difficulty } from '../sim/rivalry';
 import { goalOfferOpen, goalsDay, unseenReview } from '../sim/goals';
 import { advanceDay, advanceDays, blockedByChoice } from '../sim/tick';
-import type { ChallengeId, CofounderId, CountryId, GameState, Mail, MailTag, Result, Speed, WorldModId } from '../sim/types';
+import type { ChallengeId, CofounderId, CountryId, EndYear, GameState, Mail, MailTag, Result, Speed, WorldModId } from '../sim/types';
 import { landAction } from './feel';
 import { readSlot, slotMeta, writeSlot, type SlotId } from './saves';
 import { getSettings } from './settings';
@@ -94,12 +94,13 @@ export class GameStore {
   /** Новая партия. difficulty - сложность соперников (по умолчанию «Обычная»). */
   newGame(
     labName: string,
-    opts: { founderName?: string; tutorial?: boolean; seed?: number; difficulty?: Difficulty; country?: CountryId; challenges?: ChallengeId[]; worldMods?: WorldModId[]; cofounder?: CofounderId } = {},
+    opts: { founderName?: string; tutorial?: boolean; seed?: number; difficulty?: Difficulty; country?: CountryId; challenges?: ChallengeId[]; worldMods?: WorldModId[]; cofounder?: CofounderId; endYear?: EndYear } = {},
   ): void {
     const s = actions.newGame(labName, opts.seed ?? (Date.now() ^ 0x5eed) >>> 0, opts.difficulty ?? 'normal', opts.country, {
       challenges: opts.challenges,
       worldMods: opts.worldMods,
       cofounder: opts.cofounder,
+      endYear: opts.endYear,
     });
     s.founderName = (opts.founderName ?? '').trim();
     s.tutorial = { step: 0, active: opts.tutorial ?? false };

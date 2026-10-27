@@ -7,7 +7,7 @@ import { CHALLENGES, WORLD_MODS } from '../sim/challenges';
 import { COFOUNDER_IDS, cofounderDef } from '../sim/cofounder';
 import { COUNTRIES } from '../sim/country';
 import { DIFFICULTY, DIFFICULTY_IDS, type Difficulty } from '../sim/rivalry';
-import { COUNTRY_IDS, type ChallengeId, type CofounderId, type CountryId, type WorldModId } from '../sim/types';
+import { COUNTRY_IDS, END_YEARS, type ChallengeId, type CofounderId, type CountryId, type EndYear, type WorldModId } from '../sim/types';
 import { CountryFlag } from './components/CountryFlag';
 import { formatDateShort } from '../sim/time';
 import { ConfirmDialog, DenyNote, Dialog, ErrorText, useFlash, useModalFocus } from './components/common';
@@ -136,6 +136,7 @@ function NewGameDialog({ onClose }: { onClose: () => void }) {
   const [founder, setFounder] = useState('');
   const [tutorial, setTutorial] = useState(true);
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+  const [endYear, setEndYear] = useState<EndYear>(2024);
   const [country, setCountry] = useState<CountryId>('us');
   const [challenges, setChallenges] = useState<ChallengeId[]>([]);
   const [worldMods, setWorldMods] = useState<WorldModId[]>([]);
@@ -154,7 +155,7 @@ function NewGameDialog({ onClose }: { onClose: () => void }) {
       flash('Введите название лаборатории.');
       return;
     }
-    store.newGame(name, { founderName: founder, tutorial, difficulty, country, challenges, worldMods, cofounder: cofounder ?? undefined });
+    store.newGame(name, { founderName: founder, tutorial, difficulty, country, challenges, worldMods, cofounder: cofounder ?? undefined, endYear });
   }
 
   return (
@@ -278,13 +279,36 @@ function NewGameDialog({ onClose }: { onClose: () => void }) {
                 <dt>Начало</dt>
                 <dd>1 января 2017</dd>
                 <dt>Конец</dt>
-                <dd>31 декабря 2024</dd>
+                <dd>31 декабря {endYear}</dd>
                 <dt>На счёте</dt>
                 <dd className="good">{fmtMoney(START_CASH)}</dd>
               </dl>
+              <div className="ng-cards" role="radiogroup" aria-label="Конец партии">
+                {END_YEARS.map((y) => (
+                  <button
+                    key={y}
+                    type="button"
+                    role="radio"
+                    aria-checked={endYear === y}
+                    className={`ng-card${endYear === y ? ' on' : ''}`}
+                    onClick={() => setEndYear(y)}
+                  >
+                    <span className="ng-card-h">
+                      <span className="ng-radio" aria-hidden="true" />
+                      <b>31 декабря {y}</b>
+                    </span>
+                    <span className="ng-card-kv">
+                      <span className="ng-card-r">
+                        <span>Срок</span>
+                        <b>{y === 2024 ? '8 лет' : '11 лет'}</b>
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
               <div className="ng-goal">
                 <span className="ng-l">Цель</span>
-                <b>Лучшая модель на «Арене» 31 декабря 2024 года</b>
+                <b>Лучшая модель на «Арене» 31 декабря {endYear} года</b>
               </div>
               <div className="ng-goal">
                 <span className="ng-l">Соперники уже работают над моделями</span>

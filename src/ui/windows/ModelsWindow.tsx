@@ -21,7 +21,7 @@ import {
 import { awaitingEvent } from '../../sim/events';
 import { contextLabel } from '../../sim/research';
 import { benchRank, type RaceMetric } from '../../sim/leaderboard';
-import { ARENA_PLACE_TITLE } from '../arena';
+import { arenaPlaceTitle } from '../arena';
 import { minPrice, overpriceFrom, playerSales, refPrice, subsOpen } from '../../sim/market';
 import { formatDateShort } from '../../sim/time';
 import { REDTEAM, redTeamBlock, redTeamCost } from '../../sim/redteam';
@@ -175,10 +175,10 @@ function placeLabel(metric: RaceMetric | null): string {
   return metric?.kind === 'bench' ? `Место: ${metric.name}` : 'Место на «Арене»';
 }
 
-function placeTitle(metric: RaceMetric | null): string {
+function placeTitle(s: GameState, metric: RaceMetric | null): string {
   return metric?.kind === 'bench'
     ? `Место по тесту ${metric.name} среди всех вышедших моделей: пока соперники не продают модели по API, гонка идёт по этому тесту.`
-    : ARENA_PLACE_TITLE;
+    : arenaPlaceTitle(s);
 }
 
 /** Ключ проекта обучения в списке: у проекта нет id модели. */
@@ -943,7 +943,7 @@ function kpisOf(s: GameState, m: PlayerModel, metric: RaceMetric | null, rank: n
       label: placeLabel(metric),
       value: rank !== null ? `${fmtNum(rank)}-е` : '-',
       sub: rank === null ? `${rivals ? 'Не в зачёте' : 'Соперников пока нет'}, Эло ${fmtElo(m.arenaElo)}` : `Эло ${fmtElo(m.arenaElo)}`,
-      title: `${placeTitle(metric)} Подгонка под тесты Эло не повышает.`,
+      title: `${placeTitle(s, metric)} Подгонка под тесты Эло не повышает.`,
       tone: rank === 1 ? 'gold' : undefined,
     },
     {

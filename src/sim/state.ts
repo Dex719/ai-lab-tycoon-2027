@@ -4,7 +4,7 @@ import { emptyStaff } from './staffEffects';
 import { DEFAULT_ALLOC, HYPE_OWNERS, START_CASH, START_REPUTATION } from './constants';
 import { emptyRivalry } from './rivalry';
 import type { Difficulty } from './rivalry';
-import type { BenchmarkId, GameState, HypeOwner, MonthLedger, SegmentId, SegmentShares, TechId } from './types';
+import type { BenchmarkId, EndYear, GameState, HypeOwner, MonthLedger, SegmentId, SegmentShares, TechId } from './types';
 import { BENCHMARK_IDS, SEGMENT_IDS, TECH_IDS } from './types';
 
 export function emptyLedger(): MonthLedger {
@@ -61,7 +61,7 @@ export function emptyQuests(seed: number, day = 0): GameState['quests'] {
   return { rng, tasks: [], nextTaskDay: day + 5, nextTaskNum: 1, done: 0, failed: 0, tendersWon: 0, knownContracts: [], offer: null };
 }
 
-export function createInitialState(labName: string, seed: number, difficulty: Difficulty = 'normal'): GameState {
+export function createInitialState(labName: string, seed: number, difficulty: Difficulty = 'normal', endYear: EndYear = 2024): GameState {
   const hype = Object.fromEntries(HYPE_OWNERS.map((o) => [o, 0])) as Record<HypeOwner, number>;
   const benchmarks = Object.fromEntries(
     BENCHMARK_IDS.map((id) => [id, { introduced: false, saturated: false }]),
@@ -102,6 +102,7 @@ export function createInitialState(labName: string, seed: number, difficulty: Di
     finance: { month: emptyLedger(), history: [], revenueDaily: [], negativeDays: 0 },
     tutorial: { step: 0, active: false },
     difficulty,
+    endYear,
     rivalry: emptyRivalry(),
     yearly: emptyYearly(seed),
     quests: emptyQuests(seed),

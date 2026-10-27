@@ -9,8 +9,9 @@ import { BENCHMARKS } from '../../data/benchmarks';
 import { expectedLeaderElo, leaderboard, marketArenaRank, type BoardRow, type RaceMetric } from '../../sim/leaderboard';
 import { contextLabel } from '../../sim/research';
 import { findRivalDefIn, rivalContextIn } from '../../sim/rivalry';
-import { ARENA_PLACE_TITLE } from '../arena';
-import { END_DAY, formatDateShort, yearOf } from '../../sim/time';
+import { arenaPlaceTitle } from '../arena';
+import { withEnd } from '../endText';
+import { formatDateShort, gameEndDay, yearOf } from '../../sim/time';
 import type { BenchmarkDef, BenchmarkId, GameState, HypeOwner } from '../../sim/types';
 import { fmtElo, fmtNum, fmtPct, ruPlural } from '../format';
 import { useFlip } from '../alive';
@@ -300,7 +301,6 @@ export function BenchmarksTab({ s }: WindowProps) {
 
 // ---------- Арена ----------
 
-const TIP_RANK = ARENA_PLACE_TITLE;
 const TIP_NOT_SALE = 'Модель не продаётся через API: в зачёт цели не идёт';
 const TIP_GOAL = 'Победа: ваша модель первая по Эло среди моделей в продаже 31.12.2024';
 const TIP_EXPECTED = 'Лучший Эло среди моделей соперников, которые будут продаваться через API к концу 2024 года';
@@ -437,7 +437,7 @@ export function ArenaTab({ s }: WindowProps) {
     <div className="an-page arn">
       <div
         className={`arn-hero${first ? ' first' : ''}`}
-        title={arena ? TIP_RANK : `Пока соперники не продают модели по API, гонка идёт по тесту ${metric.name} среди всех вышедших моделей.`}
+        title={arena ? arenaPlaceTitle(s) : `Пока соперники не продают модели по API, гонка идёт по тесту ${metric.name} среди всех вышедших моделей.`}
       >
         <div className="arn-cell arn-place">
           <span className="arn-k">{arena ? 'Место на «Арене»' : `Место по тесту ${metric.name}`}</span>
@@ -478,15 +478,15 @@ export function ArenaTab({ s }: WindowProps) {
               Месяцев на 1-м месте
             </span>
             <span className="arn-mid">{fmtNum(monthsFirst)}</span>
-            <span className="arn-s" title={expected !== null ? TIP_EXPECTED : TIP_GOAL}>
-              {expected !== null ? `Ожидаемый лидер к концу 2024: ≈ ${fmtElo(expected)} Эло` : `Цель: 1-е место на ${formatDateShort(END_DAY)}`}
+            <span className="arn-s" title={withEnd(s, expected !== null ? TIP_EXPECTED : TIP_GOAL)}>
+              {expected !== null ? withEnd(s, `Ожидаемый лидер к концу 2024: ≈ ${fmtElo(expected)} Эло`) : `Цель: 1-е место на ${formatDateShort(gameEndDay(s))}`}
             </span>
           </div>
         ) : (
-          <div className="arn-cell arn-meta" title={TIP_GOAL}>
+          <div className="arn-cell arn-meta" title={withEnd(s, TIP_GOAL)}>
             <span className="arn-k">Цель партии</span>
             <span className="arn-mid">1-е место</span>
-            <span className="arn-s">на «Арене» {formatDateShort(END_DAY)}</span>
+            <span className="arn-s">на «Арене» {formatDateShort(gameEndDay(s))}</span>
           </div>
         )}
       </div>
@@ -513,7 +513,7 @@ export function ArenaTab({ s }: WindowProps) {
         <table className="grid an-grid arn-grid">
           <thead>
             <tr>
-              <th className="num" title={arena ? TIP_RANK : undefined}>
+              <th className="num" title={arena ? arenaPlaceTitle(s) : undefined}>
                 №
               </th>
               <th>Модель</th>

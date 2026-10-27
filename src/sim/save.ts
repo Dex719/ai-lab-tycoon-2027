@@ -577,6 +577,7 @@ const STATE: Record<keyof GameState, Check> = {
   }),
   tutorial: shapeOf<GameState['tutorial']>({ step: int, active: bool }),
   difficulty: oneOf(DIFFICULTY_IDS),
+  endYear: optional((v, p) => (v === 2024 || v === 2027 ? null : bad(p))),
   country: optional(oneOf(COUNTRY_IDS)),
   challenges: optional(arrayOf(oneOf(CHALLENGE_IDS))),
   worldMods: optional(arrayOf(oneOf(WORLD_MOD_IDS))),
@@ -832,6 +833,7 @@ export function deserialize(json: string): { ok: true; state: GameState } | { ok
   // Сложность и соперники с характерами появились позже: старые сохранения идут на Обычной, соперники спокойны, накал 0.
   if (data.difficulty === undefined) data.difficulty = 'normal';
   if (data.rivalry === undefined) data.rivalry = emptyRivalry();
+  if (data.endYear === undefined) data.endYear = 2024; // конец партии на выбор появился позже: старые сохранения - до 2024 года
   // Свои дата-центры появились позже: функция откроется по обычному правилу (datacenters.checkUnlock), построек нет.
   if (data.datacenters === undefined) data.datacenters = { unlockedDay: null, list: [] };
   // Цели года и случайные события появились позже: старое сохранение получает цели текущего года на ближайшем тике

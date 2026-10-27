@@ -6,7 +6,7 @@ import { LABS } from '../data/labs';
 import { arenaStanding, type ArenaNeighbor, type ArenaStanding, type RaceMetric } from '../sim/leaderboard';
 import { duelOf } from '../sim/duel';
 import type { GameState, HypeOwner, LabId } from '../sim/types';
-import { ARENA_PLACE_TITLE } from './arena';
+import { arenaPlaceTitle } from './arena';
 import { LabEmblem } from './components/LabEmblem';
 import { openDossier } from './dossier';
 import { fmtInt, fmtPct } from './format';
@@ -54,9 +54,9 @@ function sameMetric(a: RaceMetric, b: RaceMetric): boolean {
   return a.kind === b.kind && (a.kind === 'arena' || (b.kind === 'bench' && a.bid === b.bid));
 }
 
-function raceTitle(m: RaceMetric): string {
+function raceTitle(s: GameState, m: RaceMetric): string {
   return m.kind === 'arena'
-    ? ARENA_PLACE_TITLE
+    ? arenaPlaceTitle(s)
     : `Пока у соперников нет моделей в продаже, гонка идёт по тесту ${m.name} среди всех вышедших моделей. Когда модели появятся в продаже, гонка перейдёт на «Арену».`;
 }
 
@@ -88,13 +88,13 @@ export function ArenaStrip({ s }: { s: GameState }) {
   const st = standingOf(s);
   if (!st) {
     return (
-      <span className="ar-strip ar-empty" title={ARENA_PLACE_TITLE}>
+      <span className="ar-strip ar-empty" title={arenaPlaceTitle(s)}>
         Гонка: {s.models.some((m) => m.releasedDay !== null) ? 'соперников пока нет' : 'выпустите первую модель'}
       </span>
     );
   }
   return (
-    <div className="ar-strip" title={raceTitle(st.metric)}>
+    <div className="ar-strip" title={raceTitle(s, st.metric)}>
       <div className="ar-place">
         <span className="ar-k">{raceName(st.metric)}</span>
         <span className={`ar-r${st.rank === 1 ? ' first' : ''}`}>

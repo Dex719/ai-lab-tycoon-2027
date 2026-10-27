@@ -16,7 +16,7 @@ import { researchDaysLeft, rpPerDay, TECHS, techCost } from '../sim/research';
 import { CLIENTS } from '../data/clients';
 import { benchDef } from '../sim/benchmarks';
 import { openChoices } from '../sim/events';
-import { ARENA_PLACE_TITLE } from './arena';
+import { arenaPlaceTitle } from './arena';
 import { formatDateShort } from '../sim/time';
 import { trainingPoolPerRun } from '../sim/training';
 import type { GameState } from '../sim/types';
@@ -214,7 +214,7 @@ function Goal({ s, open }: { s: GameState; open: (id: WindowId | WindowAlias) =>
   const first = race?.rank === 1;
   const near = race ? (first ? race.below : race.above) : null;
   return (
-    <div className={`side-race${first ? ' first' : ''}`} title={ARENA_PLACE_TITLE} onClick={() => open('analytics')}>
+    <div className={`side-race${first ? ' first' : ''}`} title={arenaPlaceTitle(s)} onClick={() => open('analytics')}>
       {race && <span className="sr-place">{race.rank}-е</span>}
       <span className="sr-txt">
         <span className="sr-k">{race ? `Место: ${raceName(race.metric)}` : 'Гонка'}</span>

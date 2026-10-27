@@ -5,6 +5,8 @@ import type { Allocation, ChainTech, DomainId, HypeOwner, SegmentDef, SegmentId,
 
 export const START_DATE = '2017-01-01';
 export const END_DATE = '2024-12-31';
+/** Конец длинной партии (настройка «Конец партии»). */
+export const END_DATE_2027 = '2027-12-31';
 export const START_CASH = 3_000_000;
 export const START_REPUTATION = 20;
 /** «Навсегда»: untilDay модификаторов и перерывов ходов соперников. Живёт здесь, а не в events.ts, потому что

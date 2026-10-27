@@ -27,7 +27,7 @@ import { cancelTraining, reviewReason, reviewTerms, startReview, startTraining }
 import { refreshCandidates } from './staff';
 // Действия окна «Команда».
 export { fireEmployee, hireCandidate, promoteEmployee, trainEmployee } from './staff';
-import type { ChallengeId, CofounderId, CountryId, GameState, Result, WorldModId } from './types';
+import type { ChallengeId, CofounderId, CountryId, EndYear, GameState, Result, WorldModId } from './types';
 
 /** Новая игра: сложность из главного меню ставит модификаторы аренды и разоблачения навсегда (только Лёгкая и Сложная). */
 export function newGame(
@@ -35,9 +35,9 @@ export function newGame(
   seed: number,
   difficulty: Difficulty = 'normal',
   country?: CountryId,
-  extra: { challenges?: readonly ChallengeId[]; worldMods?: readonly WorldModId[]; cofounder?: CofounderId } = {},
+  extra: { challenges?: readonly ChallengeId[]; worldMods?: readonly WorldModId[]; cofounder?: CofounderId; endYear?: EndYear } = {},
 ): GameState {
-  const s = createInitialState(labName, seed, difficulty);
+  const s = createInitialState(labName, seed, difficulty, extra.endYear ?? 2024);
   applyDifficultyModifiers(s);
   if (country) applyCountryStart(s, country);
   applyChallenges(s, extra.challenges ?? [], extra.worldMods ?? []);
@@ -49,7 +49,7 @@ export function newGame(
     title: `Лаборатория «${s.labName}» основана`,
     body:
       (country ? `Штаб-квартира: ${COUNTRIES[country].city}, ${COUNTRIES[country].name}. ${countryPerks(country)} ` : '') +
-      'Капитал: $3 млн. Цель: к концу 2024 года занять 1-е место на «Арене». ' +
+      `Капитал: $3 млн. Цель: к концу ${s.endYear ?? 2024} года занять 1-е место на «Арене». ` +
       'Сначала арендуйте видеокарты в окне «Мощности». ' +
       'Конкуренты опубликуют механизм внимания в июне 2017 года. Лаборатория может изучить его раньше в окне «Исследования». ' +
       'Первый доход дают тендеры в окне «Контракты». Заявку подают выпущенной моделью.',

@@ -27,7 +27,7 @@ import {
 } from '../../sim/constants';
 import { hasChallenge } from '../../sim/challenges';
 import { countryOf, theftChance, theftFine, theftPulls, theftRepLoss } from '../../sim/country';
-import { END_DAY, formatDate, formatDateShort, yearOf } from '../../sim/time';
+import { formatDate, formatDateShort, gameEndDay, yearOf } from '../../sim/time';
 import { arenaStanding, bestElo, rivalsSellByApi } from '../../sim/leaderboard';
 import { refContext, refPrice, subsOpen } from '../../sim/market';
 import { CONTEXT_MAX_LEVEL, contextLabel, maxContext } from '../../sim/research';
@@ -390,7 +390,7 @@ function RunningBar({ s, t }: { s: GameState; t: TrainingRun }) {
   const p = t.plan;
   const frac = t.flopTotal > 0 ? Math.min(1, t.flopDone / t.flopTotal) : 0;
   const eta = runEta(s, t);
-  const late = eta !== null && s.day + eta > END_DAY;
+  const late = eta !== null && s.day + eta > gameEndDay(s);
   const waiting = t.failed || awaitingEvent(s, 'training-fail');
   const labelers = labelersCost(p); // оплачены при старте, при отмене не возвращаются
   const summary = [`${fmtParams(p.paramsB)} параметров`, `${fmtTokens(p.tokensB)} токенов`, p.rlhf ? 'RLHF' : '']
@@ -495,7 +495,7 @@ function Hero(props: { s: GameState; est: Est | null; open: OpenFn }) {
     );
   }
   const { days, power, rentDay, cost } = projectNumbers(s, est);
-  const late = days !== null && s.day + days > END_DAY;
+  const late = days !== null && s.day + days > gameEndDay(s);
   const overhead = trainOverhead(s.day);
   const fc = est.forecast;
   const bestMine = bestElo(s, 'player');

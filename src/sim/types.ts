@@ -542,6 +542,10 @@ export interface YearlyState {
   lastFired: Record<string, number>; // id случайного события -> день последнего письма
 }
 
+/** Конец партии: 31.12.2024 или 31.12.2027 (настройка новой игры). */
+export type EndYear = 2024 | 2027;
+export const END_YEARS: readonly EndYear[] = [2024, 2027];
+
 export interface GameState {
   version: 1;
   seed: number;
@@ -610,6 +614,8 @@ export interface GameState {
   tutorial: { step: number; active: boolean };
   /** Сложность выбирается в главном меню и не меняется за игру (rivalry.DIFFICULTY). */
   difficulty: Difficulty;
+  /** Конец партии: 31.12.2024 или 31.12.2027 (time.gameEndDay). Нет поля - 2024. */
+  endYear?: EndYear;
   /** Страна лаборатории (sim/country.ts); нет в старых сохранениях - без особенностей страны. */
   country?: CountryId;
   /** Испытания и условия мира, выбранные в новой игре (sim/challenges.ts); нет - обычная партия. */

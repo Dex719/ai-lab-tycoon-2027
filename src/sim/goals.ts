@@ -17,6 +17,10 @@ import { bestRank, playerShare, releasedInYear, yearExpense, yearRevenue } from 
 export const GOALS_PER_YEAR = 3;
 /** Последний год с итогами: 31.12.2024 игра заканчивается своим окном. */
 export const LAST_REVIEW_YEAR = 2023;
+/** Последний год с итогами: в партии до 2027 года - 2026, иначе 2023. */
+export function lastReviewYear(s: Pick<GameState, 'endYear'>): number {
+  return (s.endYear ?? 2024) - 1;
+}
 
 export { rewardMoney, rewardText };
 
@@ -210,7 +214,7 @@ export function yearEnd(s: GameState): void {
   const day = dayToDate(s.day);
   if (day.month !== 12 || s.yearly.year !== day.year) return;
   checkGoals(s, true, true);
-  if (day.year > LAST_REVIEW_YEAR) return;
+  if (day.year > lastReviewYear(s)) return;
   const review = buildReview(s, day.year);
   riskPenalties(s, day.year);
   s.yearly.reviews.push(review);

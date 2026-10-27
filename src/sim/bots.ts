@@ -17,7 +17,7 @@ import { redTeamCost, startRedTeam } from './redteam';
 import { botPriceReflex } from './rivalry';
 import type { Difficulty } from './rivalry';
 import { advanceDay } from './tick';
-import { END_DAY } from './time';
+import { gameEndDay } from './time';
 import {
   archFor,
   arenaElo,
@@ -33,7 +33,7 @@ import {
   trainingPoolPerRun,
   trainOverhead,
 } from './training';
-import type { Allocation, GameState, GpuId, TechId, TrainingPlan } from './types';
+import type { Allocation, EndYear, GameState, GpuId, TechId, TrainingPlan } from './types';
 
 export type BotKind = 'idle' | 'reasonable' | 'strong' | 'benchmaxx';
 
@@ -44,6 +44,7 @@ export type BotKind = 'idle' | 'reasonable' | 'strong' | 'benchmaxx';
  */
 export interface BotOptions {
   playerSystems?: boolean;
+  endYear?: EndYear;
 }
 
 interface BotProfile {
@@ -132,7 +133,7 @@ function contractPayoutsDue(s: GameState, horizon: number): number {
  * сюда не идёт: разовую оплату контракта бот «проедал» арендой и уходил в минус.
  */
 function runwayRentPerDay(s: GameState): number {
-  const horizon = Math.max(BOT_RUNWAY_DAYS, Math.min(daysToRound(s), END_DAY - s.day));
+  const horizon = Math.max(BOT_RUNWAY_DAYS, Math.min(daysToRound(s), gameEndDay(s) - s.day));
   // Деньги раунда на переговорах придут к закрытию: на горизонт до него их считать нельзя, после - можно.
   const roundMoney = s.round && s.round.closeDay <= s.day + horizon ? s.round.money : 0;
   const perDay = Math.min(s.cash / BOT_RUNWAY_DAYS, (s.cash + roundMoney + contractPayoutsDue(s, horizon)) / horizon);
@@ -277,7 +278,7 @@ function manageTraining(s: GameState, p: BotProfile, opts: BotOptions): void {
   const trainPool = Math.max(pool(s, 'training'), totalH100e(s) * 0.55);
   if (trainPool <= 0) return;
   // Последний проект растягивается до конца игры: модель, которая не успеет выйти, никому не нужна.
-  const daysLeft = END_DAY - s.day;
+  const daysLeft = gameEndDay(s) - s.day;
   if (daysLeft < BOT_MIN_TRAIN_DAYS) return;
   const trainDays = daysLeft < 1.5 * p.trainDays ? daysLeft - 3 : p.trainDays;
   const flop = trainPool * TRAIN_FLOP_PER_H100E_DAY * trainDays;
@@ -383,14 +384,16 @@ export function botChoice(s: GameState, eventId: string | undefined): number {
   const perDay = trainingPoolPerRun(s) * TRAIN_FLOP_PER_H100E_DAY;
   if (perDay <= 0) return 0;
   const daysAfterRollback = (t.flopTotal - t.flopDone + FAIL_ROLLBACK * t.flopTotal) / perDay;
-  return daysAfterRollback > END_DAY - s.day - 3 ? 1 : 0;
+  return daysAfterRollback > gameEndDay(s) - s.day - 3 ? 1 : 0;
 }
 
 /** Прогнать всю игру ботом. Выбор в почте - botChoice. Опоры баланса считаются на Обычной сложности. */
 export function runBot(kind: BotKind, seed: number, maxDays = 4000, difficulty: Difficulty = 'normal', opts: BotOptions = {}): BotResult {
-  const s = newGame('Бот', seed, difficulty);
+  const s = newGame('Бот', seed, difficulty, undefined, { endYear: opts.endYear });
   let days = 0;
-  while (!s.outcome && days < maxDays) {
+  // Партия до 2027 года: 2017-2027 - 4017 дней, по умолчанию лимит 4000 не хватает.
+  const limit = opts.endYear === 2027 ? Math.max(maxDays, 4200) : maxDays;
+  while (!s.outcome && days < limit) {
     // Отложенные мелкие письма бот тоже разбирает сразу: как раньше, когда они ставили игру на паузу.
     const pending = pendingChoice(s) ?? openChoices(s)[0] ?? null;
     if (pending) {

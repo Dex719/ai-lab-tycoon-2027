@@ -21,7 +21,7 @@ import { randomEventDay } from './randomEvents';
 import { progressDay as researchDay } from './research';
 import { marketRivals, releaseDue } from './rivals';
 import { rivalEloIn, rivalPriceIn, rivalryDay, rivalryMonth } from './rivalry';
-import { dayToDate, END_DAY, isMonthStart } from './time';
+import { dayToDate, gameEndDay, isMonthStart } from './time';
 import { monthlyTheftSuits } from './country';
 import { milestonesMonth } from './milestones';
 import { recordsMonth } from './records';
@@ -137,7 +137,7 @@ export function advanceDay(s: GameState): void {
   }
 
   if (s.outcome) return; // банкротство
-  if (s.day >= END_DAY) {
+  if (s.day >= gameEndDay(s)) {
     // Победа - 1-е место на «Арене» среди моделей, доступных по API, в последний день игры.
     s.outcome = playerBestArenaRank(s) === 1 ? 'victory' : 'finished';
     return;

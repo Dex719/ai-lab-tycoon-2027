@@ -611,6 +611,8 @@ const OPTIONAL_FIELDS = new Set([
   'infleksion', 'charakter',
   // Рекорды лаборатории (sim/records.ts) появились позже.
   'records',
+  // Конец партии на выбор появился позже: без поля сохранение читается как 2024 год (deserialize).
+  'endYear',
   'quests', 'param', 'results', 'duel', 'from', 'staff', 'retainedUntil', 'potential', 'lastCourseDay', 'course', 'incoming', 'held', 'round', 'heldPrice', 'stopped',
 ]);
 /** Необязательные поля по полному пути: имя поля (modelId, price) в других местах обязательно. */

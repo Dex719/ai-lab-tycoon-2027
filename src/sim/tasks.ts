@@ -8,7 +8,7 @@ import { capitalize, giveReward, rewardShort, rewardText } from '../data/questKi
 import { addMail } from './events';
 import { nextRandom, randInt } from './rng';
 import { endSentence } from './text';
-import { yearOf } from './time';
+import { gameEndDay, yearOf } from './time';
 import type { GameState, TaskState } from './types';
 
 /** Сколько задач идёт сразу. */
@@ -106,7 +106,7 @@ function spawn(s: GameState): void {
   for (const def of TASKS) {
     if (groups.has(def.group) || def.kind === last) continue;
     const plan = def.make(s, rnd);
-    if (plan && plan.days > 0) options.push({ def, plan });
+    if (plan && plan.days > 0 && s.day + plan.days <= gameEndDay(s)) options.push({ def, plan });
   }
   if (options.length === 0) {
     q.nextTaskDay = s.day + 7; // нечего предложить: посмотрим через неделю

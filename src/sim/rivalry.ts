@@ -19,7 +19,7 @@ import { minPrice, refContext, refPrice } from './market';
 import { contextLabel, yearsEarly } from './research';
 import { findRivalDef, rivalDay, rivalPrice, rivalTier } from './rivals';
 import { nextRandom } from './rng';
-import { byYear, dateToDay, dayToDate, END_DAY, formatDate, yearOf } from './time';
+import { byYear, dateToDay, dayToDate, formatDate, gameEndDay, yearOf } from './time';
 import { modelScore } from './training';
 import { LAB_IDS } from './types';
 import type { BenchmarkId, GameState, HypeOwner, LabId, Modifier, ModifierKind, PlayerModel, RivalModelDef, SegmentId, Tier } from './types';
@@ -663,7 +663,7 @@ function cheapShockCount(s: RivalryGame): number {
 /** Можно ли выпустить ещё одну ответную модель: не в последние 90 дней игры, лимит на лабораторию не исчерпан. */
 /** Ответная модель разрешена: в день at (по умолчанию сегодня) ещё не тихий конец игры и лимит лаборатории не выбран. */
 function extrasAllowed(s: RivalryGame, lab: LabId, at = s.day): boolean {
-  return at <= END_DAY - QUIET_END_DAYS && s.rivalry.extraCount[lab] < DIFFICULTY[s.difficulty].extraPerLab;
+  return at <= gameEndDay(s) - QUIET_END_DAYS && s.rivalry.extraCount[lab] < DIFFICULTY[s.difficulty].extraPerLab;
 }
 
 /** Через сколько дней после слуха исполняется ход (schedule). */
@@ -1202,7 +1202,7 @@ function allowedShift(s: RivalryGame, def: RivalModelDef, wanted: number): numbe
 /** Прибавка Эло модели каталога: лимиты на модель и на лабораторию, ноль в последние 90 дней игры. */
 function allowedEloAdd(s: RivalryGame, def: RivalModelDef, wanted: number, releaseDay: number): number {
   const diff = DIFFICULTY[s.difficulty];
-  if (releaseDay > END_DAY - QUIET_END_DAYS) return 0;
+  if (releaseDay > gameEndDay(s) - QUIET_END_DAYS) return 0;
   return Math.max(0, Math.min(Math.round(wanted), diff.eloAddCap, diff.eloAddLabCap - labEloAddTotal(s, def.lab)));
 }
 

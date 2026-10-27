@@ -10,7 +10,8 @@ import { valuation } from '../sim/investors';
 import { leaderboard, rivalsSellByApi } from '../sim/leaderboard';
 import { DIFFICULTY } from '../sim/rivalry';
 import { subsOpen } from '../sim/market';
-import { ARENA_PLACE_TITLE, bestArenaPlace } from './arena';
+import { arenaPlaceTitle, bestArenaPlace } from './arena';
+import { endYearOf } from './endText';
 import { formatDate } from '../sim/time';
 import type { GameState, MonthRecord } from '../sim/types';
 import { useModalFocus } from './components/common';
@@ -94,12 +95,12 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
   const months = Number.isFinite(s.monthsFirst) ? s.monthsFirst : 0;
   const win = s.outcome === 'victory';
   const bankrupt = s.outcome === 'bankrupt';
-  const title = win ? 'Победа' : bankrupt ? 'Банкротство' : 'Конец 2024 года';
+  const title = win ? 'Победа' : bankrupt ? 'Банкротство' : `Конец ${endYearOf(s)} года`;
   const lead = win
-    ? `Модель лаборатории «${s.labName}» - первая среди моделей в продаже 31 декабря 2024 года.`
+    ? `Модель лаборатории «${s.labName}» - первая среди моделей в продаже 31 декабря ${endYearOf(s)} года.`
     : bankrupt
       ? `Лаборатория «${s.labName}» закрылась ${formatDate(s.day)}: деньги были в минусе 60 дней подряд.`
-      : 'Партия закончилась 31 декабря 2024 года.'; // место уже крупно в заголовке
+      : `Партия закончилась 31 декабря ${endYearOf(s)} года.`; // место уже крупно в заголовке
   const history = s.finance.history;
   const revenue = history.reduce((sum, h) => sum + revenueOf(h), 0);
   const places = history.map((h) => h.placeEnd).filter((p): p is number => typeof p === 'number');
@@ -155,7 +156,7 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
           <div className="end-head">
             {win && <IconTrophy size={44} className="end-cup" />}
             <div className="end-head-t">
-              <span className="end-place" title={ARENA_PLACE_TITLE}>
+              <span className="end-place" title={arenaPlaceTitle(s)}>
                 {rank !== null ? `${rank}-е место` : 'Без места'}
                 <small>на «Арене»</small>
               </span>

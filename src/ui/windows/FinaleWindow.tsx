@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { LABS } from '../../data/labs';
 import {
-  FINALE_START,
+  finaleStart,
   finaleThreats,
   playerBestApi,
   startUpdate,
@@ -13,7 +13,7 @@ import {
   type FinaleThreat,
 } from '../../sim/finale';
 import { arenaStanding, type ArenaStanding } from '../../sim/leaderboard';
-import { dayToDate, END_DAY, formatDate, formatDateShort } from '../../sim/time';
+import { dayToDate, formatDate, formatDateShort, gameEndDay } from '../../sim/time';
 import type { GameState, HypeOwner, PlayerModel } from '../../sim/types';
 import { ConfirmDialog, GuardButton, ProgressBar } from '../components/common';
 import { fmtDays, fmtInt, fmtMoney } from '../format';
@@ -74,9 +74,10 @@ function mineSteps(s: GameState): { day: number; elo: number }[] {
     }
     return best;
   };
-  const days = new Set<number>([FINALE_START]);
-  for (const m of s.models) if (m.releasedDay !== null && m.releasedDay > FINALE_START && m.releasedDay <= s.day) days.add(m.releasedDay);
-  for (const d of done) if (d.day > FINALE_START && d.day <= s.day) days.add(d.day);
+  const start = finaleStart(s);
+  const days = new Set<number>([start]);
+  for (const m of s.models) if (m.releasedDay !== null && m.releasedDay > start && m.releasedDay <= s.day) days.add(m.releasedDay);
+  for (const d of done) if (d.day > start && d.day <= s.day) days.add(d.day);
   return [...days]
     .sort((a, b) => a - b)
     .map((day) => ({ day, elo: at(day) }))
@@ -104,8 +105,8 @@ function useWidth<T extends HTMLElement>(fallback: number): [RefObject<T | null>
 
 function Timeline({ s, threats, mine, planned, width }: { s: GameState; threats: FinaleThreat[]; mine: PlayerModel | null; planned: { day: number; elo: number } | null; width: number }) {
   const CW = width;
-  const x0 = FINALE_START;
-  const x1 = END_DAY;
+  const x0 = finaleStart(s);
+  const x1 = gameEndDay(s);
   const steps = mineSteps(s);
   const values = threats.map((t) => t.elo);
   for (const p of steps) values.push(p.elo);
@@ -208,7 +209,7 @@ export default function FinaleWindow({ s }: WindowProps) {
   const [confirm, setConfirm] = useState(false);
   const chosen = models.find((m) => m.id === pick) ?? models.find((m) => m.id === mine?.id) ?? models[0] ?? null;
   const quote = chosen ? updateQuote(s, chosen.id) : null;
-  const daysLeft = Math.max(0, END_DAY - s.day);
+  const daysLeft = Math.max(0, gameEndDay(s) - s.day);
   const coming = threats.filter((t) => !t.done);
   const next = coming[0] ?? null;
   const topComing = coming.reduce<FinaleThreat | null>((b, t) => (!b || t.elo > b.elo ? t : b), null);
@@ -233,7 +234,7 @@ export default function FinaleWindow({ s }: WindowProps) {
         <div className="kv fn-kv-top">
           <span>До финала</span>
           <span className={daysLeft <= 30 && !s.outcome ? 'bad' : undefined}>
-            {s.outcome ? 'партия окончена' : `${fmtDays(daysLeft)}, итоги 31.12.2024`}
+            {s.outcome ? 'партия окончена' : `${fmtDays(daysLeft)}, итоги ${formatDateShort(gameEndDay(s))}`}
           </span>
           <span>{st && st.rank > 1 ? `До ${st.rank - 1}-го места` : 'Отрыв от второго'}</span>
           <span>
@@ -354,8 +355,8 @@ export default function FinaleWindow({ s }: WindowProps) {
                 <span>Стоимость</span>
                 <span>{fmtMoney(quote.cost)}</span>
                 <span>Срок</span>
-                <span className={quote.endDay > END_DAY ? 'bad' : undefined}>
-                  {fmtDays(quote.days)}, {quote.endDay > END_DAY ? 'не успеет до 31.12.2024' : `до ${formatDateShort(quote.endDay)}`}
+                <span className={quote.endDay > gameEndDay(s) ? 'bad' : undefined}>
+                  {fmtDays(quote.days)}, {quote.endDay > gameEndDay(s) ? `не успеет до ${formatDateShort(gameEndDay(s))}` : `до ${formatDateShort(quote.endDay)}`}
                 </span>
                 <span>Доработок модели</span>
                 <span>
