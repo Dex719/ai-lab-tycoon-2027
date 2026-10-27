@@ -8,8 +8,8 @@ import { bestElo } from '../sim/leaderboard';
 import { subsOpen } from '../sim/market';
 import { techCost } from '../sim/research';
 import { rivalDayIn, rivalEloIn } from '../sim/rivalry';
-import { formatDate } from '../sim/time';
-import { RIVAL_MODELS } from './catalog';
+import { formatDate, gameEndDay } from '../sim/time';
+import { inGame, RIVAL_MODELS } from './catalog';
 import type { CountryId, GameState, LabId, RivalModelDef, SegmentId } from '../sim/types';
 import type { EventChoiceDef, EventDef } from './events';
 import { addHype, addRep, amount, fixUnit, grant, pay, roll, usd, windowFrom } from './eventKit';
@@ -238,6 +238,7 @@ export function leakTarget(s: GameState): { def: RivalModelDef; day: number } | 
   const released = new Set([...s.rivalsReleased, ...(s.rivalsRetired ?? [])]);
   let best: { def: RivalModelDef; day: number } | null = null;
   for (const def of RIVAL_MODELS) {
+    if (!inGame(def, gameEndDay(s))) continue;
     if (!def.api || def.announcedOnly || released.has(def.id)) continue;
     const day = rivalDayIn(s, def);
     if (day < s.day + 60 || day > s.day + 240) continue;

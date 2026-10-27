@@ -1,6 +1,6 @@
 // Таблица бенчмарков и Арена: строки, места, шумиха выпуска, насыщение (FR-5, FR-6). TSK-007.
 
-import { RIVAL_MODELS } from '../data/catalog';
+import { inGame, RIVAL_MODELS } from '../data/catalog';
 import { activeBenchmarks, benchDef, capFromScore, introducedBenchmarks } from './benchmarks';
 import { HYPE_ARENA_TOP_BONUS, HYPE_RANK_BONUS } from './constants';
 import { addMail } from './events';
@@ -255,6 +255,7 @@ export function rivalsSellByApi(s: GameState): boolean {
 export function expectedLeaderElo(s: GameState): number {
   let best = 0;
   for (const def of RIVAL_MODELS) {
+    if (!inGame(def, gameEndDay(s))) continue;
     if (!rivalInRace(def) || rivalDay(def) > gameEndDay(s)) continue;
     if (def.arenaElo > best) best = def.arenaElo;
   }

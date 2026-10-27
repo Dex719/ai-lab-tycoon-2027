@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BENCHMARKS } from '../data/benchmarks';
 import { RIVAL_MODELS } from '../data/catalog';
+
+// Каталог до конца 2024 года: модели 2025-2027 в партии 2024 года не выходят (тесты таблицы на 31.12.2024).
+const CATALOG_2024 = RIVAL_MODELS.filter((m) => m.released <= '2024-12-31');
 import { benchScore } from './benchmarks';
 import { HYPE_ARENA_TOP_BONUS, HYPE_RANK_BONUS } from './constants';
 import {
@@ -159,9 +162,9 @@ describe('leaderboard: строки', () => {
   });
 
   it('все вышедшие бенчмарки есть в строке, ни одного лишнего', () => {
-    const s = makeState('2024-12-31', RIVAL_MODELS.map((m) => m.id));
+    const s = makeState('2024-12-31', CATALOG_2024.map((m) => m.id));
     const rows = leaderboard(s);
-    expect(rows).toHaveLength(RIVAL_MODELS.length);
+    expect(rows).toHaveLength(CATALOG_2024.length);
     for (const row of rows) {
       expect(Object.keys(row.scores).sort(), row.name).toEqual([...BENCHMARK_IDS].sort());
       for (const sc of Object.values(row.scores)) expect(Number.isFinite(sc.value)).toBe(true);
@@ -169,7 +172,7 @@ describe('leaderboard: строки', () => {
   });
 
   it('работает быстро: сотня вызовов по полному каталогу', () => {
-    const s = makeState('2024-12-31', RIVAL_MODELS.map((m) => m.id));
+    const s = makeState('2024-12-31', CATALOG_2024.map((m) => m.id));
     s.models = [withCaps('p1', 90, 1300, s.day)];
     const t0 = performance.now();
     for (let i = 0; i < 100; i++) {
@@ -301,20 +304,20 @@ describe('marketArenaRank', () => {
   });
 
   it('без API не считаются: только открытые веса, только показанные, только чат', () => {
-    const s = makeState('2024-12-31', RIVAL_MODELS.map((m) => m.id));
+    const s = makeState('2024-12-31', CATALOG_2024.map((m) => m.id));
     expect(marketArenaRank(s, rival('bort'))).toBeNull(); // открытые веса, без API
     expect(marketArenaRank(s, rival('meeno'))).toBeNull(); // только показали
     expect(marketArenaRank(s, rival('chatgtp'))).toBeNull(); // только чат
     expect(marketArenaRank(s, rival('gemeni-exp-1206'))).toBeNull(); // Эло 1374, но без API
     // Самая сильная модель с API - первая.
     expect(marketArenaRank(s, rival('gemeni-2-0-flesh'))).toBe(1);
-    const apiIds = RIVAL_MODELS.filter((m) => m.api && !m.announcedOnly).map((m) => m.id);
+    const apiIds = CATALOG_2024.filter((m) => m.api && !m.announcedOnly).map((m) => m.id);
     for (const id of apiIds) expect(marketArenaRank(s, rival(id)), id).not.toBeNull();
-    for (const m of RIVAL_MODELS) if (!m.api || m.announcedOnly) expect(marketArenaRank(s, rival(m.id)), m.id).toBeNull();
+    for (const m of CATALOG_2024) if (!m.api || m.announcedOnly) expect(marketArenaRank(s, rival(m.id)), m.id).toBeNull();
   });
 
   it('модель игрока на API, равная лучшей модели с API по Эло, но вышедшая позже, - вторая; сильнее - первая', () => {
-    const s = makeState('2024-12-31', RIVAL_MODELS.map((m) => m.id));
+    const s = makeState('2024-12-31', CATALOG_2024.map((m) => m.id));
     const top = expectedLeaderElo(s);
     s.models = [withCaps('p1', 90, top, s.day)];
     expect(marketArenaRank(s, mine('p1'))).toBe(2);
@@ -331,7 +334,7 @@ describe('expectedLeaderElo', () => {
       ...RIVAL_MODELS.filter((m) => m.api && !m.announcedOnly && dateToDay(m.released) <= dateToDay('2024-12-31')).map((m) => m.arenaElo),
     );
     expect(expectedLeaderElo(makeState('2017-01-01'))).toBe(expected);
-    expect(expectedLeaderElo(makeState('2024-12-31', RIVAL_MODELS.map((m) => m.id)))).toBe(expected);
+    expect(expectedLeaderElo(makeState('2024-12-31', CATALOG_2024.map((m) => m.id)))).toBe(expected);
     expect(expected).toBe(1356); // Gemeni 2.0 Flesh
     // Модели без API в планку не входят, хотя на Арене они выше.
     expect(Math.max(...RIVAL_MODELS.map((m) => m.arenaElo))).toBeGreaterThan(expected);
@@ -601,7 +604,7 @@ describe('updateSaturation', () => {
   });
 
   it('полный каталог: к концу игры насыщены пять бенчмарков, GPQE и SWE-banch ещё живы', () => {
-    const s = makeState('2024-12-31', RIVAL_MODELS.map((m) => m.id));
+    const s = makeState('2024-12-31', CATALOG_2024.map((m) => m.id));
     updateSaturation(s);
     const done = BENCHMARK_IDS.filter((id) => s.benchmarks[id].saturated);
     expect(done.sort()).toEqual(['glue', 'gsm8k', 'humaneval', 'mmlu', 'squad']);

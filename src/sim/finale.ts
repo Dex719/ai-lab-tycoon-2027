@@ -10,7 +10,7 @@
 // - ответ игрока - доработка модели (UPDATE_*), новая модель или своя цена; доработка всегда сильнее запаса рывка.
 
 import { LABS } from '../data/labs';
-import { RIVAL_MODELS } from '../data/catalog';
+import { inGame, RIVAL_MODELS } from '../data/catalog';
 import { addMail } from './events';
 import { spend } from './finance';
 import { marketArenaRank, rivalInRace } from './leaderboard';
@@ -86,6 +86,8 @@ export const UPDATE_GAIN: readonly number[] = [10, 9];
 /** Стоимость первой доработки по уровню модели; вторая дороже в UPDATE_SECOND_MULT раза. */
 export const UPDATE_COST: Record<Tier, number> = { flagship: 60e6, mid: 30e6, light: 15e6 };
 const UPDATE_SECOND_MULT = 1.5;
+/** В партии до 2027 года деньги в пять раз больше (выручка лабораторий к финалу): доработка дороже во столько же раз. */
+export const UPDATE_COST_MULT_2027 = 5;
 
 const LAB_NAME = new Map<LabId, string>(LABS.map((l) => [l.id, l.name]));
 
@@ -169,6 +171,7 @@ function candidateOf(s: GameState, lab: LabId, playerElo: number, def: FinaleDef
     if (m.lab !== lab || released.has(m.id) || !rivalInRace(m) || m.announcedOnly) continue;
     const day = rivalDayIn(s, m);
     if (day > gameEndDay(s)) continue;
+    if (!inGame(m, gameEndDay(s))) continue;
     const base = rivalEloIn(s, m);
     if (base >= playerElo) return null; // выйдет и так выше игрока: её объявит announceCatalog
     if (STORY_LOCKED.has(m.id)) continue;
@@ -258,6 +261,7 @@ function announceCatalog(s: GameState): void {
   const released = new Set(s.rivalsReleased);
   for (const m of RIVAL_MODELS) {
     if (released.has(m.id) || f.announced.includes(m.id) || !rivalInRace(m) || m.announcedOnly) continue;
+    if (!inGame(m, gameEndDay(s))) continue;
     const day = rivalDayIn(s, m);
     if (day < firstCheck(s) || day > gameEndDay(s) || day - s.day > def.notice) continue;
     const elo = rivalEloIn(s, m);
@@ -339,7 +343,7 @@ export function updateQuote(s: GameState, modelId: string): UpdateQuote {
   const mult = hasTeam(s, 'posttrain') ? TEAM_UPDATE_MULT : 1;
   const gain = Math.round((UPDATE_GAIN[Math.min(nth, UPDATE_GAIN.length - 1)] ?? 0) * mult);
   const tier: Tier = m?.plan.tier ?? 'mid';
-  const cost = UPDATE_COST[tier] * (nth >= 1 ? UPDATE_SECOND_MULT : 1);
+  const cost = UPDATE_COST[tier] * (nth >= 1 ? UPDATE_SECOND_MULT : 1) * (s.endYear === 2027 ? UPDATE_COST_MULT_2027 : 1);
   const endDay = s.day + UPDATE_DAYS;
   const q: UpdateQuote = { nth, gain, cost, days: UPDATE_DAYS, endDay, error: null };
   const running = s.late?.finale.update;

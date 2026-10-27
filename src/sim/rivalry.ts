@@ -8,7 +8,7 @@
 import type { EventDef } from '../data/events';
 import { LABS } from '../data/labs';
 import { personalityOf } from '../data/labPersonalities';
-import { RIVAL_MODELS } from '../data/catalog';
+import { inGame, RIVAL_MODELS } from '../data/catalog';
 import { RIVAL_REACTIVE } from '../data/rivalReactive';
 import type { ReactiveTemplate } from '../data/rivalReactive';
 import { ALGO_HISTORY_START, ALGO_LEVEL_DAYS, CHOICE_DAYS, FOREVER, MARKET_MAX_AGE_DAYS, OVERHEAD_MONTHLY } from './constants';
@@ -566,8 +566,9 @@ function labCatalogBestElo(s: RivalryGame, lab: LabId): number {
   return best;
 }
 
-function labCatalogMaxContext(lab: LabId): number {
-  return RIVAL_MODELS.filter((m) => m.lab === lab).reduce((best, m) => Math.max(best, m.context), 0);
+/** Наибольший контекст моделей лаборатории, которые выходят к концу партии (endDay). */
+function labCatalogMaxContext(lab: LabId, endDay: number): number {
+  return RIVAL_MODELS.filter((m) => m.lab === lab && inGame(m, endDay)).reduce((best, m) => Math.max(best, m.context), 0);
 }
 
 /** Самая новая модель лаборатории с API на рынке. */
@@ -590,6 +591,7 @@ function nextCatalogModel(s: RivalryGame, lab: LabId, minAhead: number, maxAhead
   const released = new Set(s.rivalsReleased);
   let best: { def: RivalModelDef; day: number } | null = null;
   for (const def of RIVAL_MODELS) {
+    if (!inGame(def, gameEndDay(s))) continue;
     if (def.lab !== lab || !def.api || def.announcedOnly || STORY_LOCKED.has(def.id) || released.has(def.id)) continue;
     const day = rivalDayIn(s, def);
     if (day < s.day + minAhead || day > s.day + maxAhead) continue;
@@ -898,7 +900,7 @@ function flagshipTarget(s: RivalryGame, lab: LabId): RivalModelDef | null {
 function contextTarget(s: RivalryGame, lab: LabId): { def: RivalModelDef; context: number } | null {
   const def = nextCatalogModel(s, lab, 1, CONTEXT_MAX_AHEAD);
   if (!def || s.rivalry.overrides[def.id]?.context !== undefined) return null;
-  const cap = Math.min(CONTEXT_CAP, labCatalogMaxContext(lab));
+  const cap = Math.min(CONTEXT_CAP, labCatalogMaxContext(lab, gameEndDay(s)));
   const context = Math.min(cap, def.context * 4);
   if (context <= def.context) return null;
   return { def, context };
@@ -1330,7 +1332,7 @@ function execContext(s: RivalryGame, lab: LabId, modelId?: string): string | nul
   const diff = DIFFICULTY[s.difficulty];
   const target = modelId ? (findRivalDef(modelId) ?? null) : contextTarget(s, lab)?.def ?? null;
   if (target && target.lab === lab && !STORY_LOCKED.has(target.id) && !s.rivalsReleased.includes(target.id)) {
-    const cap = Math.min(CONTEXT_CAP, labCatalogMaxContext(lab));
+    const cap = Math.min(CONTEXT_CAP, labCatalogMaxContext(lab, gameEndDay(s)));
     const context = Math.min(cap, target.context * 4);
     if (context > target.context && s.rivalry.overrides[target.id]?.context === undefined) {
       const shift = allowedShift(s, target, 15 * diff.k);

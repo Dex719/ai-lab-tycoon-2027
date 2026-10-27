@@ -145,7 +145,10 @@ function bestScore(s: GameState, bid: BenchmarkId): number | null {
 }
 
 /** Типичная скорость исследований года (очков в день): по ней проверяется, что технология успевается за год. */
-const TYPICAL_RP: Record<number, number> = { 2017: 45, 2018: 70, 2019: 80, 2020: 150, 2021: 300, 2022: 450, 2023: 650, 2024: 1500 };
+const TYPICAL_RP: Record<number, number> = { 2017: 45, 2018: 70, 2019: 80, 2020: 150, 2021: 300, 2022: 450, 2023: 650, 2024: 1500,
+  // длинная партия 2025-2027: мощности растут, агенты ускоряют исследования
+  2025: 1800, 2026: 3500, 2027: 6000,
+};
 
 /** Выручка обычной партии за год: нижняя планка денежной цели. */
 const REVENUE_FLOOR: Record<number, number> = {
@@ -157,15 +160,19 @@ const REVENUE_FLOOR: Record<number, number> = {
   2022: 50_000_000,
   2023: 300_000_000,
   2024: 500_000_000,
+  // длинная партия 2025-2027
+  2025: 700_000_000,
+  2026: 1_200_000_000,
+  2027: 2_000_000_000,
 };
 
 /** Наибольший отрыв, при котором «удержать 1-е место до 31 декабря» ещё цель: 60 Эло или 3 балла теста. */
 const HOLD_MAX_LEAD = { arena: 60, bench: 3 } as const;
 
 /** Тендеров за год в обычной партии. */
-const TENDERS_BY_YEAR: Record<number, number> = { 2018: 2, 2019: 3, 2020: 4, 2021: 6, 2022: 8, 2023: 8, 2024: 8 };
+const TENDERS_BY_YEAR: Record<number, number> = { 2018: 2, 2019: 3, 2020: 4, 2021: 6, 2022: 8, 2023: 8, 2024: 8, 2025: 8, 2026: 8, 2027: 8 };
 
-const pickBy = <T>(table: Record<number, T>, year: number): T => table[Math.max(2017, Math.min(2024, year))] ?? table[2024];
+const pickBy = <T>(table: Record<number, T>, year: number): T => table[Math.max(2017, Math.min(2027, year))] ?? table[2024];
 
 function daysLeftInYear(s: GameState, year: number): number {
   return Math.max(1, dateToDay(`${year}-12-31`) - s.day + 1);

@@ -1,13 +1,13 @@
 // Модели соперников: способности по реальным баллам, оценки пропусков, выходы по календарю (FR-12). TSK-007.
 
 import { LABS } from '../data/labs';
-import { RIVAL_MODELS } from '../data/catalog';
+import { inGame, RIVAL_MODELS } from '../data/catalog';
 import { benchDef, benchScore, capFromScore, introducedBenchmarks } from './benchmarks';
 import { MARKET_MAX_AGE_DAYS, MARKET_MODELS_PER_LAB, REF_PRICE, RIVAL_TIER_ELO_GAP, RIVAL_TIER_PRICE_RATIO, TIER_SUBS_PRICE } from './constants';
 import { addMail } from './events';
 import { releaseHypeBonus } from './leaderboard';
 import { reactiveDefs, releaseShiftDays, rivalDayIn, rivalEloIn, rivalPriceIn } from './rivalry';
-import { byYear, dateToDay, lerpByDate, START_DAY, yearOf } from './time';
+import { byYear, dateToDay, gameEndDay, lerpByDate, START_DAY, yearOf } from './time';
 import { tierOf } from './training';
 import { DOMAINS, LAB_IDS } from './types';
 import type { BenchmarkId, Channel, DomainId, GameState, LabId, RivalModelDef, Tier } from './types';
@@ -336,6 +336,7 @@ export function releaseDue(s: GameState): void {
   // Модели ушедших лабораторий (retireLab) не выходят снова.
   const done = new Set([...s.rivalsReleased, ...(s.rivalsRetired ?? [])]);
   for (const def of RIVAL_MODELS) {
+    if (!inGame(def, gameEndDay(s))) continue;
     if (done.has(def.id) || rivalDayIn(s, def) > s.day) continue;
     releaseRival(s, def);
   }

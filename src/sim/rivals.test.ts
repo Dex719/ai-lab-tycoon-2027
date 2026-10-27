@@ -31,6 +31,9 @@ import { byYear, dateToDay, END_DAY, yearOf } from './time';
 import { BENCHMARK_IDS, DOMAINS, LAB_IDS } from './types';
 import type { BenchmarkId, RivalModelDef } from './types';
 
+// Каталог до конца 2024 года: модели 2025-2027 (rivalModels2025.ts) в партии 2024 года не выходят.
+const CATALOG_2024 = RIVAL_MODELS.filter((m) => m.released <= '2024-12-31');
+
 // ---------- Помощники ----------
 
 /** Новое состояние с полями соперников: до интеграции createInitialState их не задаёт. */
@@ -83,11 +86,11 @@ describe('каталог моделей соперников', () => {
     expect(new Set(RIVAL_MODELS.map((m) => m.gameName)).size).toBe(RIVAL_MODELS.length);
   });
 
-  it('даты в пределах 2016-06-01…2024-12-31 и идут по возрастанию, при равенстве - по лаборатории', () => {
+  it('даты в пределах 2016-06-01…2027-12-31 и идут по возрастанию, при равенстве - по лаборатории', () => {
     let prev: RivalModelDef | null = null;
     for (const m of RIVAL_MODELS) {
-      expect(m.released >= '2016-06-01' && m.released <= '2024-12-31', m.id).toBe(true);
-      expect(dateToDay(m.released), m.id).toBeLessThanOrEqual(END_DAY);
+      expect(m.released >= '2016-06-01' && m.released <= '2027-12-31', m.id).toBe(true);
+      expect(dateToDay(m.released), m.id).toBeLessThanOrEqual(dateToDay('2027-12-31'));
       if (prev) {
         const ok =
           prev.released < m.released ||
@@ -131,7 +134,7 @@ describe('каталог моделей соперников', () => {
         expect(v, `${m.id}.${bid}`).toBeGreaterThanOrEqual(0);
         expect(v, `${m.id}.${bid}`).toBeLessThanOrEqual(100);
       }
-      expect(Number.isFinite(m.arenaElo) && m.arenaElo >= 400 && m.arenaElo <= 1500, `${m.id} Эло`).toBe(true);
+      expect(Number.isFinite(m.arenaElo) && m.arenaElo >= 400 && m.arenaElo <= 1600, `${m.id} Эло (модели 2025-2027 - до 1560)`).toBe(true);
       for (const p of [m.priceIn, m.priceOut]) if (p !== null) expect(p, `${m.id} цена`).toBeGreaterThanOrEqual(0);
       if (m.paramsB !== null) expect(m.paramsB, `${m.id} размер`).toBeGreaterThan(0);
       expect(m.notes && m.notes.length > 0 && m.notes.length <= 120, `${m.id} заметка`).toBe(true);
@@ -377,10 +380,10 @@ describe('releaseDue', () => {
     const s = stateAt('2024-12-31');
     // Модели ушедших с рынка промежуточных лабораторий переходят в rivalsRetired.
     const all = [...s.rivalsReleased, ...(s.rivalsRetired ?? [])];
-    expect(all).toHaveLength(RIVAL_MODELS.length);
-    expect(new Set(all).size).toBe(RIVAL_MODELS.length);
+    expect(all).toHaveLength(CATALOG_2024.length);
+    expect(new Set(all).size).toBe(CATALOG_2024.length);
     const mails = s.mail.filter((m) => m.kind === 'rival');
-    expect(mails).toHaveLength(RIVAL_MODELS.length);
+    expect(mails).toHaveLength(CATALOG_2024.length);
     // Письма идут в порядке выхода.
     for (let i = 1; i < mails.length; i++) expect(mails[i].day).toBeGreaterThanOrEqual(mails[i - 1].day);
   });
@@ -805,7 +808,7 @@ describe('rivalTier (design market-v2, 3.1)', () => {
     expect(catalogEloFrontier(dateToDay('2018-06-10'))).toBe(0);
     expect(catalogEloFrontier(dateToDay('2018-06-11'))).toBe(byId('gtp-1').arenaElo);
     expect(catalogEloFrontier(dateToDay('2023-03-14'))).toBe(byId('gtp-4').arenaElo);
-    expect(catalogEloFrontier(END_DAY)).toBe(Math.max(...RIVAL_MODELS.map((m) => m.arenaElo)));
+    expect(catalogEloFrontier(END_DAY)).toBe(Math.max(...CATALOG_2024.map((m) => m.arenaElo)));
   });
 
   it('rivalSubsPrice: по уровню - лёгкая $10, средняя и флагман $20', () => {
