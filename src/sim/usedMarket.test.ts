@@ -2,10 +2,11 @@
 
 import { describe, expect, it } from 'vitest';
 import { GPUS } from '../data/gpus';
+import { findEvent } from '../data/events';
 import { USED_MODELS, USED_MODEL_IDS, USED_SELLERS } from '../data/usedGpus';
 import { newGame } from './actions';
 import { cheapestH100eDay, totalH100e } from './compute';
-import { applyChoice, openChoices, pendingChoice } from './events';
+import { applyChoice, openChoices, pendingChoice, triggerEvent } from './events';
 import { deserialize, serialize } from './save';
 import { staffEffect } from './staffEffects';
 import { advanceDay } from './tick';
@@ -334,5 +335,59 @@ describe('рынок б/у карт: подключение к игре', () => 
       runDays(loaded.state, 30);
       expect(loaded.state.usedMarket).toBeUndefined();
     }
+  });
+});
+
+describe('рынок б/у карт: письмо Гоши-перекупщика', () => {
+  /** Игра на 5 декабря 2017: письмо Гоши уже пришло (мелкое, отложенное, окно с 4 декабря). */
+  function gosha(seed: number): { s: GameState; id: string } {
+    const s = newGame('Тест', seed);
+    runTo(s, dateToDay('2017-12-05'));
+    const mail = s.mail.find((m) => m.eventId === 'early-gosha-mining');
+    expect(mail).toBeDefined();
+    return { s, id: mail!.id };
+  }
+
+  it('покупка: 18 000 долларов уходят в капитальные расходы, через 3 дня в серверной 24 карты 1080 Ti', () => {
+    const { s, id } = gosha(7);
+    const cash = s.cash;
+    const capex = s.finance.month.expense.capex;
+    expect(applyChoice(s, id, 0)).toEqual({ ok: true });
+    expect(s.finance.month.expense.capex - capex).toBe(18_000);
+    expect(s.cash).toBe(cash - 18_000);
+    runDays(s, 4);
+    const lots = s.usedMarket!.lots.filter((l) => l.model === 'gtx1080ti' && l.count === 24);
+    expect(lots).toHaveLength(1);
+    expect(lots[0].paid).toBe(18_000);
+  });
+
+  it('последний вариант («Отказаться») не меняет ни деньги, ни рынок', () => {
+    const { s, id } = gosha(8);
+    const def = findEvent('early-gosha-mining');
+    expect(def?.choices?.at(-1)?.label).toBe('Отказаться');
+    const cash = s.cash;
+    const capex = s.finance.month.expense.capex;
+    const market = JSON.stringify(s.usedMarket);
+    expect(applyChoice(s, id, def!.choices!.length - 1)).toEqual({ ok: true });
+    expect(s.cash).toBe(cash);
+    expect(s.finance.month.expense.capex).toBe(capex);
+    expect(JSON.stringify(s.usedMarket)).toBe(market);
+  });
+
+  it('торг: исход по жребию; сиды 1..20 дают и покупку, и отказ, одно зерно - один исход', () => {
+    const run = (seed: number) => {
+      const s = newGame('Тест', seed);
+      s.day = dateToDay('2017-12-04');
+      triggerEvent(s, 'early-gosha-mining');
+      const m = s.mail.find((x) => x.eventId === 'early-gosha-mining')!;
+      expect(applyChoice(s, m.id, 1)).toEqual({ ok: true });
+      const bought = (s.usedMarket?.deliveries ?? []).some((d) => d.count === 24 && d.paid === 14_400);
+      return { bought, lucky: m.outcome?.lucky ?? null };
+    };
+    const results = Array.from({ length: 20 }, (_, i) => run(i + 1));
+    expect(results.some((r) => r.bought)).toBe(true);
+    expect(results.some((r) => !r.bought)).toBe(true);
+    for (const r of results) expect(r.bought).toBe(r.lucky);
+    for (const seed of [1, 6, 13, 20]) expect(run(seed)).toEqual(results[seed - 1]);
   });
 });

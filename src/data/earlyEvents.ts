@@ -4,6 +4,7 @@
 
 import type { EventDef } from './events';
 import { addRep, grant, hasReleased, order, pay, roll, usd, windowFrom } from './eventKit';
+import { buyStoryLot } from '../sim/usedMarket';
 
 /** Отказ без последствий; последствие словами своё у каждого письма. */
 const decline = (story: string) => ({ label: 'Отказаться', hint: 'без изменений', story, apply: () => {} });
@@ -161,6 +162,37 @@ export const EARLY_EVENTS: EventDef[] = [
     takeStory: 'Государственный клиент появится в списке заказчиков',
     declineStory: 'Обращения разберёт другой подрядчик',
   }),
+  {
+    id: 'early-gosha-mining',
+    when: windowFrom('2017-12-04'),
+    mail: () => ({
+      kind: 'event',
+      title: 'Гоша-перекупщик предлагает видеокарты',
+      body:
+        'Гоша, перекупщик с рынка электроники, пишет: майнеры распродают фермы, у него 24 карты Fermi 1080 Ti. ' +
+        'Карты рабочие, но работали круглосуточно. Партию отдаст за ' +
+        usd(18_000) +
+        ', если забрать на этой неделе.',
+    }),
+    choices: [
+      {
+        label: 'Купить партию',
+        story: 'Карты после майнинга: дешевле аренды, но часть сломается раньше',
+        hint: `-${usd(18_000)}, 24 карты Fermi 1080 Ti через 3 дня`,
+        apply: (s) => buyStoryLot(s, { model: 'gtx1080ti', count: 24, price: 18_000, failPerMonth: 0.07, days: 3 }),
+      },
+      {
+        label: 'Торговаться',
+        story: 'Гоша может уступить, а может продать другому',
+        hint: `-${usd(14_400)} с шансом 50 %, иначе Гоша продаст другому`,
+        luck: { good: 'перекупщик уступил партию', bad: 'перекупщик продал карты другому' },
+        apply: (s) => {
+          if (roll(s, 0.5, true)) buyStoryLot(s, { model: 'gtx1080ti', count: 24, price: 14_400, failPerMonth: 0.07, days: 3 });
+        },
+      },
+      decline('Карты уйдут другому покупателю'),
+    ],
+  },
   contestEvent({
     id: 'early-contest-squat',
     date: '2018-02-12',

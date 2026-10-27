@@ -233,6 +233,25 @@ export function buyUsedLot(s: GameState, offerId: string): Result {
   return { ok: true };
 }
 
+/**
+ * Разовое предложение из письма (продавец без объявления в рынке): деньги уходят сразу, партия едет days дней.
+ * Лимит мест не проверяем: письмо приходит рано в игре, когда карт ещё нет. Обмана нет: продавец честный.
+ */
+export function buyStoryLot(s: GameState, opts: { model: UsedModelId; count: number; price: number; failPerMonth: number; days: number }): void {
+  const m = ensureUsedMarket(s);
+  spend(s, 'capex', opts.price);
+  m.deliveries.push({
+    id: `d${m.nextNum++}`,
+    seller: 'average',
+    model: opts.model,
+    count: opts.count,
+    paid: opts.price,
+    failPerMonth: opts.failPerMonth,
+    arriveDay: s.day + opts.days,
+    scam: false,
+  });
+}
+
 /** Партии, которые пришли сегодня: установлены в серверной или оказались кирпичами. */
 export function usedDeliveriesDay(s: GameState): void {
   const m = s.usedMarket;
