@@ -18,6 +18,7 @@ import { botPriceReflex } from './rivalry';
 import type { Difficulty } from './rivalry';
 import { advanceDay } from './tick';
 import { gameEndDay } from './time';
+import { agentsUnlocked, eraStarted } from './era';
 import {
   archFor,
   arenaElo,
@@ -83,7 +84,9 @@ const BOT_REVIEW_CASH_MULT = 3;
 const BOT_REDTEAM_HOLES = 3;
 
 // Новые технологии бот берёт после их исторической даты (без переплаты), в порядке дат.
-const BOT_HISTORIC_TECHS: readonly TechId[] = ['distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic'];
+const BOT_HISTORIC_TECHS: readonly TechId[] = ['distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic', 'agents'];
+// Эпоха 2025-2027: доля «Агенты» у ботов (до 2025 года и без исследования её нет).
+const BOT_AGENTS_SHARE = 0.15;
 
 export function nextTech(s: GameState): TechId {
   const done = (t: TechId) => s.research.done.includes(t);
@@ -231,11 +234,13 @@ function manageAlloc(s: GameState): void {
   if (total <= 0) return;
   const { api, subs } = serveShares(s, total);
   const contracts = Math.min(BOT_CONTRACTS_MAX_SHARE, loadNeed(activeLoad(s)) / total);
-  const rest = Math.max(0, 1 - api - subs - contracts);
+  const agents = eraStarted(s) && agentsUnlocked(s) ? BOT_AGENTS_SHARE : 0;
+  const rest = Math.max(0, 1 - api - subs - contracts - agents);
   const a: Allocation =
     s.trainings.length > 0
       ? { training: rest * 0.7, experiments: rest * 0.3, contracts, api, subs }
       : { training: 0, experiments: rest, contracts, api, subs };
+  if (agents > 0) a.agents = agents;
   setAllocation(s, a);
 }
 

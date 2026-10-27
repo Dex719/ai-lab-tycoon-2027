@@ -605,7 +605,7 @@ const OPTIONAL_FIELDS = new Set([
   'deferred', 'autoChosen', 'reward', 'eloMine', 'eloRival', 'placeEnd', 'prices', 'context', 'contextLevel', 'earned', 'monthsFirst', 'autoApply', 'difficulty', 'rivalry',
   'tier', 'onSubs', 'subsPrice', 'review', 'reviewEndDay', 'earnedSubs', 'subs', 'subscribers', 'playerSubs', 'totalSubs',
   'lostApi', 'lostSubs', 'segments', 'consumers', 'enterprise', 'developers', 'trainings', 'nextRunNum',
-  'queue', 'techs', 'distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic',
+  'queue', 'techs', 'distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic', 'agents',
   'datacenters', 'capex', 'power', 'yearly', 'rentChangedDay',
   // Промежуточные лаборатории появились позже: их строки в записях по лабораториям дописывает save.migrateLabs.
   'infleksion', 'charakter',

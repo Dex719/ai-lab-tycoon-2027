@@ -46,7 +46,7 @@ export function idleCompute(s: GameState): IdleItem[] {
   const total = totalH100e(s);
   if (!(total > 0) || s.outcome) return [];
   const out: IdleItem[] = [];
-  const has = (k: keyof Allocation): boolean => s.compute.alloc[k] > MIN_IDLE_SHARE;
+  const has = (k: keyof Allocation): boolean => (s.compute.alloc[k] ?? 0) > MIN_IDLE_SHARE;
   const sold = s.models.filter((m) => m.releasedDay !== null);
 
   if (has('experiments') && s.research.current === null && s.research.queue.length === 0) {
@@ -76,7 +76,7 @@ export function idleCompute(s: GameState): IdleItem[] {
   if (sold.length > 0 && subsOpen(s.day) && has('subs') && !sold.some((m) => m.onSubs)) {
     out.push({ kind: 'subs', h100e: pool(s, 'subs'), reason: 'нет моделей в подписке', fix: 'models', fixLabel: 'Открыть' });
   }
-  const used = ALLOC_KEYS.reduce((a, k) => a + (s.compute.alloc[k] > 0 ? s.compute.alloc[k] : 0), 0);
+  const used = ALLOC_KEYS.reduce((a, k) => a + Math.max(0, s.compute.alloc[k] ?? 0), 0);
   if (1 - used > MIN_IDLE_SHARE) {
     out.push({ kind: 'free', h100e: total * (1 - used), reason: 'доли распределены не полностью', fix: 'compute', fixLabel: 'Изменить доли' });
   }

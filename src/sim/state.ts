@@ -3,6 +3,7 @@
 import { emptyStaff } from './staffEffects';
 import { DEFAULT_ALLOC, HYPE_OWNERS, START_CASH, START_REPUTATION } from './constants';
 import { emptyRivalry } from './rivalry';
+import { emptyEra } from './era';
 import type { Difficulty } from './rivalry';
 import type { BenchmarkId, EndYear, GameState, HypeOwner, MonthLedger, SegmentId, SegmentShares, TechId } from './types';
 import { BENCHMARK_IDS, SEGMENT_IDS, TECH_IDS } from './types';
@@ -103,6 +104,8 @@ export function createInitialState(labName: string, seed: number, difficulty: Di
     tutorial: { step: 0, active: false },
     difficulty,
     endYear,
+    // Длинная партия до 2027 года получает состояние эпохи сразу; партия до 2024 года его не имеет вовсе.
+    ...(endYear === 2027 ? { era: emptyEra(seed) } : {}),
     rivalry: emptyRivalry(),
     yearly: emptyYearly(seed),
     quests: emptyQuests(seed),

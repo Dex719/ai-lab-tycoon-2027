@@ -20,6 +20,7 @@ import type {
   Datacenter,
   GoalOffer,
   DcOrder,
+  EraState,
   PendingRound,
   ExpenseKind,
   GameState,
@@ -540,7 +541,14 @@ const STATE: Record<keyof GameState, Check> = {
     rented: record(GPU_IDS, nonNeg),
     rentChangedDay: optional(num),
     incoming: optional(arrayOf(dcOrder)),
-    alloc: shapeOf<GameState['compute']['alloc']>({ training: nonNeg, contracts: nonNeg, experiments: nonNeg, api: nonNeg, subs: nonNeg }),
+    alloc: shapeOf<GameState['compute']['alloc']>({
+      training: nonNeg,
+      contracts: nonNeg,
+      experiments: nonNeg,
+      api: nonNeg,
+      subs: nonNeg,
+      agents: optional(nonNeg),
+    }),
   }),
   datacenters: shapeOf<GameState['datacenters']>({ unlockedDay: nullable(num), list: arrayOf(datacenter) }),
   research: shapeOf<GameState['research']>({
@@ -578,6 +586,16 @@ const STATE: Record<keyof GameState, Check> = {
   tutorial: shapeOf<GameState['tutorial']>({ step: int, active: bool }),
   difficulty: oneOf(DIFFICULTY_IDS),
   endYear: optional((v, p) => (v === 2024 || v === 2027 ? null : bad(p))),
+  era: optional(
+    shapeOf<EraState>({
+      rng: int,
+      redFlags: num,
+      incidents: int,
+      govApproved: bool,
+      permits: dict(num),
+      agentsDay: optional(num),
+    }),
+  ),
   country: optional(oneOf(COUNTRY_IDS)),
   challenges: optional(arrayOf(oneOf(CHALLENGE_IDS))),
   worldMods: optional(arrayOf(oneOf(WORLD_MOD_IDS))),
@@ -645,7 +663,7 @@ function problemText(p: Problem): string {
 }
 
 /** Технологии, добавленные после первой версии: в старых сохранениях очков по ним нет. */
-const LATER_TECHS: readonly TechId[] = ['context', 'distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic'];
+const LATER_TECHS: readonly TechId[] = ['context', 'distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic', 'agents'];
 
 /** Контекст и выручка моделей появились позже: старые сохранения получают 512 токенов, уровень 0 и выручку 0. */
 function migrateContext(data: Record<string, unknown>): void {

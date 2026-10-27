@@ -28,6 +28,7 @@ import { monthlyRate } from '../runway';
 import { ownedCards } from '../../sim/datacenters';
 import { idleWarnings } from '../../sim/idle';
 import { CHAT_MOMENT_DAY, inferenceNeed, marketSnapshot, subsOpen } from '../../sim/market';
+import { agentsMultiplier, agentsUnlocked } from '../../sim/era';
 import { TECHS } from '../../sim/research';
 import { timesWord } from '../../sim/text';
 import { formatDateShort, yearOf } from '../../sim/time';
@@ -36,8 +37,10 @@ import {
   ALLOC_ROWS,
   distribute,
   checkAllocation,
+  fullPercents,
   occupancy,
   percentsOf,
+  pv,
   samePercents,
   soldChannels,
   toAllocation,
@@ -99,9 +102,16 @@ function suggestedCount(s: GameState, id: GpuId): number {
   return Math.max(8, Math.min(rentMaxFor(s, id), Math.round((cap * 3) / 16 / 8) * 8));
 }
 
-/** Строки долей, которые видит игрок: «Подписки» - только после открытия канала (или если доля уже не нулевая). */
+/**
+ * Строки долей, которые видит игрок: «Подписки» - только после открытия канала (или если доля уже не нулевая);
+ * «Агенты» - после исследования «Агенты-исследователи» (или если доля уже не нулевая).
+ */
 function visibleRows(s: GameState) {
-  return ALLOC_ROWS.filter((r) => r.key !== 'subs' || subsOpen(s.day) || s.compute.alloc.subs > 0);
+  return ALLOC_ROWS.filter((r) => {
+    if (r.key === 'subs') return subsOpen(s.day) || s.compute.alloc.subs > 0;
+    if (r.key === 'agents') return agentsUnlocked(s) || (s.compute.alloc.agents ?? 0) > 0;
+    return true;
+  });
 }
 
 function RowLabel({ s, r }: { s: GameState; r: (typeof ALLOC_ROWS)[number] }) {
@@ -491,10 +501,35 @@ function ClientNeed({ s, need, have, label = 'Нужно клиентам' }: { 
 }
 
 /**
+ * Что даёт доля «Агенты»: во сколько раз они ускоряют исследования при принятой (или двигаемой) доле. Без значков.
+ */
+function AgentsEffect({ s, share }: { s: GameState; share: number }) {
+  let text: string;
+  if (s.models.length === 0) {
+    text = 'Нет моделей: агентам не на чем работать';
+  } else if (totalH100e(s) <= 0) {
+    text = 'Карт нет: агентам нечем работать';
+  } else {
+    // Пробная копия состояния с долей share: так строка сразу показывает то, что даст ползунок.
+    const probe: GameState = { ...s, compute: { ...s.compute, alloc: { ...s.compute.alloc, agents: share } } };
+    const m = agentsMultiplier(probe);
+    text = m >= 1.05 ? `Исследования быстрее ${timesWord(m)}` : 'Агенты почти не ускоряют исследования';
+  }
+  // Значок «Новое» - в строке под долей: подпись колонки в узком окне обрезается и значка бы не было видно.
+  return (
+    <div className="cw-need">
+      <span className="cw-need-t">{text}</span>
+      {s.era?.agentsDay !== undefined && <NewBadge day={s.day} since={s.era.agentsDay} />}
+    </div>
+  );
+}
+
+/**
  * Что даёт доля «Обучение» или «Исследования»: срок текущего проекта при принятой доле и, пока ползунок двигают, при новой
  * («готово 02.05.2017 → 13.04.2017»). Строка есть всегда, поэтому окно не меняет высоту.
  */
-function RowEffect({ s, k, share }: { s: GameState; k: 'training' | 'experiments'; share: number }) {
+function RowEffect({ s, k, share }: { s: GameState; k: 'training' | 'experiments' | 'agents'; share: number }) {
+  if (k === 'agents') return <AgentsEffect s={s} share={share} />;
   let name: string | null = null;
   let now: number | null = null;
   let next: number | null = null;
@@ -548,6 +583,8 @@ export function autoPercents(s: GameState, cur: Percents): Percents {
   let contracts = pct(contractsNeedWithApplications(s) ?? 0);
   let api = need ? pct(need.api) : cur.api;
   let subs = need ? pct(need.subs) : cur.subs;
+  // Доля «Агенты» - выбор игрока, «Как нужно» её не трогает (как и не считает потребность).
+  const keepA = pv(cur, 'agents');
   // Модель в продаже не остаётся без мощности, даже если спроса пока нет (плейтест 18.10: только что выпущенная модель
   // с нулём клиентов получала 0 %, и «Как нужно» сразу спрашивал, остановить ли продажи по API).
   if (s.models.some((m) => m.releasedDay !== null && m.onApi)) api = Math.max(api, SERVE_FLOOR_PCT);
@@ -559,12 +596,12 @@ export function autoPercents(s: GameState, cur: Percents): Percents {
   const keepT = training ? Math.min(cur.training, 30) : 0;
   const keepE = research ? Math.min(cur.experiments, 15) : 0;
   const keep = keepT + keepE;
-  const room = 100 - keep;
+  const room = 100 - keep - keepA;
   const used = contracts + api + subs;
   if (used > room) {
     [contracts, api, subs] = distribute([contracts, api, subs], room);
   }
-  const rest = 100 - contracts - api - subs;
+  const rest = 100 - contracts - api - subs - keepA;
   // Обучению доля остаётся всегда: если модель сейчас не учится, её скоро начнут (плейтест 16.10 - «Как нужно» обнулял
   // обучение, и новую модель было не начать). Исследованиям - только пока исследование идёт.
   // Веса не зависят от прежних долей: раньше остаток делился «в прежнем соотношении», и стоило обучению один раз
@@ -572,7 +609,7 @@ export function autoPercents(s: GameState, cur: Percents): Percents {
   const wT = training ? 2 : research ? 0.1 : 1;
   const wE = research ? 1 : 0;
   const [t, e] = distribute([wT, wE], rest - keep);
-  return { training: keepT + t, contracts, experiments: keepE + e, api, subs };
+  return { training: keepT + t, contracts, experiments: keepE + e, api, subs, ...(cur.agents !== undefined ? { agents: keepA } : {}) };
 }
 
 /** Одна полоса долей: границы между соседними долями тянутся мышью или стрелками, отпустили - доли применены. */
@@ -583,12 +620,13 @@ function SplitBar({ rows, shown, onDrag, onDone }: { rows: typeof ALLOC_ROWS; sh
   const ref = useRef<HTMLDivElement>(null);
   // cands - границы, стоящие в одной точке (доли между ними нулевые): какую тянуть, решает первое движение мыши.
   const drag = useRef<{ a: AllocKey; b: AllocKey; x0: number; a0: number; b0: number; last: Percents; cands: number[] | null } | null>(null);
-  const boundary = (i: number) => rows.slice(0, i + 1).reduce((a, x) => a + shown[x.key], 0);
+  const full = fullPercents(shown);
+  const boundary = (i: number) => rows.slice(0, i + 1).reduce((a, x) => a + full[x.key], 0);
   // Ненулевая доля всегда видна: каждой даётся минимум SEG_MIN % ширины, остальное - пропорционально.
-  const live = rows.filter((r) => shown[r.key] > 0).length;
+  const live = rows.filter((r) => full[r.key] > 0).length;
   const scale = (100 - SEG_MIN * live) / 100;
   const vw = (w: number) => (w > 0 ? SEG_MIN + w * scale : 0);
-  const vAt = (i: number) => rows.slice(0, i + 1).reduce((a, x) => a + vw(shown[x.key]), 0);
+  const vAt = (i: number) => rows.slice(0, i + 1).reduce((a, x) => a + vw(full[x.key]), 0);
   const moveTo = (clientX: number) => {
     const d = drag.current;
     const el = ref.current;
@@ -598,12 +636,12 @@ function SplitBar({ rows, shown, onDrag, onDone }: { rows: typeof ALLOC_ROWS; sh
       // Влево тянем ту, у которой слева есть что отдать; вправо - ту, у которой есть что отдать справа.
       const j =
         delta < 0
-          ? (d.cands.find((k) => shown[rows[k].key] > 0) ?? d.cands[0])
-          : ([...d.cands].reverse().find((k) => shown[rows[k + 1].key] > 0) ?? d.cands[d.cands.length - 1]);
+          ? (d.cands.find((k) => full[rows[k].key] > 0) ?? d.cands[0])
+          : ([...d.cands].reverse().find((k) => full[rows[k + 1].key] > 0) ?? d.cands[d.cands.length - 1]);
       d.a = rows[j].key;
       d.b = rows[j + 1].key;
-      d.a0 = shown[d.a];
-      d.b0 = shown[d.b];
+      d.a0 = full[d.a];
+      d.b0 = full[d.b];
       d.cands = null;
     }
     const a = Math.max(0, Math.min(d.a0 + d.b0, d.a0 + delta));
@@ -612,8 +650,8 @@ function SplitBar({ rows, shown, onDrag, onDone }: { rows: typeof ALLOC_ROWS; sh
     onDrag(next);
   };
   const nudge = (a: AllocKey, b: AllocKey, step: number) => {
-    if (shown[a] + step < 0 || shown[b] - step < 0) return;
-    const next = { ...shown, [a]: shown[a] + step, [b]: shown[b] - step };
+    if (full[a] + step < 0 || full[b] - step < 0) return;
+    const next = { ...shown, [a]: full[a] + step, [b]: full[b] - step };
     onDrag(next);
     onDone(next);
   };
@@ -621,7 +659,7 @@ function SplitBar({ rows, shown, onDrag, onDone }: { rows: typeof ALLOC_ROWS; sh
   return (
     <div className="cw-split" ref={ref}>
       {rows.map((r) => {
-        const w = shown[r.key];
+        const w = full[r.key];
         const seg = (
           <div key={r.key} className="cw-seg" style={{ left: `${left}%`, width: `${vw(w)}%`, '--sc': r.color } as CSSProperties}>
             {w >= 9 && (
@@ -647,13 +685,13 @@ function SplitBar({ rows, shown, onDrag, onDone }: { rows: typeof ALLOC_ROWS; sh
             aria-label={`Граница «${r.label}» и «${b.label}»`}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={shown[r.key]}
-            aria-valuetext={`${r.label} ${shown[r.key]} %, ${b.label} ${shown[b.key]} %`}
+            aria-valuenow={full[r.key]}
+            aria-valuetext={`${r.label} ${full[r.key]} %, ${b.label} ${full[b.key]} %`}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               const here = boundary(i);
               const cands = rows.slice(0, -1).map((_, k) => k).filter((k) => Math.abs(boundary(k) - here) < 0.5);
-              drag.current = { a: r.key, b: b.key, x0: e.clientX, a0: shown[r.key], b0: shown[b.key], last: shown, cands: cands.length > 1 ? cands : null };
+              drag.current = { a: r.key, b: b.key, x0: e.clientX, a0: full[r.key], b0: full[b.key], last: shown, cands: cands.length > 1 ? cands : null };
             }}
             onPointerMove={(e) => drag.current && moveTo(e.clientX)}
             onPointerUp={() => {
@@ -680,6 +718,7 @@ function SplitPanel({ s, open }: { s: GameState; open: WindowProps['open'] }) {
   const [zero, setZero] = useState<{ p: Percents; keys: (keyof SoldChannels)[] } | null>(null);
   const current = percentsOf(s.compute.alloc);
   const shown = draft ?? current;
+  const full = fullPercents(shown);
   const total = totalH100e(s);
   const arrival = nextArrival(s);
   const occ = occupancy(shown);
@@ -725,9 +764,9 @@ function SplitPanel({ s, open }: { s: GameState; open: WindowProps['open'] }) {
         </GuardButton>
       </div>
       <SplitBar rows={rows} shown={shown} onDrag={setDraft} onDone={apply} />
-      <div className="cw-cols" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
+      <div className={`cw-cols${rows.length > 5 ? ' tight' : ''}`} style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
         {rows.map((r) => {
-          const h = (total * shown[r.key]) / 100;
+          const h = (total * full[r.key]) / 100;
           return (
             <div key={r.key} className="cw-col" title={r.hint}>
               <div className="cw-col-top">
@@ -735,13 +774,14 @@ function SplitPanel({ s, open }: { s: GameState; open: WindowProps['open'] }) {
                 <span className="cw-alloc-name">
                   <RowLabel s={s} r={r} />
                 </span>
-                <b className="cw-col-pct">{shown[r.key]} %</b>
+                <b className="cw-col-pct">{full[r.key]} %</b>
               </div>
               <div className="cw-col-val">
                 {fmtH(h)} H100e <Cards s={s} h100e={h} />
               </div>
               {(r.key === 'api' || r.key === 'subs') && <ClientNeed s={s} need={need?.[r.key]} have={h} />}
-              {(r.key === 'training' || r.key === 'experiments') && total > 0 && <RowEffect s={s} k={r.key} share={shown[r.key] / 100} />}
+              {(r.key === 'training' || r.key === 'experiments') && total > 0 && <RowEffect s={s} k={r.key} share={full[r.key] / 100} />}
+              {r.key === 'agents' && <RowEffect s={s} k={r.key} share={full[r.key] / 100} />}
               {r.key === 'contracts' && (
                 <ClientNeed s={s} need={contractsNeedWithApplications(s) ?? undefined} have={h} label={s.contracts.length > 0 ? 'Нужно контрактам' : 'Нужно по заявке'} />
               )}

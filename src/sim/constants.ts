@@ -72,6 +72,7 @@ export const TECH_COST: Record<Exclude<TechId, ChainTech>, number> = {
   quant: 16000,
   multimodal: 40000,
   synthetic: 45000,
+  agents: 160000, // длинная партия 2025-2027 (sim/era.ts)
 };
 export const TECH_REQUIRES: Record<TechId, TechId[]> = {
   attention: [],
@@ -87,6 +88,7 @@ export const TECH_REQUIRES: Record<TechId, TechId[]> = {
   quant: ['distill'],
   multimodal: ['instruct'],
   synthetic: ['codetrain'],
+  agents: ['synthetic', 'cot'],
 };
 export const ALGO_BASE_COST = 5000;
 export const ALGO_COST_GROWTH = 1.6;
@@ -106,6 +108,7 @@ export const TECH_HISTORY_DATE: Record<Exclude<TechId, ChainTech>, string> = {
   quant: '2022-08-15', // LLM.int8()
   multimodal: '2023-03-14', // GTP-4 с изображениями
   synthetic: '2023-06-20', // «Учебников достаточно» (phi-1)
+  agents: '2025-05-16', // агенты для кода в работе у лабораторий
 };
 export const ALGO_HISTORY_START = '2017-01-01'; // уровень k «исторически» достигается через k × ALGO_LEVEL_DAYS дней
 export const ALGO_LEVEL_DAYS = 243; // ≈ 1,5 уровня в год: 12-й уровень - к концу 2024 года
@@ -124,6 +127,7 @@ export const EARLY_PENALTY_PER_YEAR: Record<TechId, number> = {
   quant: 2.5,
   multimodal: 2.5,
   synthetic: 2.5,
+  agents: 2.5,
 };
 
 // Эффекты новых технологий (по одному на технологию). «Снимок» - действует на модели, обучение которых началось

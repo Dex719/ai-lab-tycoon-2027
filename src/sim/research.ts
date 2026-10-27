@@ -27,6 +27,7 @@ import {
 } from './constants';
 import { pool } from './compute';
 import { addMail, modValue } from './events';
+import { agentsMultiplier, ERA_TECHS, eraStarted, eraState } from './era';
 import { dateToDay } from './time';
 import type { ChainTech, GameState, Result, TechId } from './types';
 import { TECH_IDS } from './types';
@@ -144,6 +145,13 @@ export const TECHS: TechInfo[] = [
     branch: 'data',
     code: 'SYN',
   },
+  {
+    id: 'agents',
+    name: 'Агенты-исследователи',
+    description: 'Модели сами ведут эксперименты. В «Мощностях» появляется доля «Агенты»: исследования идут быстрее, чем сильнее ваша лучшая модель.',
+    branch: 'scale',
+    code: 'AGT',
+  },
 ];
 
 /** Технологии, которые нужны для исследования (из TECH_REQUIRES). */
@@ -189,6 +197,7 @@ const EFFECT_LINE: Record<Exclude<TechId, ChainTech>, string> = {
   quant: `Мощность на обслуживание всех моделей уменьшилась: ×${fmtFactor(QUANT_SERVING_COST)}.`,
   multimodal: 'Новые модели понимают изображения: обычные пользователи выбирают их охотнее.',
   synthetic: `Наибольший объём данных для обучения вырос в ${fmtFactor(SYNTHETIC_TOKENS_MULT)} раза.`,
+  agents: 'В окне «Мощности» появилась доля «Агенты».',
 };
 
 function techName(tech: TechId): string {
@@ -263,6 +272,7 @@ export function researchDaysLeft(s: GameState, tech: TechId, rp: number): number
 /** Почему сейчас нельзя исследовать (null - можно). Текст готов для показа игроку. */
 export function researchBlockReason(s: GameState, tech: TechId): string | null {
   if (!TECH_IDS.includes(tech)) return 'Нет такого исследования';
+  if (ERA_TECHS.includes(tech) && !eraStarted(s)) return 'Исследование пока недоступно';
   if (tech === 'context' && s.research.contextLevel >= CONTEXT_MAX_LEVEL) return 'Достигнут наибольший контекст';
   if (tech !== 'algo' && s.research.done.includes(tech)) return 'Это исследование уже завершено';
   const missing = missingRequirements(s, tech);
@@ -279,8 +289,8 @@ export function canResearch(s: GameState, tech: TechId): boolean {
 export function rpPerDay(s: GameState): number {
   const power = pool(s, 'experiments');
   // Кривая доля (минус или NaN) не должна давать NaN: тогда исследование завершилось бы мгновенно.
-  // Исследователи в команде ускоряют исследования (staffEffects.ts).
-  return (RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0)) * (1 + staffEffect(s, 'research'));
+  // Исследователи в команде ускоряют исследования (staffEffects.ts); агенты эпохи 2025-2027 - до 2025 года ×1 (era.ts).
+  return (RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0)) * (1 + staffEffect(s, 'research')) * agentsMultiplier(s);
 }
 
 /** Действие: выбрать текущее исследование (null - остановить). Очки по технологиям сохраняются. */
@@ -306,6 +316,7 @@ export function setResearch(s: GameState, tech: TechId | null): Result {
  */
 export function queueBlockReason(s: GameState, tech: TechId): string | null {
   if (!TECH_IDS.includes(tech)) return 'Нет такого исследования';
+  if (ERA_TECHS.includes(tech) && !eraStarted(s)) return 'Исследование пока недоступно';
   if (tech === 'context' && s.research.contextLevel >= CONTEXT_MAX_LEVEL) return 'Достигнут наибольший контекст';
   if (tech !== 'algo' && s.research.done.includes(tech)) return 'Это исследование уже завершено';
   if (s.research.current === tech) return 'Это исследование уже идёт';
@@ -444,6 +455,7 @@ export function progressDay(s: GameState): void {
     return;
   }
   s.research.done.push(tech);
+  if (tech === 'agents') eraState(s).agentsDay = s.day;
   s.research.current = null;
   const next = startNext(s);
   addMail(s, {

@@ -1,6 +1,7 @@
 // Раскладка карты исследований и короткие тексты для окна «Исследования».
 // Карта не двигается и не масштабируется: три столбца-ступени (основа, первый шаг, второй шаг) и шесть строк;
 // строки подобраны так, чтобы линии от требований шли слева направо и не проходили через узлы.
+// В длинной партии до 2027 года добавляется четвёртый столбец: «Агенты-исследователи» (sim/era.ts).
 // Цепочки с уровнями («Алгоритмические улучшения», «Длинный контекст») - отдельной полосой под картой.
 // Годов на карте нет: будущее не раскрываем.
 
@@ -37,15 +38,30 @@ export const MAP_CELL: Record<GraphTech, { col: number; row: number }> = {
   multimodal: { col: 2, row: 3 },
   quant: { col: 2, row: 4 },
   synthetic: { col: 2, row: 5 },
+  agents: { col: 3, row: 3 }, // эпоха 2025-2027
 };
-export const MAP_COLS = 3;
 export const MAP_ROWS = 6;
 
 export const GRAPH_TECHS = Object.keys(MAP_CELL) as GraphTech[];
 export const CHAIN_TECHS: ChainTech[] = ['algo', 'context'];
 
+/** Исследования эпохи 2025-2027: на карте только в партии до 2027 года. */
+export const ERA_GRAPH_TECHS: readonly GraphTech[] = ['agents'];
+
+/** Узлы карты для партии: без исследований эпохи, если партия кончается в 2024 году. */
+export function graphTechsFor(era: boolean): GraphTech[] {
+  return era ? GRAPH_TECHS : GRAPH_TECHS.filter((t) => !ERA_GRAPH_TECHS.includes(t));
+}
+
+/** Столбцов на карте: три в партии до 2024 года, четыре - с «Агентами-исследователями». */
+export function mapColsFor(techs: readonly GraphTech[]): number {
+  return Math.max(...techs.map((t) => MAP_CELL[t].col)) + 1;
+}
+
 /** Сколько технологий можно изучить до конца: все с карты и «Длинный контекст» (у алгоритмов конца нет). */
-export const TECHS_TO_LEARN = GRAPH_TECHS.length + 1;
+export function techsToLearn(techs: readonly GraphTech[]): number {
+  return techs.length + 1;
+}
 
 /** Цвета направлений: рамка (светлая) и тёмный оттенок (текст, значок). */
 export const BRANCH_COLOR: Record<TechBranch, { line: string; fill: string }> = {
@@ -58,10 +74,10 @@ export const BRANCH_COLOR: Record<TechBranch, { line: string; fill: string }> = 
 };
 
 /** Рёбра карты: от требования к технологии (только между узлами карты). */
-export function graphEdges(): [GraphTech, GraphTech][] {
+export function graphEdges(techs: readonly GraphTech[] = GRAPH_TECHS): [GraphTech, GraphTech][] {
   const out: [GraphTech, GraphTech][] = [];
-  for (const to of GRAPH_TECHS) {
-    for (const from of TECH_REQUIRES[to]) if (from in MAP_CELL) out.push([from as GraphTech, to]);
+  for (const to of techs) {
+    for (const from of TECH_REQUIRES[to]) if (techs.includes(from as GraphTech)) out.push([from as GraphTech, to]);
   }
   return out;
 }
@@ -125,5 +141,7 @@ export function techGain(s: GameState, id: TechId): string {
       return 'Модели понимают изображения, их охотнее выбирают';
     case 'synthetic':
       return `Данных для обучения в ${factor(SYNTHETIC_TOKENS_MULT)} раза больше`;
+    case 'agents':
+      return 'Доля «Агенты»: исследования быстрее';
   }
 }

@@ -35,7 +35,8 @@ export type TechId =
   | 'cot'
   | 'quant'
   | 'multimodal'
-  | 'synthetic';
+  | 'synthetic'
+  | 'agents';
 export const TECH_IDS: readonly TechId[] = [
   'attention',
   'scaling',
@@ -50,6 +51,7 @@ export const TECH_IDS: readonly TechId[] = [
   'quant',
   'multimodal',
   'synthetic',
+  'agents',
 ];
 /** Исследования-цепочки с уровнями: «Алгоритмические улучшения» (без конца) и «Длинный контекст» (до последнего уровня). */
 export type ChainTech = 'algo' | 'context';
@@ -197,6 +199,8 @@ export interface Allocation {
   experiments: number; // исследования (ключ не меняется)
   api: number; // обслуживание запросов по API
   subs: number; // обслуживание чата подписчиков
+  /** Длинная партия: агенты-исследователи. Нет поля - 0. */
+  agents?: number;
 }
 
 export interface TrainingPlan {
@@ -546,6 +550,17 @@ export interface YearlyState {
 export type EndYear = 2024 | 2027;
 export const END_YEARS: readonly EndYear[] = [2024, 2027];
 
+/** Длинная партия до 31.12.2027 (sim/era.ts): состояние, которого нет в партии до 2024 года. */
+export interface EraState {
+  rng: number; // состояние потока случайных чисел эпохи (свой, основной поток не трогаем)
+  redFlags: number; // «красные флаги» безопасности
+  incidents: number; // сколько инцидентов было за партию
+  govApproved: boolean; // государственная проверка пройдена
+  permits: Record<string, number>; // площадка -> день, когда разрешение на подключение к сети готово
+  /** День, когда открылись «Агенты-исследователи» (для значка «Новое» в окне «Мощности»). */
+  agentsDay?: number;
+}
+
 export interface GameState {
   version: 1;
   seed: number;
@@ -616,6 +631,8 @@ export interface GameState {
   difficulty: Difficulty;
   /** Конец партии: 31.12.2024 или 31.12.2027 (time.gameEndDay). Нет поля - 2024. */
   endYear?: EndYear;
+  /** Длинная партия (sim/era.ts). Нет поля - создаётся при первом обращении. */
+  era?: EraState;
   /** Страна лаборатории (sim/country.ts); нет в старых сохранениях - без особенностей страны. */
   country?: CountryId;
   /** Испытания и условия мира, выбранные в новой игре (sim/challenges.ts); нет - обычная партия. */

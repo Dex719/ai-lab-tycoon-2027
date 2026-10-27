@@ -3,6 +3,7 @@
 // contracts.progressDay), поэтому срок в окне совпадает с тем, что случится в игре.
 
 import { totalH100e } from '../sim/compute';
+import { agentsMultiplier } from '../sim/era';
 import { RP_BASE, RP_K, TRAIN_FLOP_PER_H100E_DAY } from '../sim/constants';
 import { trainSpeedMult } from '../sim/lateState';
 import { researchDaysLeft } from '../sim/research';
@@ -11,7 +12,7 @@ import type { GameState, TechId, TrainingRun } from '../sim/types';
 /** Очков исследования в день при доле experiments (0…1) от всей мощности: команда даёт RP_BASE и без карт. */
 export function rpAtShare(s: GameState, share: number): number {
   const power = totalH100e(s) * share;
-  return RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0);
+  return (RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0)) * agentsMultiplier(s);
 }
 
 /** Дней до конца технологии при доле experiments (0…1); Infinity - дольше 10 лет. */

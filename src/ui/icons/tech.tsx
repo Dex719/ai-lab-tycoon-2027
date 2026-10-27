@@ -246,6 +246,26 @@ const synthetic: Draw = (t) => (
   </>
 );
 
+/** Агенты-исследователи (эпоха 2025-2027): окно терминала с командами и стрелка-цикл - модель сама гоняет эксперименты. */
+const agents: Draw = (t) => (
+  <>
+    <rect x={4} y={8} width={50} height={40} rx={4} fill={t('#4c5fd0')} />
+    <rect x={8} y={16} width={42} height={28} rx={2} fill={t('#dfe3fa')} />
+    <g fill="none" stroke={t('#3a4bb5')} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 21 L16 25 L12 29" />
+      <path d="M20 29 H34" />
+      <path d="M12 36 H28" />
+    </g>
+    <circle cx={10} cy={12} r={1.6} fill={t('#dfe3fa')} />
+    <circle cx={15} cy={12} r={1.6} fill={t('#dfe3fa')} />
+    <circle cx={47} cy={47} r={13} fill={t('#3a4bb5')} />
+    <g fill="none" stroke={t('#ffffff')} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M53 44 A7 7 0 1 0 51.5 51.5" />
+      <path d="M53.5 38.5 V44.5 H47.5" />
+    </g>
+  </>
+);
+
 const DRAW: Record<TechId, Draw> = {
   attention,
   scaling,
@@ -260,6 +280,7 @@ const DRAW: Record<TechId, Draw> = {
   quant,
   multimodal,
   synthetic,
+  agents,
 };
 
 /** Значок технологии. */

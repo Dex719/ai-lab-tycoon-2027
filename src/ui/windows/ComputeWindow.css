@@ -99,7 +99,8 @@
 .cw-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 .cw-alloc-name { min-width: 0; font-weight: var(--fw-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cw-col-pct { margin-left: auto; font-weight: var(--fw-strong); }
-.cw-col-val { font-size: 13px; color: var(--text-2); white-space: nowrap; }
+/* Перенос, а не вылезание за колонку: шесть колонок (с долей «Агенты») иначе дают горизонтальную прокрутку окна. */
+.cw-col-val { font-size: 13px; color: var(--text-2); white-space: normal; }
 .cw-need { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-height: 17px; font-size: 13px; font-weight: var(--fw-small); color: var(--text-2); }
 .cw-need-t { min-width: 0; }
 .cw-need-t b { font-weight: var(--fw-strong); color: var(--text); }
@@ -220,6 +221,12 @@
 .cw-col-top { flex-wrap: nowrap; }
 .cw-col-top .cw-alloc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-col-pct { flex: none; white-space: nowrap; }
+/* Шесть колонок (с «Агенты»): название целиком, процент уходит под него, а не отрезает название. */
+.cw-cols.tight { gap: 10px 8px; }
+.cw-cols.tight .cw-col { padding: 10px 6px; }
+.cw-cols.tight .cw-col-top { flex-wrap: wrap; row-gap: 0; padding: 4px 8px; border-radius: 12px; }
+.cw-cols.tight .cw-col-top .cw-alloc-name { flex: 1 1 auto; overflow: visible; white-space: nowrap; }
+.cw-cols.tight .cw-col-pct { flex-basis: 100%; margin-left: 18px; }
 /* Подпись доли не залезает под ручку у левого края сегмента */
 /* Подпись доли начинается правее ручки границы (14 px ручка + отступ): «Контракты 100 %» не закрывается ручкой у края. */
 .cw-split .cw-seg span { padding-left: 22px; padding-right: 12px; overflow: hidden; text-overflow: ellipsis; }

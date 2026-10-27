@@ -8,7 +8,8 @@ import { createPortal } from 'react-dom';
 import type { WindowProps } from '.';
 import { GPUS } from '../../data/gpus';
 import { nextArrival, pool, rentPerDay, totalH100e } from '../../sim/compute';
-import { ALGO_MULT, CONTEXT_LEVELS, RP_BASE, RP_K } from '../../sim/constants';
+import { ALGO_MULT, CONTEXT_LEVELS } from '../../sim/constants';
+import { agentsMultiplier, ERA_TECHS, eraEnabled, eraStarted } from '../../sim/era';
 import {
   BRANCH_NAMES,
   CONTEXT_MAX_LEVEL,
@@ -26,26 +27,26 @@ import {
   techRequires,
 } from '../../sim/research';
 import { timesWord, tokensWord } from '../../sim/text';
-import { formatDateShort } from '../../sim/time';
+import { formatDateShort, gameEndDay } from '../../sim/time';
 import type { GameState, TechId } from '../../sim/types';
 import { TECH_IDS } from '../../sim/types';
 import { checkAllocation, percentsOf, soldChannels, toAllocation, withPercent, ZERO_SHARE_WARNING } from '../alloc';
 import { ConfirmDialog, DenyNote, Dialog, ErrorText, Range, useFlash } from '../components/common';
-import { researchDaysAt } from '../forecast';
+import { researchDaysAt, rpAtShare } from '../forecast';
 import { fmtMoney, fmtMult, fmtNum, fmtPct } from '../format';
 import { IconCheck, IconClose, IconLock } from '../icons';
 import { TechIcon } from '../icons/tech';
 import { actions, store } from '../store';
 import {
   CHAIN_TECHS,
-  GRAPH_TECHS,
   graphEdges,
+  graphTechsFor,
   MAP_CELL,
-  MAP_COLS,
   MAP_LABEL,
   MAP_ROWS,
-  TECHS_TO_LEARN,
+  mapColsFor,
   techGain,
+  techsToLearn,
   termText,
 } from './researchMap';
 import type { GraphTech } from './researchMap';
@@ -54,21 +55,40 @@ import './ResearchWindow.css';
 type Status = 'done' | 'current' | 'available' | 'blocked';
 
 // Размеры карты, px.
-const NW = 192; // ширина узла
 const NH = 62; // высота узла
 const PAD_X = 12;
 const PAD_Y = 12;
-const COL_GAP = 40;
 const ROW_GAP = 8;
-const SPINE = 20; // вертикаль линий - за столько px до столбца цели
 const CHAIN_GAP = 18; // от карты до полосы цепочек
 const CHAIN_H = 58;
 
-const MAP_W = PAD_X * 2 + MAP_COLS * NW + (MAP_COLS - 1) * COL_GAP;
 const GRAPH_H = MAP_ROWS * NH + (MAP_ROWS - 1) * ROW_GAP;
 const CHAIN_Y = PAD_Y + GRAPH_H + CHAIN_GAP;
 const MAP_H = CHAIN_Y + CHAIN_H + PAD_Y;
-const CHAIN_W = (MAP_W - PAD_X * 2 - 12) / 2;
+
+/**
+ * Размеры карты по числу столбцов: три - как раньше (узлы 192 px, промежутки 40 px); четыре (партия до 2027 года) -
+ * узлы уже (168 px, значок 28 px), промежутки 24 px, чтобы карта влезла в окно почти без уменьшения.
+ */
+interface MapDims {
+  nw: number; // ширина узла
+  gap: number; // промежуток между столбцами
+  spine: number; // вертикаль линий - за столько px до столбца цели
+  w: number; // ширина карты
+  compact: boolean;
+}
+
+function mapDims(cols: number): MapDims {
+  const compact = cols > 3;
+  const nw = compact ? 168 : 192;
+  const gap = compact ? 24 : 40;
+  return { nw, gap, spine: gap / 2, w: PAD_X * 2 + cols * nw + (cols - 1) * gap, compact };
+}
+
+/** Ширина полосы цепочки: две полосы на всю ширину карты. */
+function chainWidth(mapW: number): number {
+  return (mapW - PAD_X * 2 - 12) / 2;
+}
 
 /** Карта ужимается под окно, но не мельче этого масштаба: дальше текст на узлах не читается. */
 const MIN_SCALE = 0.74;
@@ -98,9 +118,9 @@ function pastHistory(s: GameState, id: TechId): boolean {
   return techHistoryDay(s, id) <= s.day;
 }
 
-function posOf(t: GraphTech): { x: number; y: number } {
+function posOf(t: GraphTech, d: MapDims): { x: number; y: number } {
   const c = MAP_CELL[t];
-  return { x: PAD_X + c.col * (NW + COL_GAP), y: PAD_Y + c.row * (NH + ROW_GAP) };
+  return { x: PAD_X + c.col * (d.nw + d.gap), y: PAD_Y + c.row * (NH + ROW_GAP) };
 }
 
 /** Порядок «что изучать»: сначала технологии карты, затем цепочки; внутри - по сроку. */
@@ -154,23 +174,23 @@ function StatusLine({ s, id, status, rp }: { s: GameState; id: TechId; status: S
   return <span className="rs-st">{termText(researchDaysLeft(s, id, rp))}</span>;
 }
 
-function MapNode({ s, id, rp, onOpen }: { s: GameState; id: GraphTech; rp: number; onOpen: (id: TechId) => void }) {
+function MapNode({ s, id, d, rp, onOpen }: { s: GameState; id: GraphTech; d: MapDims; rp: number; onOpen: (id: TechId) => void }) {
   const status = statusOf(s, id);
   const queued = s.research.queue.includes(id);
-  const p = posOf(id);
+  const p = posOf(id, d);
   const info = techInfo(id);
   return (
     <button
       type="button"
       className={`rs-node ${status}${queued ? ' queued' : ''}`}
-      style={{ left: p.x, top: p.y, width: NW, height: NH }}
+      style={{ left: p.x, top: p.y, width: d.nw, height: NH }}
       data-tutorial={id === 'attention' ? 'tech-attention' : undefined}
       data-tech={id}
       title={`${info.name}. ${techGain(s, id)}`}
       onClick={() => onOpen(id)}
     >
       <span className="rs-ico">
-        <TechIcon id={id} size={34} locked={status === 'blocked' && !queued} />
+        <TechIcon id={id} size={d.compact ? 28 : 34} locked={status === 'blocked' && !queued} />
       </span>
       <span className="rs-txt">
         <span className="rs-name">{MAP_LABEL[id] ?? info.name}</span>
@@ -181,7 +201,8 @@ function MapNode({ s, id, rp, onOpen }: { s: GameState; id: GraphTech; rp: numbe
 }
 
 /** Цепочка с уровнями: значок, название, пройденные уровни делениями, срок следующего уровня. */
-function ChainNode({ s, id, x, rp, onOpen }: { s: GameState; id: 'algo' | 'context'; x: number; rp: number; onOpen: (id: TechId) => void }) {
+function ChainNode(props: { s: GameState; id: 'algo' | 'context'; x: number; w: number; rp: number; onOpen: (id: TechId) => void }) {
+  const { s, id, x, w, rp, onOpen } = props;
   const status = statusOf(s, id);
   const queued = s.research.queue.includes(id);
   const algo = id === 'algo';
@@ -197,7 +218,7 @@ function ChainNode({ s, id, x, rp, onOpen }: { s: GameState; id: 'algo' | 'conte
     <button
       type="button"
       className={`rs-node chain ${status}${queued ? ' queued' : ''}`}
-      style={{ left: x, top: CHAIN_Y, width: CHAIN_W, height: CHAIN_H }}
+      style={{ left: x, top: CHAIN_Y, width: w, height: CHAIN_H }}
       data-tech={id}
       title={`${techName(id)}. ${techGain(s, id)}`}
       onClick={() => onOpen(id)}
@@ -223,18 +244,18 @@ function ChainNode({ s, id, x, rp, onOpen }: { s: GameState; id: 'algo' | 'conte
 }
 
 /** Линия от требования к технологии: вправо, вертикаль перед столбцом цели, вправо к цели. */
-function edgePath(from: GraphTech, to: GraphTech): string {
-  const a = posOf(from);
-  const b = posOf(to);
-  const x1 = a.x + NW;
+function edgePath(from: GraphTech, to: GraphTech, d: MapDims): string {
+  const a = posOf(from, d);
+  const b = posOf(to, d);
+  const x1 = a.x + d.nw;
   const y1 = a.y + NH / 2;
   const y2 = b.y + NH / 2;
-  const xs = b.x - SPINE;
+  const xs = b.x - d.spine;
   return y1 === y2 ? `M${x1} ${y1} H${b.x}` : `M${x1} ${y1} H${xs} V${y2} H${b.x}`;
 }
 
 /** Масштаб карты, при котором она целиком помещается в место el (не крупнее 1 и не мельче MIN_SCALE). */
-function useFitScale(ref: RefObject<HTMLDivElement | null>): number {
+function useFitScale(ref: RefObject<HTMLDivElement | null>, mapW: number): number {
   const [k, setK] = useState(1);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -243,33 +264,36 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>): number {
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (w <= 0 || h <= 0) return;
-      setK(Math.max(MIN_SCALE, Math.min(1, w / MAP_W, h / MAP_H)));
+      setK(Math.max(MIN_SCALE, Math.min(1, w / mapW, h / MAP_H)));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
+  }, [ref, mapW]);
   return k;
 }
 
-function TechMap({ s, rp, onOpen }: { s: GameState; rp: number; onOpen: (id: TechId) => void }) {
+function TechMap(props: { s: GameState; techs: GraphTech[]; d: MapDims; rp: number; onOpen: (id: TechId) => void }) {
+  const { s, techs, d, rp, onOpen } = props;
+  const mapW = d.w;
+  const chainW = chainWidth(mapW);
   // Сначала закрытые линии, сверху - открытые: общие отрезки принимают цвет открытой линии.
   const on = (from: TechId) => s.research.done.includes(from);
-  const edges = [...graphEdges()].sort((a, b) => Number(on(a[0])) - Number(on(b[0])));
+  const edges = [...graphEdges(techs)].sort((a, b) => Number(on(a[0])) - Number(on(b[0])));
   return (
-    <div className="rs-map" style={{ width: MAP_W, height: MAP_H }}>
-      <svg className="rs-lines" width={MAP_W} height={MAP_H} aria-hidden="true">
+    <div className="rs-map" style={{ width: mapW, height: MAP_H }}>
+      <svg className="rs-lines" width={mapW} height={MAP_H} aria-hidden="true">
         {edges.map(([from, to]) => (
-          <path key={`${from}-${to}`} className={on(from) ? 'on' : 'off'} d={edgePath(from, to)} />
+          <path key={`${from}-${to}`} className={on(from) ? 'on' : 'off'} d={edgePath(from, to, d)} />
         ))}
-        <path className="rs-rule" d={`M${PAD_X} ${CHAIN_Y - 10} H${MAP_W - PAD_X}`} />
+        <path className="rs-rule" d={`M${PAD_X} ${CHAIN_Y - 10} H${mapW - PAD_X}`} />
       </svg>
-      {GRAPH_TECHS.map((t) => (
-        <MapNode key={t} s={s} id={t} rp={rp} onOpen={onOpen} />
+      {techs.map((t) => (
+        <MapNode key={t} s={s} id={t} d={d} rp={rp} onOpen={onOpen} />
       ))}
-      <ChainNode s={s} id="algo" x={PAD_X} rp={rp} onOpen={onOpen} />
-      <ChainNode s={s} id="context" x={PAD_X + CHAIN_W + 12} rp={rp} onOpen={onOpen} />
+      <ChainNode s={s} id="algo" x={PAD_X} w={chainW} rp={rp} onOpen={onOpen} />
+      <ChainNode s={s} id="context" x={PAD_X + chainW + 12} w={chainW} rp={rp} onOpen={onOpen} />
     </div>
   );
 }
@@ -308,6 +332,10 @@ function NowStrip(props: {
       </>
     );
 
+  // Агенты-исследователи (эпоха 2025-2027): строка под мощностью, пока они заметно ускоряют исследования.
+  const agents = agentsMultiplier(s);
+  const agentsLine = agents >= 1.05 ? <div className="rs-now-agents">Агенты ускоряют исследования {timesWord(agents)}</div> : null;
+
   if (current) {
     const days = researchDaysLeft(s, current, rp);
     const share = progressOf(s, current);
@@ -325,11 +353,20 @@ function NowStrip(props: {
           </div>
           <div className="rs-now-m">
             <b>{fmtPct(share * 100, 0)}</b> · готово через {termText(days)}
-            {Number.isFinite(days) && `, ${formatDateShort(s.day + Math.max(1, days))}`} · {techGain(s, current)}
+            {Number.isFinite(days) &&
+              (s.day + Math.max(1, days) > gameEndDay(s) ? (
+                <span className="bad">, не успеет до {formatDateShort(gameEndDay(s))}</span>
+              ) : (
+                `, ${formatDateShort(s.day + Math.max(1, days))}`
+              ))}{' '}
+            · {techGain(s, current)}
           </div>
         </div>
         <div className="rs-now-side">
-          <div className="rs-now-power">{powerText}</div>
+          <div className="rs-now-power">
+            {powerText}
+            {agentsLine}
+          </div>
           <div className="rs-now-btns">
             {cards ? (
               <button type="button" className="btn small" onClick={() => onOpen(current)}>
@@ -364,7 +401,10 @@ function NowStrip(props: {
         )}
       </div>
       <div className="rs-now-side">
-        <div className="rs-now-power">{powerText}</div>
+        <div className="rs-now-power">
+          {powerText}
+          {agentsLine}
+        </div>
         <div className="rs-now-btns">
           {!cards && (
             <button type="button" className="btn small" onClick={onCompute}>
@@ -469,8 +509,11 @@ export default function ResearchWindow({ s, open }: WindowProps) {
   const rp = rpPerDay(s);
   const power = pool(s, 'experiments');
   const pick = availableList(s, rp)[0] ?? null;
+  // Карта: в партии до 2024 года три столбца, в партии до 2027 года - четыре (исследования эпохи).
+  const techs = graphTechsFor(eraEnabled(s));
+  const dims = mapDims(mapColsFor(techs));
   const mapRef = useRef<HTMLDivElement>(null);
-  const scale = useFitScale(mapRef);
+  const scale = useFitScale(mapRef, dims.w);
 
   return (
     <div className="rs">
@@ -481,13 +524,13 @@ export default function ResearchWindow({ s, open }: WindowProps) {
           <div className="rs-map-h">
             <span className="rs-map-t">Технологии</span>
             <span className="rs-map-n">
-              Изучено: {s.research.done.length} из {TECHS_TO_LEARN}
+              Изучено: {s.research.done.length} из {techsToLearn(techs)}
             </span>
           </div>
           <div className="rs-mapscroll" ref={mapRef}>
-            <div className="rs-mapfit" style={{ width: MAP_W * scale, height: MAP_H * scale }}>
+            <div className="rs-mapfit" style={{ width: dims.w * scale, height: MAP_H * scale }}>
               <div style={{ transform: scale < 1 ? `scale(${scale})` : undefined, transformOrigin: '0 0' }}>
-                <TechMap s={s} rp={rp} onOpen={setDialog} />
+                <TechMap s={s} techs={techs} d={dims} rp={rp} onOpen={setDialog} />
               </div>
             </div>
           </div>
@@ -522,6 +565,8 @@ function ResearchDialog({ s, id, onClose, onRent }: { s: GameState; id: TechId; 
   const isCurrent = s.research.current === id;
   const queued = s.research.queue.includes(id);
   const startable = researchBlockReason(s, id) === null;
+  // Технология эпохи 2025-2027, которая ещё не открыта по календарю: нельзя начать, и подсказок о будущем нет.
+  const eraLocked = ERA_TECHS.includes(id) && !eraStarted(s);
   const other = s.research.current && !isCurrent ? techName(s.research.current) : null;
   // «В очередь» имеет смысл, когда что-то уже идёт или стоит в очереди.
   const canQueue = !isCurrent && !queued && (s.research.current !== null || s.research.queue.length > 0) && queueBlockReason(s, id) === null;
@@ -534,14 +579,17 @@ function ResearchDialog({ s, id, onClose, onRent }: { s: GameState; id: TechId; 
   const total = totalH100e(s);
   const cards = GPUS.reduce((sum, g) => sum + s.compute.rented[g.id], 0);
   const power = (total * pct) / 100;
-  const rp = RP_BASE + RP_K * Math.sqrt(power);
+  // Скорость при выбранной доле, с агентами эпохи 2025-2027 (до 2025 года их множитель 1).
+  const rp = rpAtShare(s, pct / 100);
   const share = progressOf(s, id);
   const left = researchDaysLeft(s, id, rp);
   const days = Number.isFinite(left) ? Math.max(1, left) : left;
   // Края ползунка - срок без карт (работает команда) и со всей мощностью: честно видно, сколько даёт ползунок.
   const endDate = (share: number): string => {
     const d = researchDaysAt(s, id, share);
-    return Number.isFinite(d) ? formatDateShort(s.day + Math.max(1, d)) : '-';
+    if (!Number.isFinite(d)) return '-';
+    const day = s.day + Math.max(1, d);
+    return day > gameEndDay(s) ? `не успеет до ${formatDateShort(gameEndDay(s))}` : formatDateShort(day);
   };
   const penalty = earlyPenalty(s, id);
   const rentMonth = rentPerDay(s) * (pct / 100) * DAYS_IN_MONTH;
@@ -703,7 +751,7 @@ function ResearchDialog({ s, id, onClose, onRent }: { s: GameState; id: TechId; 
               <dd>{fmtPct(share * 100, 0)}</dd>
             </>
           )}
-          {status !== 'done' && penalty > 1.05 && (
+          {status !== 'done' && !eraLocked && penalty > 1.05 && (
             <>
               <dt>Наценка за спешку</dt>
               <dd className="warn" title="Технология опережает историю: в реальности она появилась позже. С каждым месяцем наценка падает.">
@@ -757,19 +805,29 @@ function ResearchDialog({ s, id, onClose, onRent }: { s: GameState; id: TechId; 
               </div>
               <div>
                 <span className="l">Готово</span>
-                <b className="num">{Number.isFinite(days) ? formatDateShort(s.day + days) : '-'}</b>
+                <b className="num">
+                  {!Number.isFinite(days) ? (
+                    '-'
+                  ) : s.day + days > gameEndDay(s) ? (
+                    <span className="bad">не успеет до {formatDateShort(gameEndDay(s))}</span>
+                  ) : (
+                    formatDateShort(s.day + days)
+                  )}
+                </b>
               </div>
             </div>
           </>
         ) : (
           <div className="rs-d-note">
-            {queued
-              ? 'Стоит в очереди: начнётся сама, когда откроется.'
-              : canQueue
-                ? `Откроется после «${missing.map(techName).join('», «')}»: её можно поставить в очередь.`
-                : missing.length > 0
-                  ? `Сначала нужно изучить: ${missing.map((t) => `«${techName(t)}»`).join(', ')}.`
-                  : null}
+            {eraLocked ? (
+              <span className="bad">Исследование пока недоступно</span>
+            ) : queued ? (
+              'Стоит в очереди: начнётся сама, когда откроется.'
+            ) : canQueue ? (
+              `Откроется после «${missing.map(techName).join('», «')}»: её можно поставить в очередь.`
+            ) : missing.length > 0 ? (
+              `Сначала нужно изучить: ${missing.map((t) => `«${techName(t)}»`).join(', ')}.`
+            ) : null}
           </div>
         )}
         {status !== 'done' && <div className="rs-d-slot">{error ? <ErrorText error={error} /> : lines}</div>}

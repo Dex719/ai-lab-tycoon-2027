@@ -106,7 +106,7 @@ function factsOf(s: GameState): Facts {
   const shelf = [...(best ? [best] : []), ...released.filter((m) => m !== best).sort((a, b) => b.arenaElo - a.arenaElo)].slice(0, MODELS_ON_SHELF);
   const cards = cardCount(s);
   const racks = def.racks;
-  const shares = ALLOC_ROWS.map((r) => s.compute.alloc[r.key]);
+  const shares = ALLOC_ROWS.map((r) => s.compute.alloc[r.key] ?? 0);
   const perRack = distribute(shares, racks);
   const rackColors: string[] = [];
   ALLOC_ROWS.forEach((r, i) => {

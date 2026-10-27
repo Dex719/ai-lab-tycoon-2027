@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { TECHS } from '../../sim/research';
 import { createInitialState } from '../../sim/state';
 import { TECH_IDS } from '../../sim/types';
-import { BRANCH_COLOR, GRAPH_TECHS, graphEdges, MAP_CELL, MAP_COLS, MAP_ROWS, techGain, termText } from './researchMap';
+import { BRANCH_COLOR, ERA_GRAPH_TECHS, GRAPH_TECHS, graphEdges, graphTechsFor, MAP_CELL, MAP_ROWS, mapColsFor, techGain, termText } from './researchMap';
 
 describe('карта исследований', () => {
-  it('на карте все технологии, кроме цепочек; у каждой своя клетка в пределах сетки', () => {
+  it('на карте все технологии, кроме цепочек; в партии до 2024 года без исследований эпохи; у каждой своя клетка', () => {
     expect([...GRAPH_TECHS].sort()).toEqual(TECH_IDS.filter((t) => t !== 'algo' && t !== 'context').sort());
+    expect([...graphTechsFor(false)].sort()).toEqual(TECH_IDS.filter((t) => t !== 'algo' && t !== 'context' && !ERA_GRAPH_TECHS.includes(t)).sort());
+    expect(mapColsFor(graphTechsFor(false))).toBe(3);
     const cells = new Set(GRAPH_TECHS.map((t) => `${MAP_CELL[t].col}:${MAP_CELL[t].row}`));
     expect(cells.size).toBe(GRAPH_TECHS.length);
     for (const t of GRAPH_TECHS) {
       expect(MAP_CELL[t].col).toBeGreaterThanOrEqual(0);
-      expect(MAP_CELL[t].col).toBeLessThan(MAP_COLS);
+      expect(MAP_CELL[t].col).toBeLessThan(mapColsFor(GRAPH_TECHS));
       expect(MAP_CELL[t].row).toBeGreaterThanOrEqual(0);
       expect(MAP_CELL[t].row).toBeLessThan(MAP_ROWS);
     }

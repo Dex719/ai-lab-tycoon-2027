@@ -10,6 +10,7 @@ import { ARENA_OPEN_DATE } from '../sim/constants';
 import { arenaEloGapToTop, raceBenchmark } from '../sim/leaderboard';
 import { subsOpen } from '../sim/market';
 import { canResearch, researchDaysLeft, rpPerDay, TECHS, techCost } from '../sim/research';
+import { ERA_TECHS, eraStarted } from '../sim/era';
 import { ruPlural } from '../sim/text';
 import { dateToDay, yearOf } from '../sim/time';
 import { archFor, capsFromPlan, modelScore, tierPreset } from '../sim/training';
@@ -667,7 +668,7 @@ function feasibleTechs(s: GameState, year: number): TechId[] {
   const rp = Math.max(rpPerDay(s), pickBy(TYPICAL_RP, year));
   const limit = daysLeftInYear(s, year) * 0.7;
   return TECHS.map((t) => t.id).filter(
-    (id) => id !== 'algo' && id !== 'context' && canResearch(s, id) && researchDaysLeft(s, id, rp) <= limit,
+    (id) => id !== 'algo' && id !== 'context' && (!ERA_TECHS.includes(id) || eraStarted(s)) && canResearch(s, id) && researchDaysLeft(s, id, rp) <= limit,
   );
 }
 

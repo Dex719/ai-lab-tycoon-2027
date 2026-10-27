@@ -8,7 +8,9 @@ import { modValue } from './events';
 import { byYear, dateToDay, yearOf } from './time';
 import type { Allocation, DcOrder, GameState, GpuDef, GpuId, Result } from './types';
 
-export const ALLOC_KEYS: readonly (keyof Allocation)[] = ['training', 'contracts', 'experiments', 'api', 'subs'];
+export const ALLOC_KEYS: readonly (keyof Allocation)[] = ['training', 'contracts', 'experiments', 'api', 'subs', 'agents'];
+/** Доли эпохи 2025-2027: в старых сохранениях и в партии до 2025 года их нет вовсе (поле не создаётся). */
+const OPTIONAL_KEYS: ReadonlySet<keyof Allocation> = new Set(['agents']);
 
 export function gpuDef(id: GpuId): GpuDef {
   const def = GPUS.find((g) => g.id === id);
@@ -90,7 +92,7 @@ export function totalH100e(s: GameState): number {
 
 /** Мощность доли: totalH100e × alloc[kind]. */
 export function pool(s: GameState, kind: keyof Allocation): number {
-  return totalH100e(s) * s.compute.alloc[kind];
+  return totalH100e(s) * (s.compute.alloc[kind] ?? 0);
 }
 
 /** Самая дешёвая цена H100e-дня среди доступных сейчас GPU (с модификаторами). */
@@ -112,14 +114,15 @@ export function normalizeAlloc(a: Allocation): Allocation {
   let sum = 0;
   for (const k of ALLOC_KEYS) {
     const v = a[k];
-    clean[k] = Number.isFinite(v) && v > 0 ? v : 0;
-    sum += clean[k];
+    if (OPTIONAL_KEYS.has(k) && v === undefined) continue;
+    clean[k] = v !== undefined && Number.isFinite(v) && v > 0 ? v : 0;
+    sum += clean[k] ?? 0;
   }
   // Нули или переполнение суммы (бессмысленные числа) - стартовые доли.
   if (!(sum > 0) || !Number.isFinite(sum)) return { ...DEFAULT_ALLOC };
   // Сумма не больше 1 (с запасом на ошибки округления процентов) - не трогаем: остаток простаивает.
   if (sum <= 1 + 1e-9) return clean;
-  for (const k of ALLOC_KEYS) clean[k] /= sum;
+  for (const k of ALLOC_KEYS) if (clean[k] !== undefined) clean[k] = (clean[k] ?? 0) / sum;
   return clean;
 }
 
