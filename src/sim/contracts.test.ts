@@ -74,7 +74,7 @@ function guessPct(id: BenchmarkId): number {
   return BENCHMARKS.find((x) => x.id === id)!.guess * 100;
 }
 
-/** Множитель оплаты без надбавки за сложность 1 + (требование − угадывание) / 100 и без цены работы. */
+/** Множитель оплаты без надбавки за сложность 1 + (требование - угадывание) / 100 и без цены работы. */
 function baseMult(t: Tender): number {
   return t.payment / (t.work * PRICE) / (1 + (t.requirement - guessPct(t.benchmark)) / 100);
 }
@@ -276,7 +276,7 @@ describe('generateMonthly: поля тендера', () => {
 });
 
 describe('generateMonthly: требование', () => {
-  it('балл на бенчмарке при способности «уровень года − 0…15»', () => {
+  it('балл на бенчмарке при способности «уровень года - 0…15»', () => {
     m.activeBenchmarks.mockReturnValue(['mmlu']);
     const day = dateToDay('2020-03-01');
     const level = byYear(CAP_LEVEL, 2020);
@@ -301,7 +301,7 @@ describe('generateMonthly: требование', () => {
     }
   });
 
-  it('требование не ниже угадывания + 3: при низком балле на «уровень − 0…15» берётся пол', () => {
+  it('требование не ниже угадывания + 3: при низком балле на «уровень - 0…15» берётся пол', () => {
     m.activeBenchmarks.mockReturnValue(['mmlu']);
     const level = byYear(CAP_LEVEL, 2020);
     // На уровне года бенчмарк проходит порог (40 ≥ 25 + 10), но на ослабленной способности даёт лишь 20 %.
@@ -360,7 +360,7 @@ describe('generateMonthly: порог бенчмарка и оплата за с
     expect(s.nextTenderNum).toBe(1);
   });
 
-  it('оплата умножается на 1 + (требование − угадывание) / 100', () => {
+  it('оплата умножается на 1 + (требование - угадывание) / 100', () => {
     m.activeBenchmarks.mockReturnValue(['mmlu']);
     m.benchScore.mockReturnValue(60); // требование 60 при угадывании 25: ×1,35
     const s = newState(7);
@@ -576,7 +576,7 @@ describe('applyChance', () => {
     expect(applyChance(s, makeTender({ requirement: 60 }), makeModel())).toBeCloseTo(0.32, 10);
   });
 
-  it('запас балла добавляет (shown − req) / req', () => {
+  it('запас балла добавляет (shown - req) / req', () => {
     shownScore = 66; // запас 6 / 60 = 0,1
     const s = newState();
     s.reputation = 20;
@@ -825,7 +825,7 @@ describe('progressDay: завершение контракта', () => {
     expect(s.mail).toHaveLength(0);
   });
 
-  it('подгонка не спасает: показанный балл выше, честный ниже - штраф и −8', () => {
+  it('подгонка не спасает: показанный балл выше, честный ниже - штраф и -8', () => {
     shownScore = 80;
     honestScore = 40;
     const s = withContract(makeContract({}, { work: 100, requirement: 60, payment: 250_000, penalty: 75_000 }));
@@ -881,7 +881,7 @@ describe('progressDay: завершение контракта', () => {
 });
 
 describe('progressDay: срок', () => {
-  it('до срока контракт жив, в день срока без результата - штраф и −8', () => {
+  it('до срока контракт жив, в день срока без результата - штраф и -8', () => {
     const s = withContract(makeContract({ deadlineDay: 60 }, { work: 1000, penalty: 30_000 }));
     s.reputation = 40;
     poolValue = 1;
@@ -909,7 +909,7 @@ describe('progressDay: срок', () => {
 });
 
 describe('cancelContract', () => {
-  it('штраф, репутация −8, контракт убран, письмо', () => {
+  it('штраф, репутация -8, контракт убран, письмо', () => {
     const s = withContract(makeContract({}, { penalty: 40_000 }));
     s.reputation = 50;
     const cash = s.cash;

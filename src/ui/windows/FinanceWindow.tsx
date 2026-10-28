@@ -12,7 +12,7 @@ import type { ExpenseKind, IncomeKind, MonthLedger, MonthRecord } from '../../si
 import { Alert } from '../components/common';
 import { fmtDays, fmtMoney, fmtNum, fmtShare } from '../format';
 import { EXPENSE_KINDS, EXPENSE_LABELS, INCOME_KINDS, INCOME_LABELS } from '../labels';
-import { buildChartData, ChartPanel, currentMonthView, finite, StatStrip, type SeriesDef } from './analyticsShared';
+import { buildChartData, ChartPanel, currentMonthView, finite, type SeriesDef } from './analyticsShared';
 
 const INCOME_COLS: { kind: IncomeKind; label: string; title?: string }[] = INCOME_KINDS.map((kind) => ({
   kind,
@@ -115,32 +115,32 @@ export default function FinanceTab({ s }: WindowProps) {
 
   return (
     <div className="an-page">
-      <StatStrip
-        items={[
-          { label: 'Деньги', value: <FlashNum value={s.cash} className="on-light"><span className={s.cash < 0 ? 'bad' : undefined}>{fmtMoney(s.cash)}</span></FlashNum> },
-          {
-            label: 'Выручка за 90 дней',
-            value: <span className="good">{fmtMoney(revenueLast90(s))}</span>,
-            title: 'Продажа моделей и контракты',
-          },
-          ...(subs
-            ? [
-                {
-                  label: 'Подписчиков',
-                  value: fmtNum(Math.round(finite(s.market.playerSubs))),
-                  title: 'Обслуженные вчера пользователи подписки',
-                },
-              ]
-            : []),
-          {
-            label: 'Разовые вложения',
-            value: <span className={finite(s.finance.month.expense.capex) > 0 ? 'bad' : undefined}>{fmtMoney(finite(s.finance.month.expense.capex))}</span>,
-            title: 'За этот месяц: стройка дата-центров и покупка карт. В «за месяц» на верхней панели не входят',
-          },
-          { label: 'Аренда в день', value: <span className={rentPerDay(s) > 0 ? 'bad' : undefined}>{fmtMoney(rentPerDay(s))}</span> },
-          { label: 'Накладные в день', value: <span className="bad">{fmtMoney(overheadPerDay(s))}</span> },
-        ]}
-      />
+      <header className="fi-head">
+        <div className="fi-main">
+          <div className="fi-main-l">Деньги</div>
+          <div className="fi-main-v">
+            <FlashNum value={s.cash} className="on-light">
+              <span className={s.cash < 0 ? 'bad' : undefined}>{fmtMoney(s.cash)}</span>
+            </FlashNum>
+          </div>
+        </div>
+        <dl className="fi-kv">
+          <dt title="Продажа моделей и контракты">Выручка за 90 дней</dt>
+          <dd className="good">{fmtMoney(revenueLast90(s))}</dd>
+          {subs && (
+            <>
+              <dt title="Обслуженные вчера пользователи подписки">Подписчиков</dt>
+              <dd>{fmtNum(Math.round(finite(s.market.playerSubs)))}</dd>
+            </>
+          )}
+          <dt title="За этот месяц: стройка дата-центров и покупка карт. В «за месяц» на верхней панели не входят">Разовые вложения</dt>
+          <dd className={finite(s.finance.month.expense.capex) > 0 ? 'bad' : undefined}>{fmtMoney(finite(s.finance.month.expense.capex))}</dd>
+          <dt>Аренда в день</dt>
+          <dd className={rentPerDay(s) > 0 ? 'bad' : undefined}>{fmtMoney(rentPerDay(s))}</dd>
+          <dt>Накладные в день</dt>
+          <dd className="bad">{fmtMoney(overheadPerDay(s))}</dd>
+        </dl>
+      </header>
 
       {negDays > 0 && (
         <Alert tone="bad">
@@ -150,8 +150,7 @@ export default function FinanceTab({ s }: WindowProps) {
 
       {s.day < EARLY_API_END_DAY && (
         <Alert tone="info">
-          До середины 2020 года рынок API маленький: по API языковые модели почти никто не покупает (весь рынок - несколько тысяч долларов в день).
-          Главные деньги этих лет - тендеры и инвесторы. Выручка API вырастет вместе с рынком (выход GTP-3 по API, 2020 год) и качеством ваших моделей.
+          Рынок API пока маленький: главные деньги сейчас - тендеры и инвесторы.
         </Alert>
       )}
 

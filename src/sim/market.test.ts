@@ -263,7 +263,7 @@ describe('кривые спроса, цены и качества', () => {
     expect(subsOpen(END_DAY)).toBe(true);
   });
 
-  it('спрос сегментов: разработчики f × T, корпоративные (1 − f) × T, обычные - пользователи только после чат-момента', () => {
+  it('спрос сегментов: разработчики f × T, корпоративные (1 - f) × T, обычные - пользователи только после чат-момента', () => {
     const s = makeState();
     const t = demandTokens(s);
     const f = devShareOfApi(s.day);
@@ -640,7 +640,7 @@ describe('marketSnapshot: сегменты', () => {
     }
   });
 
-  it('формула сегмента: U = wQ·(Q−1000)/100 + wBrand·бренд − wPrice·ln(цена/опорная) + wCtx·ln(контекст/обычный) + уровень; доля - softmax', () => {
+  it('формула сегмента: U = wQ·(Q-1000)/100 + wBrand·бренд - wPrice·ln(цена/опорная) + wCtx·ln(контекст/обычный) + уровень; доля - softmax', () => {
     // 1 января 2024: P_ref = 3 $/1М, Q_ref = 1150
     const s = makeState(dateToDay('2024-01-01'));
     const ref = refContext(s.day);
@@ -709,7 +709,7 @@ describe('marketSnapshot: сегменты', () => {
     expect(a.utility).toBeCloseTo(b.utility, 9);
     const year = byYear(CAP_LEVEL, yearOf(s.day));
     expect(a.codeLevel).not.toBeNull();
-    // Полезность содержит wCode × clamp(уровень − уровень года, ±20) / 10.
+    // Полезность содержит wCode × clamp(уровень - уровень года, ±20) / 10.
     const expected = SEGMENT_DEF.developers.wCode * (Math.max(-20, Math.min(20, a.codeLevel! - year)) / 10);
     const noCode = makeState();
     noCode.models.push(player({ id: 'p1', caps: { language: 60, code: 60, reasoning: 60 } }));
@@ -1169,7 +1169,7 @@ describe('подписки в dayStep', () => {
     expect(playerSales(s, 'нет')).toEqual({ apiTokens: 0, subsUsers: 0, apiRevenueDay: 0, subsRevenueDay: 0 });
   });
 
-  it('цена подписки: дешевле опорной / 4 доля не растёт; −0,8·ln(цена/20), дороже × 4 - ещё −2·ln(цена/80)', () => {
+  it('цена подписки: дешевле опорной / 4 доля не растёт; -0,8·ln(цена/20), дороже × 4 - ещё -2·ln(цена/80)', () => {
     const utilityAt = (subsPrice: number): number => {
       const s = makeState();
       s.models.push(player({ onSubs: true, subsPrice }));
@@ -1320,11 +1320,11 @@ describe('границы цены', () => {
     expect(rivalShareAt(1000)).toBeCloseTo(rivalShareAt(60), 12);
   });
 
-  it('полезность: −wPrice·ln(clamp(цена/P_ref, 1/20, 20)); разработчики 1,6, корпоративные 0,6', () => {
+  it('полезность: -wPrice·ln(clamp(цена/P_ref, 1/20, 20)); разработчики 1,6, корпоративные 0,6', () => {
     expect(utilityAt(6) - utilityAt(3)).toBeCloseTo(-1.6 * Math.log(2), 9);
     expect(utilityAt(0.01) - utilityAt(3)).toBeCloseTo(1.6 * Math.log(20), 9);
     expect(utilityAt(60) - utilityAt(3)).toBeCloseTo(-1.6 * Math.log(20), 9);
-    // Выше границы у игрока ещё −2·ln(цена / 20·P_ref).
+    // Выше границы у игрока ещё -2·ln(цена / 20·P_ref).
     expect(utilityAt(1000) - utilityAt(60)).toBeCloseTo(-2 * Math.log(1000 / 60), 9);
     expect(utilityAt(0) - utilityAt(3)).toBeCloseTo(1.6 * Math.log(20), 9);
     expect(utilityAt(6, 'enterprise') - utilityAt(3, 'enterprise')).toBeCloseTo(-0.6 * Math.log(2), 9);

@@ -193,8 +193,8 @@ function withLastRent(date: string, rent: number): GameState {
 describe('сделки: облако', () => {
   it('условия: платёж - аренда прошлого месяца со скидкой партнёра, не меньше минимума; скидка и лимит сразу', () => {
     const s = withLastRent('2023-06-10', 50e6);
-    expect(cloudTerms(s, 'azura').monthly).toBe(40e6); // 1 × 50 × (1 − 0,2)
-    expect(cloudTerms(s, 'orakle').monthly).toBe(23e6); // 0,5 × 50 × (1 − 0,08)
+    expect(cloudTerms(s, 'azura').monthly).toBe(40e6); // 1 × 50 × (1 - 0,2)
+    expect(cloudTerms(s, 'orakle').monthly).toBe(23e6); // 0,5 × 50 × (1 - 0,08)
     expect(cloudTerms(stateOn('2023-06-10'), 'awz').monthly).toBe(cloudDef('awz').minMonthly);
     const price = rentPerGpuDay(s, 'h100');
     const cap = rentCapFor(s, 'h100');

@@ -235,7 +235,7 @@ describe('planFlop / chinchillaFactor / effectiveCompute', () => {
     expect(effectiveCompute(plan({ rlhf: true }), 0, 'transformer')).toBeCloseTo(e0, -12);
   });
 
-  it('baseLevel = 10·(log10 E − 18)', () => {
+  it('baseLevel = 10·(log10 E - 18)', () => {
     expect(baseLevel(1e18)).toBeCloseTo(0, 9);
     expect(baseLevel(1e19)).toBeCloseTo(10, 9);
     expect(baseLevel(1e25)).toBeCloseTo(70, 9);
@@ -253,7 +253,7 @@ describe('capsFromPlan', () => {
     expect(caps.reasoning).toBeCloseTo(base, 9);
   });
 
-  it('микс сдвигает способности на 8·(3m − 1)', () => {
+  it('микс сдвигает способности на 8·(3m - 1)', () => {
     const p = plan({ mix: { language: 0.6, code: 0.3, reasoning: 0.1 } });
     const base = baseLevel(effectiveCompute(p, 0, 'transformer'));
     const caps = capsFromPlan(p, 0, 'transformer');
@@ -593,7 +593,7 @@ describe('validatePlan: минус на счету', () => {
     const error = validatePlan(s, p);
     expect(error).toMatch(/разметчик/);
     expect(error).toContain('нужно $400 тыс.');
-    expect(error).toContain('на счету −$250 тыс.');
+    expect(error).toContain('на счету -$250 тыс.');
     expect(startTraining(s, p)).toMatchObject({ ok: false });
     expect(s.trainings).toEqual([]);
   });
@@ -612,7 +612,7 @@ describe('validatePlan: минус на счету', () => {
     s.cash = 150;
     expect(validatePlan(s, p)).toMatch(/на счету \$150\.$/);
     s.cash = -2_000_000;
-    expect(validatePlan(s, p)).toMatch(/на счету −\$2 млн\.$/);
+    expect(validatePlan(s, p)).toMatch(/на счету -\$2 млн\.$/);
   });
 });
 

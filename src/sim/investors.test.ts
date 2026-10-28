@@ -354,7 +354,7 @@ describe('raiseRound', () => {
     for (const f of ROUND_FRACTIONS) expect(raiseRoundNow(newState(), f)).toEqual({ ok: true });
   });
 
-  it('деньги = оценка × доля, доля основателя × (1 − f), кулдаун, письмо', () => {
+  it('деньги = оценка × доля, доля основателя × (1 - f), кулдаун, письмо', () => {
     const s = newState(dateToDay('2022-03-01'));
     setDailyRevenue(s, 300_000);
     s.hype.player = 20;
@@ -710,7 +710,7 @@ describe('раунд с переговорами', () => {
     expect([ROUND_DAYS[0.1], ROUND_DAYS[0.2], ROUND_DAYS[0.3]]).toEqual([30, 45, 60]);
   });
 
-  it('закрытие в срок: деньги по зафиксированной оценке, доля ×(1 − f), письмо, отсчёт перерыва - от закрытия', () => {
+  it('закрытие в срок: деньги по зафиксированной оценке, доля ×(1 - f), письмо, отсчёт перерыва - от закрытия', () => {
     const s = newState();
     raiseRound(s, 0.2);
     const money = s.round!.money;
@@ -737,7 +737,7 @@ describe('раунд с переговорами', () => {
     expect(canRaise(s)).toMatch(/переговоры/);
   });
 
-  it('отмена: без денег и размытия, шумиха −3, новый раунд можно начать сразу', () => {
+  it('отмена: без денег и размытия, шумиха -3, новый раунд можно начать сразу', () => {
     const s = newState();
     s.hype.player = 20;
     raiseRound(s, 0.3);

@@ -227,7 +227,7 @@ describe('rivalCaps', () => {
     expect(g4.code).toBeCloseTo(capFromScore('humaneval', 67), 9);
   });
 
-  it('модель без баллов: (Эло − 374) / 11,7 во всех доменах', () => {
+  it('модель без баллов: (Эло - 374) / 11,7 во всех доменах', () => {
     const meeno = byId('meeno');
     expect(Object.keys(meeno.scores)).toHaveLength(0);
     const caps = rivalCaps(meeno);

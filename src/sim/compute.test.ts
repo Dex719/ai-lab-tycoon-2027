@@ -423,7 +423,7 @@ describe('setRent', () => {
     expect(s.compute.rented.p100).toBe(0);
   });
 
-  it('«−0» сохраняется как обычный ноль', () => {
+  it('«-0» сохраняется как обычный ноль', () => {
     const s = createInitialState('Тест', 1);
     s.compute.rented.p100 = 10;
     expect(setRent(s, 'p100', -0)).toEqual({ ok: true });

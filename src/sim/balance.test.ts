@@ -186,7 +186,7 @@ describe('баланс', () => {
     console.log('разоблачено моделей:', bench.s.models.filter((m) => m.exposed).length);
     expect(bench.rank).not.toBeNull();
     expect(bench.rank!).toBeGreaterThan(fair.rank!);
-    // Хуже, но не на дне: было 23-29-е место (провалы контрактов и −15 репутации за разоблачение), сейчас 10-е.
+    // Хуже, но не на дне: было 23-29-е место (провалы контрактов и -15 репутации за разоблачение), сейчас 10-е.
     expect(bench.rank!).toBeGreaterThanOrEqual(5);
     expect(bench.rank!).toBeLessThanOrEqual(12);
   });

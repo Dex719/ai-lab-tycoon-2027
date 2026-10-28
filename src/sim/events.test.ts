@@ -478,7 +478,7 @@ describe('парные события: срабатывает ровно одн�
     expect(firedOn['board-control']).toBeUndefined();
   });
 
-  it('сценарий без игрока: тоже EVENTS.length − 4 событий', () => {
+  it('сценарий без игрока: тоже EVENTS.length - 4 событий', () => {
     const firedOn = runAllDays(newState());
     expect(Object.keys(firedOn)).toHaveLength(EVENTS.length - NEVER);
     expect(firedOn['attention-paper-player']).toBeUndefined();
@@ -1112,7 +1112,7 @@ describe('модификаторы читают настоящие потреб�
     expect(labBrand(s, 'player')).toBe(player0);
   });
 
-  it('экспортные запреты: бренд китайских лабораторий −0,1 за каждый запрет, остальные и игрок не меняются', () => {
+  it('экспортные запреты: бренд китайских лабораторий -0,1 за каждый запрет, остальные и игрок не меняются', () => {
     const s = newState();
     const before = Object.fromEntries(LABS.map((l) => [l.id, labBrand(s, l.id)]));
     const player0 = labBrand(s, 'player');

@@ -213,3 +213,13 @@ table.grid.arn-grid tr.arn-out .arn-model-n { font-weight: var(--fw-small); }
   .arn-podium { padding: 2px 0 0; }
 }
 .an-tier { margin-left: 4px; font-size: 13px; font-weight: var(--fw-small); color: var(--text-2); }
+
+/* Финансы: одно главное число (деньги) и короткий список рядом, без ряда одинаковых плиток. */
+.fi-head { flex: none; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px 32px; padding: 12px 16px; border-radius: 12px; background: var(--surface-control); box-shadow: inset 0 -4px 0 var(--edge); }
+.fi-main-l { font-size: 13px; font-weight: var(--fw-small); color: var(--text-2); }
+.fi-main-v { font-size: 36px; font-weight: var(--fw-title); line-height: 1.1; letter-spacing: -0.02em; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fi-kv { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; font-size: 13px; }
+.fi-kv dt { font-weight: var(--fw-small); color: var(--text-2); }
+.fi-kv dd { margin: 0; text-align: right; white-space: nowrap; font-weight: var(--fw-strong); }
+.fi-kv dd.bad, .fi-main-v .bad { color: var(--bad-ink); }
+.fi-kv dd.good { color: var(--good-ink); }

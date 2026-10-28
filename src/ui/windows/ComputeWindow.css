@@ -133,7 +133,7 @@
 .cw-qty-note.warn { color: var(--warn-ink); font-weight: var(--fw-strong); }
 /* Дорожка ползунка: до лимита - обычная, сверх лимита - жёлтая зона предупреждения и риска на границе.
    Резкие границы цвета, не плавный переход.
-   --cap - доля длины, где кончается обычная цена; центр бегунка ходит от 8px до «ширина − 8px». */
+   --cap - доля длины, где кончается обычная цена; центр бегунка ходит от 8px до «ширина - 8px». */
 .cw-qty-range { position: relative; min-width: 0; --capx: calc(8px + (100% - 16px) * var(--cap, 1)); }
 .cw-qty-range .range { position: relative; z-index: 1; width: 100%; }
 .cw-qty-range.has-cap .range::-webkit-slider-runnable-track {
