@@ -30,7 +30,8 @@ import {
   stageProgress,
   usedKw,
 } from '../../sim/datacenters';
-import { formatDate } from '../../sim/time';
+import { formatDate, formatDateShort, gameEndDay } from '../../sim/time';
+import { dcSizesFor, eraStarted, needsPermit, PERMIT_FEE, permitDays, permitError, permitReadyText, permitStatus } from '../../sim/era';
 import type { Datacenter, GameState, GpuId } from '../../sim/types';
 import { ConfirmDialog, Dialog, ErrorText, GuardButton, ProgressBar, Range } from '../components/common';
 import { fmtDays, fmtH100e as fmtH, fmtInt, fmtMoney, fmtNum, ruPlural } from '../format';
@@ -75,6 +76,14 @@ function siteStatus(s: GameState, def: DcSiteDef): { tone: 'free' | 'building' |
   if (!dcReady(dc)) return { tone: 'building', text: `${DC_STAGE_NAMES[dc.stage]}, этап ${dc.stage + 1} из ${DC_STAGES}`, progress: stageProgress(s, dc) };
   const used = usedKw(dc) / (dc.mw * 1000);
   return { tone: 'ready', text: `${dc.mw} МВт, занято ${fmtInt(Math.round(used * 100))} %`, progress: used };
+}
+
+/** Подключение площадки к сети словом: нет заявки, рассматривается до даты, получено. */
+function permitText(s: GameState, site: DcSiteId): string {
+  const st = permitStatus(s, site);
+  if (st === 'none') return 'нет заявки';
+  if (st === 'pending') return `рассматривается до ${permitReadyText(s, site)}`;
+  return 'получено';
 }
 
 // ---------- Шапка ----------
@@ -268,6 +277,7 @@ function SiteDetail(props: {
   onBuy: () => void;
   onSell: (gpu: GpuId) => void;
   onWriteOff: (gpu: GpuId) => void;
+  onPermit: () => void;
 }) {
   const { s, def } = props;
   const dc = findDc(s, def.id);
@@ -284,7 +294,13 @@ function SiteDetail(props: {
         {!dc && (
           <>
             <SiteFacts s={s} def={def} />
+            {eraStarted(s) && <p className="dc-permit">Подключение к сети: {permitText(s, def.id)}</p>}
             <div className="dc-actions">
+              {eraStarted(s) && permitStatus(s, def.id) === 'none' && (
+                <GuardButton className="btn" reason={permitError(s, def.id)} onClick={props.onPermit}>
+                  Подать заявку
+                </GuardButton>
+              )}
               <button className="btn primary" onClick={props.onBuild}>
                 Построить
               </button>
@@ -322,6 +338,9 @@ function BuildDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClos
   const cards = gpusPerMw(def.id, g) * mw;
   const powerFull = (cards * gpuKwAt(def.id, g) * 24 * MONTH * def.powerPrice) / 1000;
   const risk = riskOf(def);
+  const sizes = dcSizesFor(s);
+  const finish = s.day + buildMonths(def.id, mw) * MONTH;
+  const late = finish > gameEndDay(s);
   return (
     <ConfirmDialog
       title={`Стройка: ${def.name}`}
@@ -336,8 +355,8 @@ function BuildDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClos
       }}
     >
       <div className="dc-dialog dc-build-dialog">
-        <div className="dc-sizes" role="radiogroup" aria-label="Мощность дата-центра">
-          {DC_SIZES.map((x) => (
+        <div className={`dc-sizes${sizes.length > 4 ? ' is-six' : ''}`} role="radiogroup" aria-label="Мощность дата-центра">
+          {sizes.map((x) => (
             <button
               key={x}
               type="button"
@@ -358,11 +377,22 @@ function BuildDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClos
           <dt>Стоимость</dt>
           <dd className="bad">{fmtMoney(cost)}</dd>
           <dt>Срок</dt>
-          <dd>{monthsText(buildMonths(def.id, mw))}</dd>
+          <dd className={late ? 'bad' : undefined}>
+            {monthsText(buildMonths(def.id, mw))}
+            {late && `, не успеет до ${formatDateShort(gameEndDay(s))}`}
+          </dd>
           <dt>Риск задержки</dt>
           <dd className={`dc-risk ${risk.tone}`}>
             {risk.text}, {Math.round(def.risk * 100)} % на этап
           </dd>
+          {eraStarted(s) && needsPermit(mw) && (
+            <>
+              <dt>Подключение к сети</dt>
+              <dd className={permitStatus(s, def.id) === 'granted' ? 'good' : permitStatus(s, def.id) === 'pending' ? 'warn' : 'bad'}>
+                {permitText(s, def.id)}
+              </dd>
+            </>
+          )}
           <dt>Обслуживание после стройки</dt>
           <dd className="bad">{fmtMoney(mw * DC_UPKEEP_PER_MW_MONTH)} в месяц</dd>
           <dt>Электричество при полной загрузке</dt>
@@ -378,6 +408,34 @@ function BuildDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClos
         <div className="dc-err">
           <ErrorText error={error} />
         </div>
+      </div>
+    </ConfirmDialog>
+  );
+}
+
+// ---------- Заявка на подключение к сети ----------
+
+function PermitDialog({ s, def, onClose }: { s: GameState; def: DcSiteDef; onClose: () => void }) {
+  return (
+    <ConfirmDialog
+      title={`Подключение к сети: ${def.name}`}
+      confirmLabel="Подать заявку"
+      onClose={onClose}
+      onConfirm={() => {
+        const r = store.dispatch(actions.requestPermit, def.id);
+        if (r.ok) onClose();
+        return r;
+      }}
+    >
+      <div className="dc-dialog">
+        <dl className="dc-kv dc-sum">
+          <dt>Взнос</dt>
+          <dd className="bad">{fmtMoney(PERMIT_FEE)}</dd>
+          <dt>Срок рассмотрения</dt>
+          <dd>{fmtDays(permitDays(s))}</dd>
+          <dt>Деньги после взноса</dt>
+          <dd className={s.cash - PERMIT_FEE < 0 ? 'bad' : undefined}>{fmtMoney(s.cash - PERMIT_FEE)}</dd>
+        </dl>
       </div>
     </ConfirmDialog>
   );
@@ -504,7 +562,7 @@ function BuyDialog({ s, site, onClose }: { s: GameState; site: DcSiteId; onClose
 
 // ---------- Окно ----------
 
-type Modal = null | { kind: 'build'; site: DcSiteId } | { kind: 'buy'; site: DcSiteId } | { kind: 'writeoff'; site: DcSiteId; gpu: GpuId } | { kind: 'sell'; site: DcSiteId; gpu: GpuId };
+type Modal = null | { kind: 'build'; site: DcSiteId } | { kind: 'permit'; site: DcSiteId } | { kind: 'buy'; site: DcSiteId } | { kind: 'writeoff'; site: DcSiteId; gpu: GpuId } | { kind: 'sell'; site: DcSiteId; gpu: GpuId };
 
 /** Площадка по умолчанию: готовый дата-центр, иначе стройка, иначе первая свободная. */
 function defaultSite(s: GameState): DcSiteId {
@@ -539,9 +597,11 @@ export default function DatacentersWindow({ s }: WindowProps) {
           onBuy={() => setModal({ kind: 'buy', site: def.id })}
           onSell={(gpu) => setModal({ kind: 'sell', site: def.id, gpu })}
           onWriteOff={(gpu) => setModal({ kind: 'writeoff', site: def.id, gpu })}
+          onPermit={() => setModal({ kind: 'permit', site: def.id })}
         />
       </div>
       {modal?.kind === 'build' && <BuildDialog s={s} def={DC_SITES.find((d) => d.id === modal.site)!} onClose={close} />}
+      {modal?.kind === 'permit' && <PermitDialog s={s} def={DC_SITES.find((d) => d.id === modal.site)!} onClose={close} />}
       {modal?.kind === 'buy' && createPortal(<BuyDialog s={s} site={modal.site} onClose={close} />, document.body)}
       {modal?.kind === 'sell' && woDc && (
         <ConfirmDialog

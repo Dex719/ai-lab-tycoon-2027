@@ -75,7 +75,7 @@ export const DC_SITES: DcSiteDef[] = [
 /** Мощность дата-центра на выбор, МВт. */
 export const DC_SIZES: readonly number[] = [5, 20, 50, 100];
 /** Крупная стройка дольше: к этапу «Здание» прибавляется столько месяцев. */
-export const DC_SIZE_EXTRA_MONTHS: Record<number, number> = { 5: 0, 20: 0, 50: 1, 100: 2 };
+export const DC_SIZE_EXTRA_MONTHS: Record<number, number> = { 5: 0, 20: 0, 50: 1, 100: 2, 300: 5, 1000: 10 };
 /** Стройка, $ за 1 МВт по году начала (без карт); раньше 2021 года - как в 2021, позже 2024 - как в 2024. */
 export const DC_COST_PER_MW: Record<number, number> = { 2021: 8e6, 2022: 9e6, 2023: 10e6, 2024: 11e6 };
 /** Обслуживание готового дата-центра: $ за 1 МВт в месяц (персонал, охрана, ремонт), даже пустого. */

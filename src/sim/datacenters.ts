@@ -12,7 +12,6 @@ import {
   DC_SITE_IDS,
   DC_SITES,
   DC_SIZE_EXTRA_MONTHS,
-  DC_SIZES,
   DC_STAGE_NAMES,
   DC_STAGES,
   DC_UNLOCK_CASH,
@@ -26,6 +25,7 @@ import {
 import { GPUS } from '../data/gpus';
 import { gpuDef, isGpuAvailable, rentPerGpuDay } from './compute';
 import { challengeBlock } from './challenges';
+import { dcSizesFor, needsPermit, permitStatus } from './era';
 import { addMail } from './events';
 import { lastMonthRevenue, spend } from './finance';
 import { nextRandom } from './rng';
@@ -242,9 +242,14 @@ export function buildError(s: GameState, site: DcSiteId, mw: number): string | n
   if (ch) return ch;
   if (!dcUnlocked(s)) return 'Дата-центры пока недоступны';
   if (!DC_SITE_IDS.includes(site)) return 'Неизвестная площадка';
-  if (!DC_SIZES.includes(mw)) return 'Такой мощности нет в списке';
+  if (!dcSizesFor(s).includes(mw)) return 'Такой мощности нет в списке';
   if (findDc(s, site)) return 'На этой площадке уже есть дата-центр';
-  if (s.cash < buildCost(s, site, mw)) return 'Не хватает денег на стройку';
+  if (needsPermit(mw)) {
+    const st = permitStatus(s, site);
+    if (st === 'none') return 'Нужно разрешение на подключение к сети';
+    if (st === 'pending') return 'Разрешение на подключение ещё не получено';
+  }
+  if (s.cash - buildCost(s, site, mw) < 0) return 'Не хватает денег на стройку';
   return null;
 }
 

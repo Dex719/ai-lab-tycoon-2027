@@ -8,7 +8,25 @@ import { leakTarget } from '../data/lateEvents';
 import { RIVAL_MODELS_2025 } from '../data/rivalModels2025';
 import { normalizeAlloc, rentNow, setAllocation } from './compute';
 import { DEMAND_TOKENS } from './constants';
-import { agentsCap, agentsMultiplier, eraDay, eraMonth, eraState, incidentChance, INCIDENT_EVENT, redFlags } from './era';
+import {
+  agentsCap,
+  agentsMultiplier,
+  dcSizesFor,
+  eraDay,
+  eraMonth,
+  eraState,
+  incidentChance,
+  INCIDENT_EVENT,
+  PERMIT_DAYS,
+  PERMIT_DAYS_GOV,
+  PERMIT_FEE,
+  permitError,
+  permitStatus,
+  redFlags,
+  requestPermit,
+} from './era';
+import { buildCost, buildDatacenter, buildError, datacentersDay, findDc } from './datacenters';
+import { advanceDays } from './tick';
 import { canResearch, queueBlockReason, researchBlockReason, rpPerDay } from './research';
 import { deserialize, serialize } from './save';
 import { createInitialState } from './state';
@@ -266,4 +284,115 @@ describe('безопасность: красные флаги и инциден�
     expect(s.outcome).not.toBeNull();
     expect(redFlags(s)).toBeLessThanOrEqual(2);
   }, 300_000);
+});
+
+describe('разрешение на подключение к сети и большие дата-центры', () => {
+  /** Партия до 2027 года на 1 марта 2025 года: дата-центры открыты (денег много, если не задано иное). */
+  const game2027 = (cash = 1e12): GameState => {
+    const s = createInitialState('Тест', 7, 'normal', 2027);
+    s.day = dateToDay('2025-03-01');
+    s.cash = cash;
+    datacentersDay(s);
+    return s;
+  };
+
+  /** Прожить n дней. Письма с выбором, которые ждут ответа, останавливают время: в тесте их убираем. */
+  const live = (s: GameState, n: number): void => {
+    let done = 0;
+    while (done < n) {
+      s.mail = s.mail.filter((m) => !m.choices || m.chosen !== undefined);
+      const step = advanceDays(s, n - done);
+      if (step === 0) break;
+      done += step;
+    }
+  };
+
+  it('размеров четыре в партии до 2024 года и до 2025 года в партии до 2027 года, шесть с марта 2025 года', () => {
+    expect(dcSizesFor(createInitialState('Тест', 1))).toHaveLength(4);
+    expect(dcSizesFor(game2027())).toHaveLength(6);
+    const before = createInitialState('Тест', 7, 'normal', 2027);
+    before.day = dateToDay('2024-12-31');
+    expect(dcSizesFor(before)).toHaveLength(4);
+  });
+
+  it('в партии до 2024 года 300 МВт не строятся, даже с деньгами', () => {
+    const s = createInitialState('Тест', 1);
+    s.cash = 1e12;
+    datacentersDay(s);
+    expect(buildError(s, 'abilene', 300)).toBe('Такой мощности нет в списке');
+  });
+
+  it('300 МВт без разрешения не строятся; заявка подана, но не получена - тоже', () => {
+    const s = game2027();
+    expect(buildError(s, 'abilene', 300)).toBe('Нужно разрешение на подключение к сети');
+    eraState(s).permits.abilene = s.day + 10;
+    expect(buildError(s, 'abilene', 300)).toBe('Разрешение на подключение ещё не получено');
+  });
+
+  it('заявка без денег на взнос: ошибка, деньги не списываются, статус «нет заявки»', () => {
+    const s = game2027(19e6);
+    expect(requestPermit(s, 'abilene')).toEqual({ ok: false, error: 'Не хватает денег на заявку' });
+    expect(s.cash).toBe(19e6);
+    expect(permitStatus(s, 'abilene')).toBe('none');
+  });
+
+  it('заявка с деньгами: взнос сразу, статус «рассматривается», вторую заявку не подать', () => {
+    const s = game2027(1e9);
+    const start = s.day;
+    expect(requestPermit(s, 'abilene')).toEqual({ ok: true });
+    expect(s.cash).toBe(1e9 - PERMIT_FEE);
+    expect(permitStatus(s, 'abilene')).toBe('pending');
+    expect(eraState(s).permits.abilene).toBe(start + PERMIT_DAYS);
+    expect(permitError(s, 'abilene')).toBe('Заявка на эту площадку уже подана');
+  });
+
+  it('разрешение готово через 180 дней; письмо приходит в день готовности', () => {
+    const s = game2027(1e9);
+    requestPermit(s, 'abilene');
+    live(s, PERMIT_DAYS - 1);
+    expect(permitStatus(s, 'abilene')).toBe('pending');
+    expect(s.mail.some((m) => m.title === 'Разрешение на подключение к сети получено')).toBe(false);
+    live(s, 1);
+    expect(permitStatus(s, 'abilene')).toBe('granted');
+    // Письмо приходит в тике дня готовности (до перехода на следующий день): ещё один день.
+    live(s, 1);
+    const mail = s.mail.filter((m) => m.title === 'Разрешение на подключение к сети получено');
+    expect(mail).toHaveLength(1);
+    expect(mail[0].kind).toBe('finance');
+    expect(mail[0].body).toContain('«Абилин, Техас»');
+    expect(mail[0].body).toContain('300 МВт');
+  });
+
+  it('с пройденной государственной проверкой заявка рассматривается 90 дней', () => {
+    const s = game2027(1e9);
+    eraState(s).govApproved = true;
+    requestPermit(s, 'lulea');
+    expect(eraState(s).permits.lulea).toBe(s.day + PERMIT_DAYS_GOV);
+  });
+
+  it('до 2025 года заявку не подать даже в партии до 2027 года; в партии до 2024 года - тоже', () => {
+    const s = createInitialState('Тест', 7, 'normal', 2027);
+    s.day = dateToDay('2024-06-01');
+    s.cash = 1e9;
+    datacentersDay(s);
+    expect(permitError(s, 'abilene')).toBe('Большие дата-центры пока недоступны');
+    const old = createInitialState('Тест', 1);
+    old.cash = 1e9;
+    expect(permitError(old, 'abilene')).toBe('Большие дата-центры пока недоступны');
+  });
+
+  it('стройка 300 МВт с готовым разрешением: денег меньше стоимости - отказ; денег хватает - остаток не ниже нуля', () => {
+    const s = game2027(1e12);
+    eraState(s).permits.abilene = s.day;
+    const cost = buildCost(s, 'abilene', 300);
+    s.cash = cost - 1;
+    expect(buildError(s, 'abilene', 300)).toBe('Не хватает денег на стройку');
+    expect(buildDatacenter(s, 'abilene', 300)).toEqual({ ok: false, error: 'Не хватает денег на стройку' });
+    expect(s.cash).toBe(cost - 1);
+    expect(findDc(s, 'abilene')).toBeUndefined();
+    s.cash = cost + 5;
+    expect(buildDatacenter(s, 'abilene', 300)).toEqual({ ok: true });
+    expect(s.cash).toBe(5);
+    expect(findDc(s, 'abilene')?.mw).toBe(300);
+  });
 });

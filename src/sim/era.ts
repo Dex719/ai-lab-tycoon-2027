@@ -1,13 +1,15 @@
 // Длинная партия 2025-2027 (эпоха): агенты-исследователи и безопасность. Всё здесь неактивно в партии до 31.12.2024:
 // эпоха включается только если партия кончается в 2027 году, и её механики начинаются с 01.01.2025.
 // Случайность эпохи - свой поток s.era.rng: основной поток игры (s.rng) не сдвигается.
-// Письма эпохи (src/data/eraEvents.ts) зависят отсюда; здесь нет импорта из data/*.
+// Письма эпохи (src/data/eraEvents.ts) зависят отсюда; из data/* берутся только размеры и площадки дата-центров.
 
+import { DC_SIZES, DC_SITES } from '../data/datacenters';
 import { pool } from './compute';
 import { addMail, awaitingEvent, triggerEvent } from './events';
+import { spend } from './finance';
 import { nextRandom } from './rng';
-import { dateToDay } from './time';
-import type { EraState, GameState, TechId } from './types';
+import { dateToDay, formatDate } from './time';
+import type { EraState, GameState, Result, TechId } from './types';
 
 export const ERA_START_DATE = '2025-01-01';
 export const ERA_START_DAY = dateToDay(ERA_START_DATE);
@@ -158,9 +160,94 @@ export function eraMonth(s: GameState): void {
   }
 }
 
-/** Ежедневно: в 2025 году партии до 2027 года - одно письмо о доле «Безопасность». В других партиях ничего не делает. */
+// ---------- Разрешение на подключение к сети ----------
+
+/** Размеры дата-центров эпохи, МВт: от PERMIT_MW нужно разрешение на подключение к сети площадки. */
+export const BIG_DC_SIZES: readonly number[] = [300, 1000];
+/** Дата-центр от этой мощности строят только на площадке с готовым разрешением. */
+export const PERMIT_MW = 300;
+/** Взнос за заявку на подключение, $: сразу, статья «Разовые вложения». */
+export const PERMIT_FEE = 20_000_000;
+/** Срок рассмотрения заявки, дней. */
+export const PERMIT_DAYS = 180;
+/** С пройденной государственной проверкой заявку рассматривают быстрее. */
+export const PERMIT_DAYS_GOV = 90;
+
+/** Размеры дата-центров на выбор: с 2025 года в партии до 2027 года - ещё 300 и 1000 МВт; до того - как обычно. */
+export function dcSizesFor(s: Pick<GameState, 'endYear' | 'day'>): readonly number[] {
+  return eraStarted(s) ? [...DC_SIZES, ...BIG_DC_SIZES] : DC_SIZES;
+}
+
+/** Нужна ли площадке под дата-центр такой мощности заявка на подключение к сети. */
+export function needsPermit(mw: number): boolean {
+  return mw >= PERMIT_MW;
+}
+
+/** Состояние заявки на площадку: не подана, рассматривается, получено. */
+export type PermitStatus = 'none' | 'pending' | 'granted';
+
+export function permitStatus(s: GameState, site: string): PermitStatus {
+  const day = s.era?.permits[site];
+  if (day === undefined) return 'none';
+  return s.day >= day ? 'granted' : 'pending';
+}
+
+/** День, когда разрешение на площадку готово; нет заявки - null. */
+export function permitReadyDay(s: GameState, site: string): number | null {
+  return s.era?.permits[site] ?? null;
+}
+
+/** «12 июня 2025»: день готовности разрешения для интерфейса (день игры). Нет заявки - пустая строка. */
+export function permitReadyText(s: GameState, site: string): string {
+  const d = permitReadyDay(s, site);
+  return d === null ? '' : formatDate(d);
+}
+
+/** Срок рассмотрения заявки, дней: 90 с пройденной государственной проверкой, иначе 180. */
+export function permitDays(s: GameState): number {
+  return s.era?.govApproved ? PERMIT_DAYS_GOV : PERMIT_DAYS;
+}
+
+/** Причина, почему заявку на площадку подать нельзя, или null. */
+export function permitError(s: GameState, site: string): string | null {
+  if (!eraStarted(s)) return 'Большие дата-центры пока недоступны';
+  if (s.datacenters.unlockedDay === null) return 'Дата-центры пока недоступны';
+  if (!DC_SITES.some((d) => d.id === site)) return 'Неизвестная площадка';
+  if (permitStatus(s, site) !== 'none') return 'Заявка на эту площадку уже подана';
+  if (s.cash - PERMIT_FEE < 0) return 'Не хватает денег на заявку';
+  return null;
+}
+
+/** Действие: подать заявку на подключение площадки к сети. Взнос сразу, разрешение - через permitDays дней. */
+export function requestPermit(s: GameState, site: string): Result {
+  const err = permitError(s, site);
+  if (err) return { ok: false, error: err };
+  spend(s, 'capex', PERMIT_FEE);
+  eraState(s).permits[site] = s.day + permitDays(s);
+  return { ok: true };
+}
+
+/** Письмо о готовом разрешении: в день готовности, по площадке. */
+function permitReadyMail(s: GameState): void {
+  for (const [site, day] of Object.entries(s.era?.permits ?? {})) {
+    if (day !== s.day) continue;
+    const name = DC_SITES.find((d) => d.id === site)?.name ?? site;
+    addMail(s, {
+      kind: 'finance',
+      title: 'Разрешение на подключение к сети получено',
+      body: `Энергокомпания подключит площадку «${name}» к сети. Теперь там можно строить дата-центр на ${PERMIT_MW} МВт и больше.`,
+    });
+  }
+}
+
+/**
+ * Ежедневно: в партии до 2027 года - письмо о готовом разрешении на подключение и одно письмо о доле «Безопасность»
+ * (с 2025 года). В других партиях ничего не делает.
+ */
 export function eraDay(s: GameState): void {
-  if (!eraEnabled(s) || s.day < ERA_START_DAY || s.flags[SAFETY_OPEN_FLAG]) return;
+  if (!eraEnabled(s) || s.day < ERA_START_DAY) return;
+  permitReadyMail(s);
+  if (s.flags[SAFETY_OPEN_FLAG]) return;
   s.flags[SAFETY_OPEN_FLAG] = true;
   addMail(s, {
     kind: 'news',
