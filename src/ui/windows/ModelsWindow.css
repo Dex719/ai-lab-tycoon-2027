@@ -96,6 +96,10 @@
 /* ---------- Блоки ---------- */
 .mw-h { margin: 18px 0 6px; font-size: 16px; font-weight: var(--fw-title); color: var(--text); }
 .mw-sub { font-size: 13px; font-weight: var(--fw-small); color: var(--text-2); }
+/* Внутри лаборатории: одна строка под цифрами карточки, без значков и плашек. */
+.mw-inside { margin: 12px 0 0; font-size: 13px; color: var(--info-ink); }
+.mw-inside p { margin: 0; }
+.mw-release-note { margin-top: 10px; }
 .mw-h + .alert { margin-bottom: 8px; }
 .mw-panel { padding: 12px 14px; background: var(--surface-control); border: none; box-shadow: inset 0 -4px 0 var(--edge); border-radius: 12px; }
 

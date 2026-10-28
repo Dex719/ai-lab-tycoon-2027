@@ -10,7 +10,7 @@ import { spend } from './finance';
 import { nextRandom } from './rng';
 import { securityDay, securityMonth, securityOpenMail } from './security';
 import { dateToDay, formatDate } from './time';
-import type { EraState, GameState, Result, TechId } from './types';
+import type { EraState, GameState, PlayerModel, Result, TechId } from './types';
 
 export const ERA_START_DATE = '2025-01-01';
 export const ERA_START_DAY = dateToDay(ERA_START_DATE);
@@ -53,11 +53,6 @@ export function eraStarted(s: Pick<GameState, 'endYear' | 'day'>): boolean {
   return eraEnabled(s) && s.day >= ERA_START_DAY;
 }
 
-/** Лучший Эло среди обученных моделей игрока (выпущенных и нет); без моделей - 0. */
-export function bestOwnElo(s: GameState): number {
-  return s.models.reduce((best, m) => Math.max(best, m.arenaElo), 0);
-}
-
 /** Предел ускорения при данном Эло (AGENTS_CAP_BY_ELO, лог-линейно, за краями - крайние значения). */
 export function agentsCap(elo: number): number {
   const pts = AGENTS_CAP_BY_ELO;
@@ -70,6 +65,37 @@ export function agentsCap(elo: number): number {
   return Math.exp(Math.log(pts[i][1]) + (Math.log(pts[i + 1][1]) - Math.log(pts[i][1])) * t);
 }
 
+/**
+ * Модель, которая работает только внутри лаборатории (не выпущена), даёт агентам предел в INTERNAL_AGENTS_BOOST раз
+ * выше: вся её мощность и всё внимание команды идут на исследования (AI 2027: Agent-2 держат внутри ради исследований).
+ */
+export const INTERNAL_AGENTS_BOOST = 1.4;
+
+/** Модель не выпущена: работает только внутри лаборатории. */
+export function isInternal(m: Pick<PlayerModel, 'releasedDay'>): boolean {
+  return m.releasedDay === null;
+}
+
+/** Предел ускорения от одной модели; asReleased - считать модель выпущенной (прогноз для решения о выпуске). */
+export function modelAgentsCap(m: Pick<PlayerModel, 'id' | 'arenaElo' | 'releasedDay'>, asReleased?: string): number {
+  const internal = isInternal(m) && m.id !== asReleased;
+  return agentsCap(m.arenaElo) * (internal ? INTERNAL_AGENTS_BOOST : 1);
+}
+
+/** Модель, на которой работают агенты: с наибольшим пределом (null - моделей нет). */
+export function agentsModel(s: GameState, asReleased?: string): PlayerModel | null {
+  let best: PlayerModel | null = null;
+  let bestCap = 0;
+  for (const m of s.models) {
+    const cap = modelAgentsCap(m, asReleased);
+    if (cap > bestCap) {
+      best = m;
+      bestCap = cap;
+    }
+  }
+  return best;
+}
+
 /** Агенты открыты: исследование «Агенты-исследователи» завершено. */
 export function agentsUnlocked(s: GameState): boolean {
   return s.research.done.includes('agents');
@@ -77,13 +103,16 @@ export function agentsUnlocked(s: GameState): boolean {
 
 /**
  * Множитель скорости исследований от агентов: 1 + (предел − 1) × (1 − e^(−мощность / AGENTS_POOL_REF)).
- * Предел - по Эло лучшей модели лаборатории. Без исследования, без моделей или без доли «Агенты» - 1.
+ * Предел - по модели агентов (agentsModel): у невыпущенной модели он выше в INTERNAL_AGENTS_BOOST раз.
+ * Без исследования, без моделей или без доли «Агенты» - 1. asReleased - прогноз: как будто эта модель уже выпущена.
  */
-export function agentsMultiplier(s: GameState): number {
+export function agentsMultiplier(s: GameState, asReleased?: string): number {
   if (!agentsUnlocked(s) || s.models.length === 0) return 1;
   const p = pool(s, 'agents');
   if (!(p > 0)) return 1;
-  return 1 + (agentsCap(bestOwnElo(s)) - 1) * (1 - Math.exp(-p / AGENTS_POOL_REF));
+  const m = agentsModel(s, asReleased);
+  if (!m) return 1;
+  return 1 + (modelAgentsCap(m, asReleased) - 1) * (1 - Math.exp(-p / AGENTS_POOL_REF));
 }
 
 // ---------- Безопасность ----------

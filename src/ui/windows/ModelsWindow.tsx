@@ -19,6 +19,7 @@ import {
   DAYS_PER_MONTH,
 } from '../../sim/constants';
 import { awaitingEvent } from '../../sim/events';
+import { agentsModel, agentsMultiplier, agentsUnlocked, eraStarted } from '../../sim/era';
 import { contextLabel } from '../../sim/research';
 import { benchRank, type RaceMetric } from '../../sim/leaderboard';
 import { arenaPlaceTitle } from '../arena';
@@ -53,7 +54,7 @@ import { Alert, ConfirmDialog, DenyNote, ErrorText, GuardButton, ProgressBar, us
 import { ModelEmblem } from '../components/ModelEmblem';
 import { TierBadge } from '../components/TierBadge';
 import { endSentence, fmtDays, fmtElo, fmtH100e, fmtMoney, fmtNum, fmtParams, fmtPct, fmtPrice, fmtShare, fmtTokens, ruPlural } from '../format';
-import { tokensWord } from '../../sim/text';
+import { timesWord, tokensWord } from '../../sim/text';
 import { IconCaret, IconChevronLeft, IconModels } from '../icons';
 import { raceMetricOf, raceRows } from '../race';
 import { actions, store } from '../store';
@@ -427,6 +428,22 @@ function Switch(props: { checked: boolean; label: string; title?: string; reason
   );
 }
 
+// ---------- Внутри лаборатории (эпоха 2025-2027) ----------
+
+/** Агенты ускоряют исследования, пока модель не выпущена: сколько даёт сейчас и сколько останется после выпуска. */
+function InsideNote({ s, m }: { s: GameState; m: PlayerModel }) {
+  if (!eraStarted(s) || !agentsUnlocked(s) || m.releasedDay !== null || !(pool(s, 'agents') > 0)) return null;
+  const onThis = agentsModel(s)?.id === m.id;
+  return (
+    <div className="mw-inside">
+      <p>
+        Внутри лаборатории: исследования быстрее {timesWord(agentsMultiplier(s))}. После выпуска - {timesWord(agentsMultiplier(s, m.id))}.
+      </p>
+      {onThis && <p>Агенты работают на этой модели</p>}
+    </div>
+  );
+}
+
 // ---------- Выпуск (модель обучена, но не продаётся) ----------
 
 function ReleaseBlock({ s, m }: { s: GameState; m: PlayerModel }) {
@@ -467,6 +484,11 @@ function ReleaseBlock({ s, m }: { s: GameState; m: PlayerModel }) {
       : subsOn && subs.price === null
         ? (subs.error ?? 'Укажите цену подписки')
         : null;
+
+  // Эпоха 2025-2027: после выпуска агенты работают без надбавки «внутри лаборатории» - исследования медленнее.
+  const agentsNow = eraStarted(s) && agentsUnlocked(s) ? agentsMultiplier(s) : 1;
+  const agentsAfter = eraStarted(s) && agentsUnlocked(s) ? agentsMultiplier(s, m.id) : 1;
+  const slower = agentsNow - agentsAfter > 0.05;
 
   function release() {
     if (!canRelease) return;
@@ -558,6 +580,11 @@ function ReleaseBlock({ s, m }: { s: GameState; m: PlayerModel }) {
         </div>
 
         {releaseDisputed(s, m) && disputeWarning(s, ['holes']) && <div className="mw-dispute">{disputeWarning(s, ['holes'])}</div>}
+        {slower && (
+          <div className="mw-sub mw-release-note">
+            После выпуска исследования станут медленнее: {timesWord(agentsAfter)} вместо {timesWord(agentsNow).replace(/^в /, '')}.
+          </div>
+        )}
         <div className="mw-panel-foot" ref={footRef}>
           <GuardButton
             className="btn primary big mw-release-btn"
@@ -1141,6 +1168,7 @@ function ModelCard(props: { s: GameState; m: PlayerModel; open: WindowProps['ope
         kpis={kpisOf(s, m, metric, rank)}
       />
       <div className="mw-body">
+        {!released && <InsideNote s={s} m={m} />}
         {m.exposed && <Alert tone="bad">Подгонка под тесты раскрыта: показаны честные баллы.</Alert>}
         {released ? <SalesBlock s={s} m={m} open={open} /> : <ReleaseBlock s={s} m={m} />}
         <RedTeamBlock s={s} m={m} />

@@ -13,8 +13,11 @@ import { countryCostMult } from './country';
 import { overheadPerDay } from './finance';
 import {
   agentsCap,
+  agentsModel,
   agentsMultiplier,
   dcSizesFor,
+  INTERNAL_AGENTS_BOOST,
+  modelAgentsCap,
   eraDay,
   eraMonth,
   eraState,
@@ -551,4 +554,53 @@ describe('защита весов и кража (эпоха 2025-2027)', () => {
     const stolen = new Set(STOLEN_MODELS.map((m) => m.id));
     expect(s.rivalsReleased.filter((id) => stolen.has(id))).toEqual([]);
   }, 300_000);
+});
+
+describe('агенты внутри лаборатории: невыпущенная модель', () => {
+  /** 2027 год, агенты изучены, мощность в доле «Агенты» и арендованные карты; модель Эло 1400 не выпущена. */
+  const insideState = (releasedDay: number | null): { s: GameState; id: string } => {
+    const s = createInitialState('Тест', 7, 'normal', 2027);
+    s.day = dateToDay('2025-06-01');
+    s.research.done = ['synthetic', 'cot', 'agents'];
+    s.models.push({ ...agentModel(1400, s.day - 30), releasedDay });
+    expect(rentNow(s, 'p100', 300).ok).toBe(true);
+    setAllocation(s, { training: 0, contracts: 0, experiments: 0.3, api: 0, subs: 0, agents: 0.2 });
+    return { s, id: 'p1' };
+  };
+
+  it('внутри лаборатории агенты ускоряют сильнее, чем после выпуска, и выше 1', () => {
+    const { s, id } = insideState(null);
+    expect(agentsMultiplier(s)).toBeGreaterThan(agentsMultiplier(s, id));
+    expect(agentsMultiplier(s, id)).toBeGreaterThan(1);
+  });
+
+  it('после выпуска прогноз и текущий множитель совпадают', () => {
+    const { s, id } = insideState(null);
+    s.models[0].releasedDay = s.day;
+    expect(agentsMultiplier(s)).toBe(agentsMultiplier(s, id));
+  });
+
+  it('предел выпущенной модели равен пределу по Эло, невыпущенной - в INTERNAL_AGENTS_BOOST раз выше', () => {
+    const released = { ...agentModel(1400, 0), releasedDay: 0 };
+    const internal = { ...agentModel(1400, 0), releasedDay: null };
+    expect(modelAgentsCap(released)).toBe(agentsCap(1400));
+    expect(modelAgentsCap(internal)).toBeCloseTo(agentsCap(1400) * INTERNAL_AGENTS_BOOST, 12);
+    expect(modelAgentsCap(internal, 'p1')).toBe(agentsCap(1400));
+  });
+
+  it('агенты работают на модели с наибольшим пределом; без моделей - null', () => {
+    const { s } = insideState(null);
+    expect(agentsModel(s)?.id).toBe('p1');
+    s.models.push({ ...agentModel(1450, 0), id: 'p2', releasedDay: 0 });
+    // Предел выпущенной 1450 Эло (≈6,7) выше, чем у внутренней 1400 Эло с надбавкой (≈4,5 × 1,4 ≈ 6,3): агенты переходят к ней.
+    expect(agentsModel(s)?.id).toBe('p2');
+    expect(agentsModel({ ...s, models: [] })).toBeNull();
+  });
+
+  it('без доли «Агенты» или без исследования множитель 1 и внутри, и после выпуска', () => {
+    const { s, id } = insideState(null);
+    setAllocation(s, { training: 0, contracts: 0, experiments: 0.3, api: 0, subs: 0 });
+    expect(agentsMultiplier(s)).toBe(1);
+    expect(agentsMultiplier(s, id)).toBe(1);
+  });
 });
