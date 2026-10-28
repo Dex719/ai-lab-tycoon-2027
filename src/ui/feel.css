@@ -6,7 +6,7 @@
 .btn:active:not(:disabled):not([aria-disabled='true']) { transform: scale(0.97); }
 .desk-icon:active, .task-win:active { transform: scale(0.97); transition: transform 80ms ease-out; }
 
-/* Корень одноразовых эффектов поверх всего: кольца и конфетти. */
+/* Корень одноразовых эффектов поверх всего: кольца. */
 .fx-root { position: fixed; inset: 0; z-index: 1500; pointer-events: none; overflow: hidden; }
 .fx-ring { position: fixed; border: 2px solid var(--fx, var(--accent)); border-radius: 4px; opacity: 0; animation: fx-ring 450ms ease-out; }
 .fx-ring.accent { --fx: var(--accent); }
@@ -14,7 +14,6 @@
 .fx-ring.gold { --fx: var(--gold-line); }
 .fx-ring.neutral { --fx: #8a8e95; border-width: 1px; }
 @keyframes fx-ring { from { opacity: 0.95; transform: scale(0.94); } to { opacity: 0; transform: scale(1.22); } }
-.fx-confetti { position: fixed; inset: 0; }
 
 /* Изменение числа: подложка под числом вспыхивает и гаснет. Рост бодрее и короче, падение медленнее и тише. */
 .nf { position: relative; display: inline-block; }

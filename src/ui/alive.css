@@ -43,7 +43,7 @@
   .desk-icon.fresh { animation: icon-unlock 380ms ease-out backwards; }
   .desk-icon.fresh::after {
     content: ''; position: absolute; inset: 2px 18px auto; height: 56px; border: 2px solid var(--accent); border-radius: 12px;
-    opacity: 0; pointer-events: none; animation: icon-ring 900ms ease-out 380ms 2 both;
+    opacity: 0; pointer-events: none; animation: icon-ring 900ms ease-out 380ms 1 both;
   }
 
   /* ---------- Верхняя панель: ход времени ---------- */
@@ -75,15 +75,15 @@
   @keyframes fade-in { from { opacity: 0; } }
   @keyframes fade-out { to { opacity: 0; } }
   @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
-  @keyframes win-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
-  @keyframes win-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
-  @keyframes win-min { to { opacity: 0; transform: translateY(36px) scale(0.94); } }
+  @keyframes win-in { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes win-out { to { opacity: 0; transform: translateY(6px); } }
+  @keyframes win-min { to { opacity: 0; transform: translateY(36px); } }
   @keyframes toast-slide { from { opacity: 0; transform: translateX(24px); } }
   @keyframes toast-out { to { opacity: 0; transform: translateX(24px); } }
-  @keyframes count-pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
-  @keyframes icon-unlock { from { opacity: 0; transform: scale(0.7); } }
-  @keyframes icon-ring { 0% { opacity: 0.7; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.5); } }
+  @keyframes count-pop { from { opacity: 0.3; } }
+  @keyframes icon-unlock { from { opacity: 0; } }
+  @keyframes icon-ring { 0% { opacity: 0.7; } 100% { opacity: 0; } }
   @keyframes date-beat { from { opacity: 0.25; transform: translateY(-6px); } }
-  @keyframes date-beat-year { 0% { opacity: 0.2; transform: translateY(-8px) scale(1.25); } 60% { opacity: 1; } 100% { transform: none; } }
+  @keyframes date-beat-year { from { opacity: 0.2; transform: translateY(-8px); } }
   @keyframes mm-in { from { opacity: 0; transform: translateX(-16px); } }
 }

@@ -148,7 +148,7 @@ export const TUTORIAL: TutorialStep[] = [
       const run = s.trainings.find((t) => !t.failed);
       const left = run ? trainingDaysAt(s, run, s.compute.alloc.training) : null;
       const when = left !== null ? ` Модель будет готова ${formatDateShort(s.day + left)}.` : '';
-      return `Нажмите ▶▶▶ рядом с датой, время пойдёт быстро.${when} Игра сама встанет на паузу.`;
+      return `Включите скорость ×4: кнопка справа от даты или клавиша 3.${when} Игра сама встанет на паузу.`;
     },
     targets: ['speed-fast', 'speed-play'],
     done: (s, ctx) => ctx.speed > 0 || s.models.length > 0,
@@ -182,7 +182,7 @@ export const TUTORIAL: TutorialStep[] = [
         const more = goal.count - orderedCount(s, goal.id);
         return `Тендерам нужно больше карт. В «Мощностях» нажмите «Арендовать»: нужное число (ещё ${fmtInt(more)} ${ruPlural(more, 'карта', 'карты', 'карт')}) уже подставлено.`;
       }
-      return 'Подходящий тендер появится в ближайшие недели. Нажмите ▶ и откройте «Контракты», когда он придёт.';
+      return 'Подходящий тендер появится в ближайшие недели. Запустите время кнопкой справа от даты и откройте «Контракты», когда он придёт.';
     },
     targets: (s) => {
       const { fit, minNeed } = tutorialTender(s);

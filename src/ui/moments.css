@@ -15,8 +15,8 @@
   border-bottom: 3px double var(--ink); font: 700 26px Georgia, 'Times New Roman', serif;
 }
 .mo-date { font: var(--fw-small) 14px var(--font); color: #5a5246; font-variant-numeric: tabular-nums; }
-/* Рубрика: единственная подпись капсом на полосе - так устроена газета. */
-.mo-kicker { margin-top: 12px; font: 700 12px var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--bad-ink); }
+/* Рубрика: обычный регистр и спокойный цвет, без разрядки. */
+.mo-kicker { margin-top: 12px; font: 700 14px var(--font); color: #5a5246; }
 .mo-headline { margin: 4px 0 12px; font: 700 38px/1.08 Georgia, 'Times New Roman', serif; text-wrap: balance; }
 .mo-cols { display: grid; grid-template-columns: 210px 1fr; gap: 18px; padding-top: 12px; border-top: 1px solid #b9ae98; }
 

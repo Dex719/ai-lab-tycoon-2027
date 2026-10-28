@@ -249,7 +249,7 @@ body:has(.menu-screen) .modal-backdrop { background: rgba(0, 0, 0, 0.94); }
 /* Значок «Новое»: новинка последних 7 игровых дней. */
 .new-badge {
   display: inline-block; flex: none; margin-left: 6px; padding: 0 6px; height: 17px; line-height: 17px; border-radius: 9px;
-  background: var(--c-orange); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px; letter-spacing: 0.02em;
+  background: var(--c-orange); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px;
 }
 
 input[type='text'], input[type='number'], select {

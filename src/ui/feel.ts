@@ -1,4 +1,4 @@
-// Отклик на действия и награды: кольцо «действие принято», кольцо у значка окна, один бросок конфетти.
+// Отклик на действия и награды: кольцо «действие принято», кольцо у значка окна.
 // Всё одноразовое, без таймеров на кадр: элемент появляется, играет CSS-анимацию (transform и opacity) и удаляется.
 // Симуляцию не трогает. Движение выключается при prefers-reduced-motion.
 
@@ -85,7 +85,7 @@ export function landAction(): void {
 
 export type FeelEvent = 'ready' | 'research' | 'contract' | 'goal' | 'first' | 'rankUp';
 
-/** Награда по размеру события: рядовое (обучено, исследовано) - кольцо у значка, редкое (первое место) - ещё и конфетти. */
+/** Награда по размеру события: рядовое (обучено, исследовано) и редкое (первое место) - кольцо у значка или строки. */
 export function celebrate(kind: FeelEvent): void {
   switch (kind) {
     case 'ready':
@@ -105,62 +105,6 @@ export function celebrate(kind: FeelEvent): void {
       break;
     case 'first':
       ringAt('.ar-strip', 'gold', 8);
-      confetti();
       break;
   }
-}
-
-const PAPER = ['#e0a32e', '#3a7bd5', '#3fae6a', '#e0702e', '#7a58c8', '#f2f2f2'];
-
-/** Один бросок плоских бумажных квадратиков за 1,3 с: холст появляется и исчезает вместе с анимацией. */
-export function confetti(): void {
-  const host = fxRoot();
-  if (!host || reducedMotion() || document.hidden || host.querySelector('.fx-confetti')) return;
-  const cv = document.createElement('canvas');
-  cv.className = 'fx-confetti';
-  const w = (cv.width = window.innerWidth);
-  const h = (cv.height = window.innerHeight);
-  const g = cv.getContext('2d');
-  if (!g) return;
-  host.appendChild(cv);
-  const N = 44;
-  const ox = w / 2;
-  const oy = h * 0.42;
-  const p = Array.from({ length: N }, (_, i) => {
-    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.1;
-    const v = 380 + Math.random() * 520;
-    return {
-      x: ox + (Math.random() - 0.5) * 120, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-      s: 5 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 12, c: PAPER[i % PAPER.length],
-    };
-  });
-  const T = 1300;
-  const t0 = performance.now();
-  let last = t0;
-  const step = (t: number) => {
-    const dt = Math.min(0.05, (t - last) / 1000);
-    last = t;
-    const k = (t - t0) / T;
-    if (k >= 1) {
-      cv.remove();
-      return;
-    }
-    g.clearRect(0, 0, w, h);
-    g.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
-    for (const q of p) {
-      q.vy += 1100 * dt;
-      q.vx *= 1 - 1.6 * dt;
-      q.x += q.vx * dt;
-      q.y += q.vy * dt;
-      q.r += q.vr * dt;
-      g.save();
-      g.translate(q.x, q.y);
-      g.rotate(q.r);
-      g.fillStyle = q.c;
-      g.fillRect(-q.s / 2, -q.s / 3, q.s, (q.s * 2) / 3);
-      g.restore();
-    }
-    requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
 }
