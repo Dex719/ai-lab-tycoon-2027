@@ -8,11 +8,11 @@ import { leakTarget } from '../data/lateEvents';
 import { RIVAL_MODELS_2025 } from '../data/rivalModels2025';
 import { normalizeAlloc, rentNow, setAllocation } from './compute';
 import { DEMAND_TOKENS } from './constants';
-import { agentsCap, agentsMultiplier } from './era';
+import { agentsCap, agentsMultiplier, eraDay, eraMonth, eraState, incidentChance, INCIDENT_EVENT, redFlags } from './era';
 import { canResearch, queueBlockReason, researchBlockReason, rpPerDay } from './research';
 import { deserialize, serialize } from './save';
 import { createInitialState } from './state';
-import type { PlayerModel } from './types';
+import type { GameState, PlayerModel } from './types';
 import { dateToDay, END_DAY, lerpByDate } from './time';
 
 describe('модели 2025-2027', () => {
@@ -151,4 +151,119 @@ describe('агенты-исследователи', () => {
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.state.research.points.agents).toBe(0);
   });
+});
+
+describe('безопасность: красные флаги и инциденты', () => {
+  const state2027 = (): GameState => {
+    const s = createInitialState('Тест', 7, 'normal', 2027);
+    s.day = dateToDay('2025-02-01');
+    return s;
+  };
+
+  it('доля «Безопасность» 0: три месяца - три красных флага', () => {
+    const s = state2027();
+    for (let i = 0; i < 3; i++) eraMonth(s);
+    expect(redFlags(s)).toBe(3);
+  });
+
+  it('доля 6 %: флаги убывают; с «Интерпретируемостью» - на два в месяц', () => {
+    const s = state2027();
+    eraState(s).redFlags = 3;
+    s.compute.alloc.safety = 0.06;
+    eraMonth(s);
+    expect(redFlags(s)).toBe(2);
+    s.research.done.push('interp');
+    eraMonth(s);
+    expect(redFlags(s)).toBe(0);
+  });
+
+  it('доля от 10 % даёт репутацию каждый месяц, но не больше 100', () => {
+    const s = state2027();
+    s.compute.alloc.safety = 0.1;
+    s.reputation = 50;
+    eraMonth(s);
+    expect(s.reputation).toBe(51);
+    s.reputation = 100;
+    eraMonth(s);
+    expect(s.reputation).toBe(100);
+  });
+
+  it('шанс инцидента: не выше 0,5, вдвое ниже от доли 10 %', () => {
+    const s = state2027();
+    eraState(s).redFlags = 20; // сверх предела флагов: проверяем именно потолок шанса
+    expect(incidentChance(s)).toBe(0.5);
+    eraState(s).redFlags = 5;
+    expect(incidentChance(s)).toBeCloseTo(0.2, 12);
+    s.compute.alloc.safety = 0.1;
+    expect(incidentChance(s)).toBeCloseTo(0.1, 12);
+  });
+
+  it('в партии до 2024 года eraMonth ничего не делает: состояния эпохи нет', () => {
+    const s = createInitialState('Тест', 1);
+    eraMonth(s);
+    expect(s.era).toBeUndefined();
+  });
+
+  it('eraMonth не трогает основной поток игры s.rng', () => {
+    const s = state2027();
+    eraState(s).redFlags = 5;
+    const before = s.rng;
+    for (let i = 0; i < 12; i++) eraMonth(s);
+    expect(s.rng).toBe(before);
+  });
+
+  it('инцидент приходит письмом с выбором и увеличивает счёт инцидентов', () => {
+    const s = state2027();
+    eraState(s).redFlags = 12; // шанс 0,48 в месяц
+    for (let i = 0; i < 60 && eraState(s).incidents === 0; i++) eraMonth(s);
+    expect(eraState(s).incidents).toBeGreaterThan(0);
+    const mail = s.mail.find((m) => m.eventId === INCIDENT_EVENT);
+    expect(mail?.choices?.length).toBe(2);
+  });
+
+  it('пока письмо об инциденте ждёт ответа, второе не приходит', () => {
+    const s = state2027();
+    eraState(s).redFlags = 12;
+    for (let i = 0; i < 60; i++) eraMonth(s);
+    const n = s.mail.filter((m) => m.eventId === INCIDENT_EVENT && m.chosen === undefined).length;
+    expect(n).toBeLessThanOrEqual(1);
+  });
+
+  it('письмо «Доля «Безопасность»» приходит один раз в первый день 2025 года; в 2024 году не приходит', () => {
+    const s = state2027();
+    eraDay(s);
+    eraDay(s);
+    const news = s.mail.filter((m) => m.title === 'Доля «Безопасность»');
+    expect(news).toHaveLength(1);
+    expect(news[0].kind).toBe('news');
+    const old = createInitialState('Тест', 1);
+    old.day = dateToDay('2025-02-01');
+    eraDay(old);
+    expect(old.mail.some((m) => m.title === 'Доля «Безопасность»')).toBe(false);
+  });
+
+  it('до 2025 года письма о доле нет даже в партии до 2027 года', () => {
+    const s = createInitialState('Тест', 7, 'normal', 2027);
+    s.day = dateToDay('2024-12-31');
+    eraDay(s);
+    expect(s.mail).toHaveLength(0);
+  });
+
+  it('сохранение с красными флагами загружается с теми же флагами', () => {
+    const s = state2027();
+    eraState(s).redFlags = 4;
+    eraState(s).incidents = 1;
+    const r = deserialize(serialize(s));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.state.era?.redFlags).toBe(4);
+      expect(r.state.era?.incidents).toBe(1);
+    }
+  });
+
+  it('партия до 2027 года: бот держит 5 % безопасности, флаги в конце не больше двух', () => {
+    const { state: s } = runBot('reasonable', 11, 4200, 'normal', { endYear: 2027 });
+    expect(s.outcome).not.toBeNull();
+    expect(redFlags(s)).toBeLessThanOrEqual(2);
+  }, 300_000);
 });

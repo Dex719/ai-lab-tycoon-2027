@@ -28,7 +28,7 @@ import { monthlyRate } from '../runway';
 import { ownedCards } from '../../sim/datacenters';
 import { idleWarnings } from '../../sim/idle';
 import { CHAT_MOMENT_DAY, inferenceNeed, marketSnapshot, subsOpen } from '../../sim/market';
-import { agentsMultiplier, agentsUnlocked } from '../../sim/era';
+import { agentsMultiplier, agentsUnlocked, ERA_START_DAY, eraStarted, GOV_CHECK_MAX_FLAGS, GOV_EVENT, incidentChance, RED_FLAGS_MAX, redFlags, SAFETY_HIGH, SAFETY_OK } from '../../sim/era';
 import { TECHS } from '../../sim/research';
 import { timesWord } from '../../sim/text';
 import { formatDateShort, yearOf } from '../../sim/time';
@@ -104,12 +104,14 @@ function suggestedCount(s: GameState, id: GpuId): number {
 
 /**
  * Строки долей, которые видит игрок: «Подписки» - только после открытия канала (или если доля уже не нулевая);
- * «Агенты» - после исследования «Агенты-исследователи» (или если доля уже не нулевая).
+ * «Агенты» - после исследования «Агенты-исследователи», «Безопасность» - с 2025 года в партии до 2027 года
+ * (в каждом случае - или если доля уже не нулевая).
  */
 function visibleRows(s: GameState) {
   return ALLOC_ROWS.filter((r) => {
     if (r.key === 'subs') return subsOpen(s.day) || s.compute.alloc.subs > 0;
     if (r.key === 'agents') return agentsUnlocked(s) || (s.compute.alloc.agents ?? 0) > 0;
+    if (r.key === 'safety') return eraStarted(s) || (s.compute.alloc.safety ?? 0) > 0;
     return true;
   });
 }
@@ -583,8 +585,9 @@ export function autoPercents(s: GameState, cur: Percents): Percents {
   let contracts = pct(contractsNeedWithApplications(s) ?? 0);
   let api = need ? pct(need.api) : cur.api;
   let subs = need ? pct(need.subs) : cur.subs;
-  // Доля «Агенты» - выбор игрока, «Как нужно» её не трогает (как и не считает потребность).
+  // Доли «Агенты» и «Безопасность» - выбор игрока, «Как нужно» их не трогает (как и не считает потребность).
   const keepA = pv(cur, 'agents');
+  const keepS = pv(cur, 'safety');
   // Модель в продаже не остаётся без мощности, даже если спроса пока нет (плейтест 18.10: только что выпущенная модель
   // с нулём клиентов получала 0 %, и «Как нужно» сразу спрашивал, остановить ли продажи по API).
   if (s.models.some((m) => m.releasedDay !== null && m.onApi)) api = Math.max(api, SERVE_FLOOR_PCT);
@@ -596,12 +599,12 @@ export function autoPercents(s: GameState, cur: Percents): Percents {
   const keepT = training ? Math.min(cur.training, 30) : 0;
   const keepE = research ? Math.min(cur.experiments, 15) : 0;
   const keep = keepT + keepE;
-  const room = 100 - keep - keepA;
+  const room = 100 - keep - keepA - keepS;
   const used = contracts + api + subs;
   if (used > room) {
     [contracts, api, subs] = distribute([contracts, api, subs], room);
   }
-  const rest = 100 - contracts - api - subs - keepA;
+  const rest = 100 - contracts - api - subs - keepA - keepS;
   // Обучению доля остаётся всегда: если модель сейчас не учится, её скоро начнут (плейтест 16.10 - «Как нужно» обнулял
   // обучение, и новую модель было не начать). Исследованиям - только пока исследование идёт.
   // Веса не зависят от прежних долей: раньше остаток делился «в прежнем соотношении», и стоило обучению один раз
@@ -609,7 +612,15 @@ export function autoPercents(s: GameState, cur: Percents): Percents {
   const wT = training ? 2 : research ? 0.1 : 1;
   const wE = research ? 1 : 0;
   const [t, e] = distribute([wT, wE], rest - keep);
-  return { training: keepT + t, contracts, experiments: keepE + e, api, subs, ...(cur.agents !== undefined ? { agents: keepA } : {}) };
+  return {
+    training: keepT + t,
+    contracts,
+    experiments: keepE + e,
+    api,
+    subs,
+    ...(cur.agents !== undefined ? { agents: keepA } : {}),
+    ...(cur.safety !== undefined ? { safety: keepS } : {}),
+  };
 }
 
 /** Одна полоса долей: границы между соседними долями тянутся мышью или стрелками, отпустили - доли применены. */
@@ -712,6 +723,30 @@ function SplitBar({ rows, shown, onDrag, onDone }: { rows: typeof ALLOC_ROWS; sh
   );
 }
 
+/**
+ * Сводка безопасности под долями: красные флаги, шанс инцидента в месяц и проверка правительства. Только с 2025 года
+ * в партии до 2027 года. Одна строка о порогах; под цифрами пояснений нет.
+ */
+function SafetyPanel({ s }: { s: GameState }) {
+  const flags = redFlags(s);
+  const chance = Math.round(incidentChance(s) * 100);
+  const gov = !s.firedEvents.includes(GOV_EVENT) ? 'не было' : s.era?.govApproved ? 'пройдена' : 'не пройдена';
+  return (
+    <section className="cw-panel cw-safety">
+      <h3 className="cw-h">Безопасность</h3>
+      <dl className="cw-fig-kv cw-safety-kv">
+        <dt>Красные флаги</dt>
+        <dd className={flags > GOV_CHECK_MAX_FLAGS ? 'bad' : undefined}>{`${flags} из ${RED_FLAGS_MAX}`}</dd>
+        <dt>Шанс инцидента</dt>
+        <dd>{`${chance} % в месяц`}</dd>
+        <dt>Проверка правительства</dt>
+        <dd>{gov}</dd>
+      </dl>
+      <p className="cw-safety-note">{`Ниже ${Math.round(SAFETY_OK * 100)} % флаги копятся, от ${Math.round(SAFETY_HIGH * 100)} % лаборатория получает репутацию`}</p>
+    </section>
+  );
+}
+
 function SplitPanel({ s, open }: { s: GameState; open: WindowProps['open'] }) {
   const [draft, setDraft] = useState<Percents | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -782,6 +817,12 @@ function SplitPanel({ s, open }: { s: GameState; open: WindowProps['open'] }) {
               {(r.key === 'api' || r.key === 'subs') && <ClientNeed s={s} need={need?.[r.key]} have={h} />}
               {(r.key === 'training' || r.key === 'experiments') && total > 0 && <RowEffect s={s} k={r.key} share={full[r.key] / 100} />}
               {r.key === 'agents' && <RowEffect s={s} k={r.key} share={full[r.key] / 100} />}
+              {/* Значок - под долей, а не в подписи: подпись колонки в узком окне не помещается с ним. */}
+              {r.key === 'safety' && (
+                <div className="cw-need">
+                  <NewBadge day={s.day} since={ERA_START_DAY} />
+                </div>
+              )}
               {r.key === 'contracts' && (
                 <ClientNeed s={s} need={contractsNeedWithApplications(s) ?? undefined} have={h} label={s.contracts.length > 0 ? 'Нужно контрактам' : 'Нужно по заявке'} />
               )}
@@ -878,6 +919,7 @@ export default function ComputeWindow({ s, open }: WindowProps) {
         <CardsPanel s={s} flash={flash} open={open} onEdit={(id) => setDialog({ id })} onGiveBack={(id) => setDialog({ id, count: 0 })} />
       </div>
       <SplitPanel s={s} open={open} />
+      {eraStarted(s) && <SafetyPanel s={s} />}
       {dialog && createPortal(<RentDialog s={s} target={dialog} onClose={() => setDialog(null)} onDone={done} />, document.body)}
     </div>
   );

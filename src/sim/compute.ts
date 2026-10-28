@@ -8,9 +8,9 @@ import { modValue } from './events';
 import { byYear, dateToDay, yearOf } from './time';
 import type { Allocation, DcOrder, GameState, GpuDef, GpuId, Result } from './types';
 
-export const ALLOC_KEYS: readonly (keyof Allocation)[] = ['training', 'contracts', 'experiments', 'api', 'subs', 'agents'];
+export const ALLOC_KEYS: readonly (keyof Allocation)[] = ['training', 'contracts', 'experiments', 'api', 'subs', 'agents', 'safety'];
 /** Доли эпохи 2025-2027: в старых сохранениях и в партии до 2025 года их нет вовсе (поле не создаётся). */
-const OPTIONAL_KEYS: ReadonlySet<keyof Allocation> = new Set(['agents']);
+const OPTIONAL_KEYS: ReadonlySet<keyof Allocation> = new Set(['agents', 'safety']);
 
 export function gpuDef(id: GpuId): GpuDef {
   const def = GPUS.find((g) => g.id === id);

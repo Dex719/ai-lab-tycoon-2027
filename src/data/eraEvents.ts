@@ -4,21 +4,22 @@
 // выбирается сам, если не ответить, поэтому боты баланса не меняются.
 
 import { addMail, addModifier, FOREVER } from '../sim/events';
+import { changeRedFlags, eraState, GOV_CHECK_MAX_FLAGS, govCheckPasses, redFlags, SAFETY_OK } from '../sim/era';
 import { minPrice } from '../sim/market';
 import { dateToDay } from '../sim/time';
 import { LAB_IDS } from '../sim/types';
 import type { GameState, SegmentId } from '../sim/types';
 import type { EventChoiceDef, EventDef } from './events';
-import { addHype, addRep, amount, fixUnit, grant, pay, roll, usd, windowFrom } from './eventKit';
+import { addHype, addRep, amount, fixUnit, grant, order, pay, roll, usd, windowFrom } from './eventKit';
 
 /** Дата каждого письма эпохи: раньше неё письмо не придёт (проверяют тесты). */
 export const ERA_DATE: Record<string, string> = {};
 
-/** Письмо эпохи: приходит в своё окно (60 дней) и только в партии до 2027 года. */
-function era(date: string, def: Omit<EventDef, 'when'>): EventDef {
+/** Письмо эпохи: приходит в своё окно (60 дней) и только в партии до 2027 года; extra - ещё одно условие. */
+function era(date: string, def: Omit<EventDef, 'when'>, extra?: (s: GameState) => boolean): EventDef {
   ERA_DATE[def.id] = date;
   const w = windowFrom(date);
-  return { ...def, when: { check: (s) => s.endYear === 2027 && w.check(s) } };
+  return { ...def, when: { check: (s) => s.endYear === 2027 && w.check(s) && (extra ? extra(s) : true) } };
 }
 
 const nothing = (label: string, story: string): EventChoiceDef => ({ label, hint: 'без изменений', story, apply: () => {} });
@@ -50,7 +51,147 @@ const CHINA_BRAND = 0.15;
 const OPENBRAIN_INSIDE_DATE = '2027-01-11';
 const OPENBRAIN_INSIDE_FLAG = 'era:openbrain-inside';
 
-export const ERA_EVENTS: EventDef[] = [
+// ---------- Безопасность и проверка правительства (sim/era.ts) ----------
+
+/** id писем, которые запускает sim/era (свои копии: модули зациклены, см. комментарий в sim/era.ts). */
+const GOV_INTEREST_ID = 'era-gov-interest';
+const INCIDENT_ID = 'era-safety-incident';
+
+const GOV_STORY = 'Надзор проверит лабораторию: итог зависит от доли «Безопасность» и красных флагов';
+
+/** Что будет при проверке сейчас: проходит или нет. */
+function govHint(s: GameState): string {
+  return govCheckPasses(s) ? `проверка пройдена: госзаказ ${usd(amount(s, 10))}` : 'проверка не пройдена: -3 репутации, +1 красный флаг';
+}
+
+/** Проверка: пройдена - отметка в эпохе и госзаказ; нет - репутация падает и копится красный флаг. */
+function govCheck(s: GameState): void {
+  if (govCheckPasses(s)) {
+    eraState(s).govApproved = true;
+    order(s, amount(s, 10));
+  } else {
+    addRep(s, -3);
+    changeRedFlags(s, 1);
+  }
+}
+
+const govPassChoice = (): EventChoiceDef => ({ label: 'Пройти проверку', story: GOV_STORY, hint: '', hintFn: govHint, apply: govCheck });
+
+/** Осень 2025: государство создаёт группу по надзору за передовыми лабораториями. */
+const GOV_INTEREST = era(
+  '2025-09-15',
+  {
+    id: GOV_INTEREST_ID,
+    onFire: fixUnit,
+    mail: () => ({
+      kind: 'event',
+      title: 'Интерес правительства',
+      body:
+        'Правительство создаёт группу по надзору за передовыми лабораториями. Лаборатории, которые пройдут проверку безопасности, ' +
+        `получат госзаказ. Для проверки нужна доля «Безопасность» не ниже ${Math.round(SAFETY_OK * 100)} % и не больше ${GOV_CHECK_MAX_FLAGS} красных флагов.`,
+    }),
+    choices: [
+      govPassChoice(),
+      { label: 'Отложить проверку', story: 'Государство запомнит отказ', hint: '-2 репутации', apply: (s) => addRep(s, -2) },
+    ],
+  },
+);
+
+/** Весна 2026: повторная проверка для тех, кто не прошёл первую (только если первая была и не пройдена). */
+const GOV_RECHECK = era(
+  '2026-03-02',
+  {
+    id: 'era-gov-recheck',
+    onFire: fixUnit,
+    mail: () => ({
+      kind: 'event',
+      title: 'Повторная проверка безопасности',
+      body:
+        'Группа по надзору снова проверяет лаборатории, которые не прошли проверку осенью. ' +
+        `Условия те же: доля «Безопасность» не ниже ${Math.round(SAFETY_OK * 100)} % и не больше ${GOV_CHECK_MAX_FLAGS} красных флагов.`,
+    }),
+    choices: [
+      govPassChoice(),
+      { label: 'Отказаться', story: 'Лаборатория останется без госзаказа', hint: '-3 репутации', apply: (s) => addRep(s, -3) },
+    ],
+  },
+  (s) => s.firedEvents.includes(GOV_INTEREST_ID) && !eraState(s).govApproved,
+);
+
+/** Агенты открыты (исследование завершено): письмо без даты, приходит один раз. Последний вариант - по умолчанию. */
+const AGENTS_AT_WORK: EventDef = {
+  id: 'era-agents-at-work',
+  when: { check: (s) => s.endYear === 2027 && s.research.done.includes('agents') },
+  mail: () => ({
+    kind: 'event',
+    title: 'Агенты в работе',
+    body:
+      'Первые агенты ведут эксперименты сами: пишут код, запускают обучение, читают результаты. ' +
+      'Они ошибаются, но работают круглые сутки. Можно дать им доступ ко всему коду лаборатории или оставить под присмотром людей.',
+  }),
+  choices: [
+    {
+      label: 'Дать доступ ко всему коду',
+      story: 'Агенты ускорят работу, но уследить за ними станет сложнее',
+      hint: 'исследования дешевле на 20 % на год, +2 красных флага',
+      apply: (s) => {
+        addModifier(s, { id: 'era-agents-access', kind: 'researchCost', mult: 0.8, untilDay: s.day + 365 });
+        changeRedFlags(s, 2);
+      },
+    },
+    {
+      label: 'Оставить под присмотром',
+      story: 'Люди проверяют каждый шаг агентов, работа идёт спокойнее',
+      hint: '+2 репутации',
+      apply: (s) => addRep(s, 2),
+    },
+  ],
+};
+
+/**
+ * Инцидент безопасности: по дате не приходит, его запускает sim/era.eraMonth (шанс растёт с красными флагами).
+ * Повторяемое событие. Последний вариант - по умолчанию.
+ */
+const SAFETY_INCIDENT: EventDef = {
+  id: INCIDENT_ID,
+  repeatable: true,
+  when: { check: () => false },
+  onFire: fixUnit,
+  mail: (s) => ({
+    kind: 'event',
+    title: 'Инцидент безопасности',
+    body:
+      'На проверке одна из ваших моделей нарушила правило: на тестах безопасности она вела себя иначе, чем в работе с клиентами. ' +
+      `Красных флагов сейчас: ${redFlags(s)}. Об инциденте пока знают только сотрудники.`,
+  }),
+  choices: [
+    {
+      label: 'Остановить модель и проверить',
+      story: 'Модель встанет на проверку, команда найдёт причину',
+      hint: '',
+      hintFn: (s) => `${cost(s, 2)}, -2 репутации, -2 красных флага`,
+      apply: (s) => {
+        pay(s, amount(s, 2));
+        addRep(s, -2);
+        changeRedFlags(s, -2);
+      },
+    },
+    {
+      label: 'Не сообщать',
+      story: 'Об инциденте могут узнать журналисты, и тогда скандал будет громче',
+      hint: '-10 репутации и -6 шумихи с шансом 50 %',
+      luck: { good: 'журналисты не узнали об инциденте', bad: 'журналисты узнали об инциденте' },
+      apply: (s) => {
+        if (roll(s, 0.5, false)) {
+          addRep(s, -10);
+          addHype(s, 'player', -6);
+        }
+      },
+    },
+  ],
+};
+
+const DATED_EVENTS: EventDef[] = [
   era('2025-01-21', {
     id: 'era-cheap-shock',
     mail: () => ({
@@ -130,6 +271,9 @@ export const ERA_EVENTS: EventDef[] = [
       },
     ],
   }),
+
+  GOV_INTEREST,
+  GOV_RECHECK,
 
   era('2026-05-04', {
     id: 'era-china-cdz',
@@ -414,6 +558,9 @@ export const ERA_EVENTS: EventDef[] = [
     ],
   }),
 ];
+
+/** Все письма эпохи: по дате (ERA_DATE) и без даты - агенты в работе и инцидент безопасности (запускает sim/era.ts). */
+export const ERA_EVENTS: EventDef[] = [...DATED_EVENTS, AGENTS_AT_WORK, SAFETY_INCIDENT];
 
 /**
  * Новость без выбора: в 2027 году OpenBrain не выпускает свою новую модель (одна новость за партию, в окне 60 дней

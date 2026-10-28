@@ -36,7 +36,8 @@ export type TechId =
   | 'quant'
   | 'multimodal'
   | 'synthetic'
-  | 'agents';
+  | 'agents'
+  | 'interp';
 export const TECH_IDS: readonly TechId[] = [
   'attention',
   'scaling',
@@ -52,6 +53,7 @@ export const TECH_IDS: readonly TechId[] = [
   'multimodal',
   'synthetic',
   'agents',
+  'interp',
 ];
 /** Исследования-цепочки с уровнями: «Алгоритмические улучшения» (без конца) и «Длинный контекст» (до последнего уровня). */
 export type ChainTech = 'algo' | 'context';
@@ -201,6 +203,8 @@ export interface Allocation {
   subs: number; // обслуживание чата подписчиков
   /** Длинная партия: агенты-исследователи. Нет поля - 0. */
   agents?: number;
+  /** Длинная партия: доля «Безопасность» (проверка моделей, красные флаги). Нет поля - 0. */
+  safety?: number;
 }
 
 export interface TrainingPlan {

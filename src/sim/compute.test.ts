@@ -519,17 +519,18 @@ describe('setRent', () => {
 });
 
 describe('доли мощности v2: пять ключей', () => {
-  it('ALLOC_KEYS: обучение, контракты, исследования, API, подписки, агенты; DEFAULT_ALLOC с 10 % на API', () => {
-    expect(ALLOC_KEYS).toEqual(['training', 'contracts', 'experiments', 'api', 'subs', 'agents']);
+  it('ALLOC_KEYS: обучение, контракты, исследования, API, подписки, агенты, безопасность; DEFAULT_ALLOC с 10 % на API', () => {
+    expect(ALLOC_KEYS).toEqual(['training', 'contracts', 'experiments', 'api', 'subs', 'agents', 'safety']);
     expect(DEFAULT_ALLOC).toEqual({ training: 0.4, contracts: 0.2, experiments: 0.3, api: 0.1, subs: 0 });
     expect(ALLOC_KEYS.reduce((a, k) => a + (DEFAULT_ALLOC[k] ?? 0), 0)).toBeCloseTo(1, 12);
   });
 
   it('нормализация учитывает подписки; pool(api) и pool(subs) считаются по своим долям', () => {
     const a = normalizeAlloc({ training: 1, contracts: 1, experiments: 1, api: 1, subs: 1 });
-    // Доля агентов - эпохи 2025-2027: без неё в доле нет ключа вовсе (проверка ниже).
-    for (const k of ALLOC_KEYS) if (k !== 'agents') expect(a[k]).toBeCloseTo(0.2, 12);
+    // Доли агентов и безопасности - эпохи 2025-2027: без них в доле нет ключа вовсе (проверка ниже).
+    for (const k of ALLOC_KEYS) if (k !== 'agents' && k !== 'safety') expect(a[k]).toBeCloseTo(0.2, 12);
     expect('agents' in a).toBe(false);
+    expect('safety' in a).toBe(false);
     const s = createInitialState('Тест', 1);
     s.compute.rented.p100 = 100;
     setAllocation(s, { training: 0, contracts: 0, experiments: 0, api: 3, subs: 1 });

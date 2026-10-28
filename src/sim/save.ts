@@ -548,6 +548,7 @@ const STATE: Record<keyof GameState, Check> = {
       api: nonNeg,
       subs: nonNeg,
       agents: optional(nonNeg),
+      safety: optional(nonNeg),
     }),
   }),
   datacenters: shapeOf<GameState['datacenters']>({ unlockedDay: nullable(num), list: arrayOf(datacenter) }),
@@ -663,7 +664,7 @@ function problemText(p: Problem): string {
 }
 
 /** Технологии, добавленные после первой версии: в старых сохранениях очков по ним нет. */
-const LATER_TECHS: readonly TechId[] = ['context', 'distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic', 'agents'];
+const LATER_TECHS: readonly TechId[] = ['context', 'distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic', 'agents', 'interp'];
 
 /** Контекст и выручка моделей появились позже: старые сохранения получают 512 токенов, уровень 0 и выручку 0. */
 function migrateContext(data: Record<string, unknown>): void {

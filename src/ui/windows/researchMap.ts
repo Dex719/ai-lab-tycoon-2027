@@ -39,6 +39,7 @@ export const MAP_CELL: Record<GraphTech, { col: number; row: number }> = {
   quant: { col: 2, row: 4 },
   synthetic: { col: 2, row: 5 },
   agents: { col: 3, row: 3 }, // эпоха 2025-2027
+  interp: { col: 2, row: 1 }, // эпоха 2025-2027
 };
 export const MAP_ROWS = 6;
 
@@ -46,7 +47,7 @@ export const GRAPH_TECHS = Object.keys(MAP_CELL) as GraphTech[];
 export const CHAIN_TECHS: ChainTech[] = ['algo', 'context'];
 
 /** Исследования эпохи 2025-2027: на карте только в партии до 2027 года. */
-export const ERA_GRAPH_TECHS: readonly GraphTech[] = ['agents'];
+export const ERA_GRAPH_TECHS: readonly GraphTech[] = ['agents', 'interp'];
 
 /** Узлы карты для партии: без исследований эпохи, если партия кончается в 2024 году. */
 export function graphTechsFor(era: boolean): GraphTech[] {
@@ -141,6 +142,8 @@ export function techGain(s: GameState, id: TechId): string {
       return 'Модели понимают изображения, их охотнее выбирают';
     case 'synthetic':
       return `Данных для обучения в ${factor(SYNTHETIC_TOKENS_MULT)} раза больше`;
+    case 'interp':
+      return 'Красные флаги снимаются вдвое быстрее';
     case 'agents':
       return 'Доля «Агенты»: исследования быстрее';
   }

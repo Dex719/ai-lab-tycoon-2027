@@ -81,7 +81,7 @@ describe('toRealNames', () => {
     const bad: string[] = [];
     for (const def of ERA_EVENTS) {
       const s = newGame('Тест', 1, 'normal', undefined, { endYear: 2027 });
-      s.day = dateToDay(ERA_DATE[def.id]);
+      s.day = dateToDay(ERA_DATE[def.id] ?? '2026-06-01'); // письма без даты (агенты, инцидент) - в 2026 году
       const m = def.mail(s);
       const parts = [m.title, m.body, ...(def.choices ?? []).flatMap((c) => [c.label, typeof c.story === 'function' ? c.story(s) : (c.story ?? ''), c.hintFn ? c.hintFn(s) : c.hint])];
       for (const t of parts) {

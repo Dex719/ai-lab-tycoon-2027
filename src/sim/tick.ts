@@ -29,6 +29,7 @@ import { boardDay, boardMonth } from './board';
 import { productsDay } from './products';
 import { reviewsDay } from './reviews';
 import { eraNewsDay } from '../data/eraEvents';
+import { eraDay, eraMonth } from './era';
 import { holesMonth, redTeamDay } from './redteam';
 import { translatorDay } from './translator';
 import { monthlyExposure, progressDay as trainingDay, reviewDay } from './training';
@@ -89,6 +90,7 @@ export function advanceDay(s: GameState): void {
   investorsDay(s); // переговоры о раунде инвестиций: в срок закрываются, деньги приходят
   computeDay(s); // арендованные карты, заказанные раньше, приходят и начинают работать
   datacentersDay(s); // свои дата-центры: этапы стройки, доставка карт (мощность нужна уже сегодня), электричество
+  eraDay(s); // 2025 год в партии до 2027 года: письмо о доле «Безопасность» (один раз)
   randomEventDay(s); // случайное письмо с выбором: своё расписание и свой поток случайных чисел
   eraNewsDay(s); // новость 2027 года без выбора: в партии до 2027 года только
   goalsDay(s); // цели года: выдача в начале года и проверка выполнения
@@ -135,6 +137,7 @@ export function advanceDay(s: GameState): void {
     updateSaturation(s);
     pruneModifiers(s);
     pruneMail(s);
+    eraMonth(s); // эпоха 2025-2027: красные флаги, репутация за безопасность, шанс инцидента (с 2025 года)
     if (dayToDate(s.day).month === 12) yearEnd(s); // 31 декабря: итоги года и цели следующего
   }
 

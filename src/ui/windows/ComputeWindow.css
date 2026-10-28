@@ -239,3 +239,6 @@
 /* Срок прихода новых карт: строка под итогом диалога аренды, высота постоянная. */
 .cw-eta { min-height: 19px; margin-top: 10px; font-size: 13px; font-weight: var(--fw-strong); color: var(--brand-ink); }
 .cw-eta.bad { color: var(--bad-ink); }
+
+/* Эпоха 2025-2027: сводка «Безопасность» под долями (светлый блок, без плашек). */
+.cw-safety-note { margin: 0; font-size: 13px; color: var(--text-dim); }

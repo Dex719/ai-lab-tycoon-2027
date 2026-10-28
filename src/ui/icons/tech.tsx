@@ -266,6 +266,25 @@ const agents: Draw = (t) => (
   </>
 );
 
+/** Интерпретируемость (эпоха 2025-2027): лупа над картой активаций модели. */
+const interp: Draw = (t) => (
+  <>
+    <g fill={t('#7b5cd6')}>
+      <rect x={4} y={4} width={12} height={12} rx={2} fillOpacity={0.35} />
+      <rect x={18} y={4} width={12} height={12} rx={2} />
+      <rect x={32} y={4} width={12} height={12} rx={2} fillOpacity={0.55} />
+      <rect x={4} y={18} width={12} height={12} rx={2} fillOpacity={0.7} />
+      <rect x={18} y={18} width={12} height={12} rx={2} fillOpacity={0.3} />
+      <rect x={32} y={18} width={12} height={12} rx={2} />
+      <rect x={4} y={32} width={12} height={12} rx={2} />
+      <rect x={18} y={32} width={12} height={12} rx={2} fillOpacity={0.6} />
+      <rect x={32} y={32} width={12} height={12} rx={2} fillOpacity={0.35} />
+    </g>
+    <path d="M44 44 L58 58" stroke={t('#4b3699')} strokeWidth={7} strokeLinecap="round" />
+    <circle cx={34} cy={34} r={14} fill={t('#ffffff')} fillOpacity={0.55} stroke={t('#6244c0')} strokeWidth={4.5} />
+  </>
+);
+
 const DRAW: Record<TechId, Draw> = {
   attention,
   scaling,
@@ -281,6 +300,7 @@ const DRAW: Record<TechId, Draw> = {
   multimodal,
   synthetic,
   agents,
+  interp,
 };
 
 /** Значок технологии. */

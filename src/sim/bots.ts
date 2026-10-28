@@ -84,9 +84,11 @@ const BOT_REVIEW_CASH_MULT = 3;
 const BOT_REDTEAM_HOLES = 3;
 
 // Новые технологии бот берёт после их исторической даты (без переплаты), в порядке дат.
-const BOT_HISTORIC_TECHS: readonly TechId[] = ['distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic', 'agents'];
+const BOT_HISTORIC_TECHS: readonly TechId[] = ['distill', 'moe', 'codetrain', 'instruct', 'cot', 'quant', 'multimodal', 'synthetic', 'agents', 'interp'];
 // Эпоха 2025-2027: доля «Агенты» у ботов (до 2025 года и без исследования её нет).
 const BOT_AGENTS_SHARE = 0.15;
+// Эпоха 2025-2027: доля «Безопасность» у ботов - ровно порог, при котором флаги убывают (с 2025 года).
+const BOT_SAFETY_SHARE = 0.05;
 
 export function nextTech(s: GameState): TechId {
   const done = (t: TechId) => s.research.done.includes(t);
@@ -235,12 +237,14 @@ function manageAlloc(s: GameState): void {
   const { api, subs } = serveShares(s, total);
   const contracts = Math.min(BOT_CONTRACTS_MAX_SHARE, loadNeed(activeLoad(s)) / total);
   const agents = eraStarted(s) && agentsUnlocked(s) ? BOT_AGENTS_SHARE : 0;
-  const rest = Math.max(0, 1 - api - subs - contracts - agents);
+  const safety = eraStarted(s) ? BOT_SAFETY_SHARE : 0;
+  const rest = Math.max(0, 1 - api - subs - contracts - agents - safety);
   const a: Allocation =
     s.trainings.length > 0
       ? { training: rest * 0.7, experiments: rest * 0.3, contracts, api, subs }
       : { training: 0, experiments: rest, contracts, api, subs };
   if (agents > 0) a.agents = agents;
+  if (safety > 0) a.safety = safety;
   setAllocation(s, a);
 }
 

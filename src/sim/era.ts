@@ -1,9 +1,11 @@
-// Длинная партия 2025-2027 (эпоха): агенты-исследователи. Всё здесь неактивно в партии до 31.12.2024:
+// Длинная партия 2025-2027 (эпоха): агенты-исследователи и безопасность. Всё здесь неактивно в партии до 31.12.2024:
 // эпоха включается только если партия кончается в 2027 году, и её механики начинаются с 01.01.2025.
 // Случайность эпохи - свой поток s.era.rng: основной поток игры (s.rng) не сдвигается.
-// Без импорта из src/data/*, чтобы не было циклов.
+// Письма эпохи (src/data/eraEvents.ts) зависят отсюда; здесь нет импорта из data/*.
 
 import { pool } from './compute';
+import { addMail, awaitingEvent, triggerEvent } from './events';
+import { nextRandom } from './rng';
 import { dateToDay } from './time';
 import type { EraState, GameState, TechId } from './types';
 
@@ -11,7 +13,7 @@ export const ERA_START_DATE = '2025-01-01';
 export const ERA_START_DAY = dateToDay(ERA_START_DATE);
 
 /** Исследования эпохи: на карте только в партии до 2027 года, начать можно с 2025 года. */
-export const ERA_TECHS: readonly TechId[] = ['agents'];
+export const ERA_TECHS: readonly TechId[] = ['agents', 'interp'];
 
 // ---------- Агенты-исследователи ----------
 
@@ -79,4 +81,92 @@ export function agentsMultiplier(s: GameState): number {
   const p = pool(s, 'agents');
   if (!(p > 0)) return 1;
   return 1 + (agentsCap(bestOwnElo(s)) - 1) * (1 - Math.exp(-p / AGENTS_POOL_REF));
+}
+
+// ---------- Безопасность ----------
+
+/** Доля «Безопасность», при которой красные флаги не копятся, а убывают. */
+export const SAFETY_OK = 0.05;
+/** Доля, при которой лаборатория получает репутацию каждый месяц, а шанс инцидента вдвое ниже. */
+export const SAFETY_HIGH = 0.1;
+/** Шанс инцидента в месяц за каждый красный флаг и его предел. */
+export const INCIDENT_PER_FLAG = 0.04;
+export const INCIDENT_MAX = 0.5;
+/** Больше стольких флагов не копится. */
+export const RED_FLAGS_MAX = 12;
+/** Государственная проверка проходит при доле «Безопасность» не ниже SAFETY_OK и флагах не больше этого числа. */
+export const GOV_CHECK_MAX_FLAGS = 2;
+
+/** id письма инцидента безопасности: запускает только eraMonth (triggerEvent), по дате не приходит. */
+export const INCIDENT_EVENT = 'era-safety-incident';
+/** id письма о первой проверке правительства: по нему интерфейс узнаёт, была ли проверка. */
+export const GOV_EVENT = 'era-gov-interest';
+/** Флаг: письмо «Доля «Безопасность»» уже отправлено (один раз за партию). */
+const SAFETY_OPEN_FLAG = 'era:safety-open';
+
+/** Доля «Безопасность» в долях мощности (0..1); нет поля - 0. */
+export function safetyShare(s: GameState): number {
+  const v = s.compute.alloc.safety ?? 0;
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+/** Красные флаги безопасности: 0 до эпохи и в партии до 2027 года. */
+export function redFlags(s: GameState): number {
+  return s.era?.redFlags ?? 0;
+}
+
+/** Шанс инцидента в этом месяце при текущих флагах и доле «Безопасность»: вдвое ниже от SAFETY_HIGH. */
+export function incidentChance(s: GameState): number {
+  const p = Math.min(INCIDENT_MAX, INCIDENT_PER_FLAG * redFlags(s));
+  return safetyShare(s) >= SAFETY_HIGH ? p / 2 : p;
+}
+
+/** Государственную проверку сейчас можно пройти. */
+export function govCheckPasses(s: GameState): boolean {
+  return safetyShare(s) >= SAFETY_OK && redFlags(s) <= GOV_CHECK_MAX_FLAGS;
+}
+
+/** Изменить число красных флагов в пределах 0..RED_FLAGS_MAX. */
+export function changeRedFlags(s: GameState, delta: number): void {
+  const e = eraState(s);
+  e.redFlags = Math.max(0, Math.min(RED_FLAGS_MAX, e.redFlags + delta));
+}
+
+/** Бросок в потоке эпохи (свой поток, основной s.rng не трогаем). */
+export function eraRoll(s: GameState, p: number): boolean {
+  return nextRandom(eraState(s)) < p;
+}
+
+/**
+ * Конец месяца (с 2025 года): красные флаги, репутация за безопасность, бросок на инцидент.
+ * Доля ниже SAFETY_OK - флаги копятся: +1, а при агентах втрое быстрее и выше - +2. Иначе флаги убывают на 1,
+ * с «Интерпретируемостью» - на 2. Без письма инцидента в ожидании ответа - бросок по шансу incidentChance.
+ */
+export function eraMonth(s: GameState): void {
+  if (!eraStarted(s)) return;
+  const e = eraState(s);
+  const safety = safetyShare(s);
+  if (safety < SAFETY_OK) changeRedFlags(s, agentsMultiplier(s) >= 3 ? 2 : 1);
+  else changeRedFlags(s, s.research.done.includes('interp') ? -2 : -1);
+  if (safety >= SAFETY_HIGH) s.reputation = Math.min(100, s.reputation + 1);
+  if (!awaitingEvent(s, INCIDENT_EVENT)) {
+    const p = incidentChance(s);
+    if (p > 0 && eraRoll(s, p)) {
+      e.incidents += 1;
+      triggerEvent(s, INCIDENT_EVENT);
+    }
+  }
+}
+
+/** Ежедневно: в 2025 году партии до 2027 года - одно письмо о доле «Безопасность». В других партиях ничего не делает. */
+export function eraDay(s: GameState): void {
+  if (!eraEnabled(s) || s.day < ERA_START_DAY || s.flags[SAFETY_OPEN_FLAG]) return;
+  s.flags[SAFETY_OPEN_FLAG] = true;
+  addMail(s, {
+    kind: 'news',
+    title: 'Доля «Безопасность»',
+    body:
+      'Модели стали достаточно сильными, чтобы обходить проверки. В окне «Мощности» появилась доля «Безопасность»: ' +
+      'если она ниже 5 %, копятся красные флаги, а с ними растёт шанс инцидента.',
+  });
 }

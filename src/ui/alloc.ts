@@ -4,7 +4,10 @@ import type { Allocation, PlayerModel } from '../sim/types';
 
 export type AllocKey = keyof Allocation;
 /** Доли длинной партии (2025-2027): в процентах есть, только когда есть в долях мощности (иначе - 0 и не пишутся). */
-export type EraAllocKey = 'agents';
+export type EraAllocKey = 'agents' | 'safety';
+/** Ключи долей эпохи: их нет в партии до 2025 года, и без них доля в процентах не появляется. */
+const ERA_KEYS: readonly AllocKey[] = ['agents', 'safety'];
+const isEraKey = (k: AllocKey): k is EraAllocKey => ERA_KEYS.includes(k);
 
 export const ALLOC_ROWS: { key: AllocKey; label: string; hint: string; color: string }[] = [
   { key: 'training', label: 'Обучение', hint: 'Скорость обучения новой модели.', color: '#2f80e4' },
@@ -13,6 +16,7 @@ export const ALLOC_ROWS: { key: AllocKey; label: string; hint: string; color: st
   { key: 'api', label: 'API', hint: 'Обслуживание запросов по API: корпоративные клиенты и разработчики.', color: '#2e9b4f' },
   { key: 'subs', label: 'Подписки', hint: 'Обслуживание чата для подписчиков.', color: '#1fa8a0' },
   { key: 'agents', label: 'Агенты', hint: 'Агенты-исследователи ускоряют исследования.', color: '#b8577e' },
+  { key: 'safety', label: 'Безопасность', hint: 'Проверка моделей: красные флаги и инциденты.', color: '#6b7d8f' },
 ];
 
 export type Percents = Record<Exclude<AllocKey, EraAllocKey>, number> & Partial<Record<EraAllocKey, number>>;
@@ -51,7 +55,7 @@ export function percentsOf(alloc: Allocation): Percents {
   const sum = weights.reduce((a, b) => a + b, 0);
   const out = {} as Percents;
   // Доля длинной партии попадает в проценты, только если она есть в долях мощности.
-  const keep = (k: AllocKey) => k !== 'agents' || alloc[k] !== undefined;
+  const keep = (k: AllocKey) => !isEraKey(k) || alloc[k] !== undefined;
   if (!(sum > 0)) {
     ALLOC_ROWS.forEach((r) => keep(r.key) && (out[r.key as keyof Percents] = 0));
     return out;
@@ -73,7 +77,7 @@ export function withPercent(cur: Percents, key: AllocKey, value: number): Percen
   const out: Percents = { ...cur, [key]: v };
   others.forEach((k, i) => {
     // Доля длинной партии, которой не было, не появляется, если ей досталось 0.
-    if (k === 'agents' && cur.agents === undefined && next[i] === 0) return;
+    if (isEraKey(k) && cur[k] === undefined && next[i] === 0) return;
     out[k as keyof Percents] = next[i];
   });
   return out;
@@ -99,7 +103,7 @@ export function toAllocation(p: Percents): Allocation {
   const out = {} as Allocation;
   for (const r of ALLOC_ROWS) {
     // Доля длинной партии без процентов или с нулём не записывается: старые партии остаются как были.
-    if (r.key === 'agents' && !(pv(p, r.key) > 0)) continue;
+    if (isEraKey(r.key) && !(pv(p, r.key) > 0)) continue;
     out[r.key] = pv(p, r.key) / 100;
   }
   return out;

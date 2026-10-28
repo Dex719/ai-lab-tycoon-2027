@@ -152,6 +152,13 @@ export const TECHS: TechInfo[] = [
     branch: 'scale',
     code: 'AGT',
   },
+  {
+    id: 'interp',
+    name: 'Интерпретируемость',
+    description: 'Видно, что модель «думает» на самом деле. Доля «Безопасность» снимает красные флаги вдвое быстрее.',
+    branch: 'alignment',
+    code: 'INT',
+  },
 ];
 
 /** Технологии, которые нужны для исследования (из TECH_REQUIRES). */
@@ -198,6 +205,7 @@ const EFFECT_LINE: Record<Exclude<TechId, ChainTech>, string> = {
   multimodal: 'Новые модели понимают изображения: обычные пользователи выбирают их охотнее.',
   synthetic: `Наибольший объём данных для обучения вырос в ${fmtFactor(SYNTHETIC_TOKENS_MULT)} раза.`,
   agents: 'В окне «Мощности» появилась доля «Агенты».',
+  interp: 'Доля «Безопасность» снимает красные флаги вдвое быстрее.',
 };
 
 function techName(tech: TechId): string {

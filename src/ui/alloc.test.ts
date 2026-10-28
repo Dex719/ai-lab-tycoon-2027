@@ -22,11 +22,11 @@ import {
 const base: Percents = { training: 40, contracts: 20, experiments: 20, api: 10, subs: 10 };
 
 describe('ALLOC_ROWS и percentsOf', () => {
-  it('строки в порядке ключей симуляции; «Агенты» - последняя (эпоха 2025-2027)', () => {
+  it('строки в порядке ключей симуляции; «Агенты» и «Безопасность» - последние (эпоха 2025-2027)', () => {
     expect(ALLOC_ROWS.map((r) => r.key)).toEqual([...ALLOC_KEYS]);
-    expect(ALLOC_ROWS.map((r) => r.label)).toEqual(['Обучение', 'Контракты', 'Исследования', 'API', 'Подписки', 'Агенты']);
+    expect(ALLOC_ROWS.map((r) => r.label)).toEqual(['Обучение', 'Контракты', 'Исследования', 'API', 'Подписки', 'Агенты', 'Безопасность']);
     // у каждой строки свой цвет: по нему красятся ползунок и полоса распределения
-    expect(new Set(ALLOC_ROWS.map((r) => r.color)).size).toBe(6);
+    expect(new Set(ALLOC_ROWS.map((r) => r.color)).size).toBe(7);
   });
 
   it('percentsOf: сумма меньше 1 - остаток простаивает, нули - все доли 0', () => {
@@ -37,7 +37,7 @@ describe('ALLOC_ROWS и percentsOf', () => {
 
   it('percentsOf: все пять ключей, сумма ровно 100', () => {
     const p = percentsOf(normalizeAlloc({ training: 1, contracts: 1, experiments: 1, api: 1, subs: 1 }));
-    expect(Object.keys(p).sort()).toEqual(ALLOC_KEYS.filter((k) => k !== 'agents').sort());
+    expect(Object.keys(p).sort()).toEqual(ALLOC_KEYS.filter((k) => k !== 'agents' && k !== 'safety').sort());
     expect(totalPercent(p)).toBe(100);
     expect(Object.values(p)).toEqual([20, 20, 20, 20, 20]);
     const odd = percentsOf({ training: 0.333, contracts: 0.333, experiments: 0.334, api: 0, subs: 0 });
