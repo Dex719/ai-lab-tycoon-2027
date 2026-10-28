@@ -12,12 +12,14 @@ import {
   IconModels,
   IconNewModel,
   IconResearch,
+  IconSafety,
   IconTeam,
 } from '../icons';
 import { IconDeals, IconFinale, IconProducts } from '../icons/late';
 import { dealsOpenedDay } from '../../sim/deals';
 import { finaleOpenedDay } from '../../sim/finale';
 import { productsOpenedDay } from '../../sim/products';
+import { securityOpenedDay } from '../../sim/security';
 import AnalyticsWindow from './AnalyticsWindow';
 import ComputeWindow from './ComputeWindow';
 import ContractsWindow from './ContractsWindow';
@@ -29,6 +31,7 @@ import MailWindow from './MailWindow';
 import ModelsWindow from './ModelsWindow';
 import ProductsWindow from './ProductsWindow';
 import ResearchWindow from './ResearchWindow';
+import SecurityWindow from './SecurityWindow';
 import TeamWindow from './TeamWindow';
 import TrainingWindow from './TrainingWindow';
 
@@ -45,7 +48,8 @@ export type WindowId =
   | 'deals'
   | 'finale'
   | 'team'
-  | 'products';
+  | 'products'
+  | 'security';
 
 /** Старые имена окон (до редизайна) - чтобы ссылки open('training') и т. п. продолжали работать. */
 export type WindowAlias = 'training' | 'market' | 'finance' | 'ratings';
@@ -102,6 +106,8 @@ export const WINDOWS: WindowDef[] = [
   // Поздняя игра: сделки 2023-2024 (команды, стартапы, облако) и финальный квартал 2024 года.
   { id: 'deals', title: 'Сделки', icon: IconDeals, side: 'left', w: 1000, h: 580, Component: DealsWindow, openedDay: dealsOpenedDay },
   { id: 'finale', title: 'Финал', icon: IconFinale, side: 'left', w: 1000, h: 680, Component: FinaleWindow, openedDay: finaleOpenedDay },
+  // Защита весов модели (эпоха 2025-2027): открывается в первый день эпохи, только в партии до 2027 года.
+  { id: 'security', title: 'Безопасность', icon: IconSafety, side: 'left', w: 900, h: 600, Component: SecurityWindow, openedDay: securityOpenedDay },
   { id: 'models', title: 'Модели', icon: IconModels, side: 'right', w: 980, h: 640, Component: ModelsWindow },
   { id: 'mail', title: 'Почта', icon: IconMail, side: 'right', w: 1000, h: 580, Component: MailWindow },
   { id: 'analytics', title: 'Аналитика', icon: IconAnalytics, side: 'right', w: 1100, h: 660, Component: AnalyticsWindow },

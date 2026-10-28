@@ -33,6 +33,8 @@ import type {
   MonthRecord,
   PlayerModel,
   QuestState,
+  StolenModel,
+  TheftAttempt,
   SegmentShares,
   TaskState,
   TechId,
@@ -206,6 +208,18 @@ const trainingRun = shapeOf<TrainingRun>({
   failAtFraction: nullable(num),
   failPenalty: num,
 });
+
+const stolenModel = shapeOf<StolenModel>({
+  id: str,
+  modelId: str,
+  modelName: str,
+  elo: num,
+  day: num,
+  deployDay: num,
+  growth: num,
+});
+
+const theftAttempt = shapeOf<TheftAttempt>({ day: num, stolen: bool, modelName: str, level: int });
 
 const playerModel = shapeOf<PlayerModel>({
   id: str,
@@ -595,6 +609,10 @@ const STATE: Record<keyof GameState, Check> = {
       govApproved: bool,
       permits: dict(num),
       agentsDay: optional(num),
+      sl: optional(int),
+      guardUntil: optional(num),
+      stolen: optional(arrayOf(stolenModel)),
+      attempts: optional(arrayOf(theftAttempt)),
     }),
   ),
   country: optional(oneOf(COUNTRY_IDS)),

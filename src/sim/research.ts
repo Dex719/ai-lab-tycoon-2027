@@ -28,6 +28,7 @@ import {
 import { pool } from './compute';
 import { addMail, modValue } from './events';
 import { agentsMultiplier, ERA_TECHS, eraStarted, eraState } from './era';
+import { securitySpeedMult } from './securityLevels';
 import { dateToDay } from './time';
 import type { ChainTech, GameState, Result, TechId } from './types';
 import { TECH_IDS } from './types';
@@ -297,8 +298,9 @@ export function canResearch(s: GameState, tech: TechId): boolean {
 export function rpPerDay(s: GameState): number {
   const power = pool(s, 'experiments');
   // Кривая доля (минус или NaN) не должна давать NaN: тогда исследование завершилось бы мгновенно.
-  // Исследователи в команде ускоряют исследования (staffEffects.ts); агенты эпохи 2025-2027 - до 2025 года ×1 (era.ts).
-  return (RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0)) * (1 + staffEffect(s, 'research')) * agentsMultiplier(s);
+  // Исследователи в команде ускоряют исследования (staffEffects.ts); агенты эпохи 2025-2027 - до 2025 года ×1 (era.ts);
+  // защита весов выше SL2 немного замедляет работу (securityLevels.ts; без эпохи ×1).
+  return (RP_BASE + RP_K * Math.sqrt(power > 0 ? power : 0)) * (1 + staffEffect(s, 'research')) * agentsMultiplier(s) * securitySpeedMult(s);
 }
 
 /** Действие: выбрать текущее исследование (null - остановить). Очки по технологиям сохраняются. */

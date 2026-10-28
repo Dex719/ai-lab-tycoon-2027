@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LABS } from '../data/labs';
 import { RIVAL_MODELS } from '../data/catalog';
+import { NEVER_DATE } from '../data/eraStolenModels';
 import { benchDef, benchScore, capFromScore, introduceDue } from './benchmarks';
 import { HYPE_ARENA_TOP_BONUS, HYPE_RANK_BONUS, MARKET_MAX_AGE_DAYS, MARKET_MODELS_PER_LAB } from './constants';
 import { FOREVER } from './events';
@@ -88,7 +89,8 @@ describe('каталог моделей соперников', () => {
 
   it('даты в пределах 2016-06-01…2027-12-31 и идут по возрастанию, при равенстве - по лаборатории', () => {
     let prev: RivalModelDef | null = null;
-    for (const m of RIVAL_MODELS) {
+    // Украденные версии DeepCent (eraStolenModels.ts) - с датой «никогда», вне календаря.
+    for (const m of RIVAL_MODELS.filter((x) => x.released !== NEVER_DATE)) {
       expect(m.released >= '2016-06-01' && m.released <= '2027-12-31', m.id).toBe(true);
       expect(dateToDay(m.released), m.id).toBeLessThanOrEqual(dateToDay('2027-12-31'));
       if (prev) {

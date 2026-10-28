@@ -8,6 +8,7 @@ import { pool } from './compute';
 import { addMail, awaitingEvent, triggerEvent } from './events';
 import { spend } from './finance';
 import { nextRandom } from './rng';
+import { securityDay, securityMonth, securityOpenMail } from './security';
 import { dateToDay, formatDate } from './time';
 import type { EraState, GameState, Result, TechId } from './types';
 
@@ -158,6 +159,7 @@ export function eraMonth(s: GameState): void {
       triggerEvent(s, INCIDENT_EVENT);
     }
   }
+  securityMonth(s); // попытка кражи весов (sim/security.ts): свой поток эпохи, основной не трогаем
 }
 
 // ---------- Разрешение на подключение к сети ----------
@@ -247,6 +249,8 @@ function permitReadyMail(s: GameState): void {
 export function eraDay(s: GameState): void {
   if (!eraEnabled(s) || s.day < ERA_START_DAY) return;
   permitReadyMail(s);
+  securityDay(s); // версия украденной модели у DeepCent выходит в её день (sim/security.ts)
+  if (s.day === ERA_START_DAY) securityOpenMail(s); // окно «Безопасность» открывается в первый день эпохи
   if (s.flags[SAFETY_OPEN_FLAG]) return;
   s.flags[SAFETY_OPEN_FLAG] = true;
   addMail(s, {

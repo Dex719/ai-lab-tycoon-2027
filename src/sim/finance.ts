@@ -5,6 +5,7 @@ import { rentPerDay } from './compute';
 import { countryCostMult } from './country';
 import { addMail } from './events';
 import { emptyLedger } from './state';
+import { securityCostPerDay } from './securityLevels';
 import { dayToDate } from './time';
 import type { ExpenseKind, GameState, IncomeKind } from './types';
 
@@ -56,7 +57,8 @@ export function lastMonthRevenue(s: GameState): number {
 }
 
 export function overheadPerDay(s: GameState): number {
-  return ((OVERHEAD_MONTHLY + OVERHEAD_REVENUE_SHARE * lastMonthRevenue(s)) / DAYS_PER_MONTH) * countryCostMult(s);
+  // Защита весов (эпоха 2025-2027) - в «Зарплатах и офисе»; без эпохи она 0 (SL2 бесплатно).
+  return ((OVERHEAD_MONTHLY + OVERHEAD_REVENUE_SHARE * lastMonthRevenue(s)) / DAYS_PER_MONTH) * countryCostMult(s) + securityCostPerDay(s);
 }
 
 /** Ежедневные расходы и проверка банкротства. Вызывается после рынка и контрактов. */

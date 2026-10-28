@@ -44,6 +44,7 @@ const P: Record<WindowId, ReactElement> = {
       <rect width="20" height="14" x="2" y="6" rx="2" />
     </>
   ),
+  security: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
   finale: <path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2M4 22h16M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1zM17.9 10h1.6A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3M6.1 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" />,
 };
 

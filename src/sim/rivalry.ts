@@ -14,6 +14,7 @@ import type { ReactiveTemplate } from '../data/rivalReactive';
 import { ALGO_HISTORY_START, ALGO_LEVEL_DAYS, CHOICE_DAYS, FOREVER, MARKET_MAX_AGE_DAYS, OVERHEAD_MONTHLY } from './constants';
 import { addMail, addModifier, mailChoices, modValue, pendingChoice } from './events';
 import { spend } from './finance';
+import { eraEloAdd } from './eraBoost';
 import { bestElo, marketArenaRank } from './leaderboard';
 import { minPrice, refContext, refPrice } from './market';
 import { contextLabel, yearsEarly } from './research';
@@ -470,7 +471,7 @@ export function rivalDayIn(s: RivalryGame, def: RivalModelDef): number {
 }
 
 export function rivalEloIn(s: RivalryGame, def: RivalModelDef): number {
-  return def.arenaElo + (s.rivalry.overrides[def.id]?.eloAdd ?? 0);
+  return def.arenaElo + (s.rivalry.overrides[def.id]?.eloAdd ?? 0) + eraEloAdd(s, def);
 }
 
 export function rivalContextIn(s: RivalryGame, def: RivalModelDef): number {

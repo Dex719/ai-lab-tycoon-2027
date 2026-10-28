@@ -6,6 +6,7 @@ import { SUBS_PRICE_MAX, SUBS_PRICE_MIN, TIER_SUBS_PRICE } from './constants';
 import { applyTender, cancelContract, setAutoApply } from './contracts';
 import { buildDatacenter, buyDcGpus, sellDcGpus, writeOffDcGpus } from './datacenters';
 import { requestPermit } from './era';
+import { setSecurityLevel } from './security';
 import { addMail, applyChoice, deferChoice, markRead } from './events';
 import { ackYearReview } from './goals';
 import { cancelRound, raiseRound } from './investors';
@@ -227,6 +228,7 @@ export {
   queueResearch,
   raiseRound,
   requestPermit,
+  setSecurityLevel,
   cancelRound,
   setAllocation,
   setAutoApply,

@@ -127,6 +127,7 @@ const WIN_ACCENT: Record<WindowId, string> = {
   finale: WIN_EDGE,
   team: WIN_EDGE,
   products: WIN_EDGE,
+  security: WIN_EDGE,
 };
 
 type GameDialog = null | 'save' | 'load' | 'settings' | 'achievements' | 'quit';

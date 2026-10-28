@@ -13,7 +13,8 @@ import { ERA_DATE, ERA_EVENTS, eraNewsDay } from './eraEvents';
 const BAD_DASH = /[—–−]/; // длинное тире, среднее тире и минус-знак
 
 /** Письма без даты: приходят по условию (агенты открыты) или запускаются эпохой (инцидент). */
-const NO_DATE = ['era-agents-at-work', 'era-safety-incident'];
+// Письма без даты: их запускают sim/era.ts и sim/security.ts (кража весов), по календарю не приходят.
+const NO_DATE = ['era-agents-at-work', 'era-safety-incident', 'era-weights-stolen', 'era-weights-stolen-max'];
 const DATED = ERA_EVENTS.filter((e) => !NO_DATE.includes(e.id));
 
 /** День проверки письма без даты: 2026 год, эпоха уже идёт. */
@@ -51,7 +52,7 @@ describe('письма эпохи 2025-2027', () => {
     for (const def of ERA_EVENTS) expect(def.id.startsWith('era-'), def.id).toBe(true);
     for (const def of DATED) expect(ERA_DATE[def.id] >= '2025-01-01', def.id).toBe(true);
     expect(NO_DATE.every((id) => ERA_EVENTS.some((e) => e.id === id))).toBe(true);
-    expect(ERA_EVENTS).toHaveLength(14);
+    expect(ERA_EVENTS).toHaveLength(16);
   });
 
   it('входят в EXTRA_EVENTS', () => {

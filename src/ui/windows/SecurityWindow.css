@@ -1,0 +1,29 @@
+/* Окно «Безопасность»: светлый лист (как «Модели» и «Мощности»). Сверху уровень крупно и кто на него нападает,
+   ниже таблица уровней и журнал попыток. Без плиток, градиентов и пилюль; цвета статусов - токены. */
+.sec {
+  display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: auto;
+  padding: 14px 16px 16px; background: var(--panel); font-variant-numeric: tabular-nums; box-sizing: border-box;
+}
+.sec-closed { padding: 24px; color: var(--text-dim); }
+
+.sec-head {
+  flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line);
+}
+.sec-main-block { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sec-level { font-size: 36px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--text-title); }
+.sec-against { font-size: 15px; color: var(--text-title); }
+.sec-line { margin-top: 4px; font-size: 13px; color: var(--text-dim); }
+
+.sec-h { margin: 16px 0 6px; font-size: 16px; font-weight: 600; color: var(--text-title); }
+.sec-empty { font-size: 13px; color: var(--text-dim); }
+
+.sec-table-wrap { overflow-x: auto; }
+table.grid.sec-table th, table.grid.sec-table td { padding-left: 8px; padding-right: 8px; }
+table.grid.sec-table th { white-space: normal; vertical-align: bottom; }
+table.grid.sec-table tr.on td { background: var(--row-sel); }
+table.grid.sec-table tr.on td:first-child { font-weight: 600; }
+.sec-table td.good { color: var(--good-ink); font-weight: 600; }
+.sec-table td.bad { color: var(--bad-ink); font-weight: 600; }
+
+.sec-kv { margin-top: 12px; font-size: 13px; }

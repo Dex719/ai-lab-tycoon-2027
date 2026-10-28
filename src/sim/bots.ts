@@ -9,7 +9,7 @@ import { availableGpus, orderedCount, pool, rentCapFor, rentMaxFor, rentPerGpuDa
 import { FAIL_ROLLBACK, RENT_OVER_CAP_MULT, ROUND_COOLDOWN_DAYS, TIER_API_PRICE_MULT, TRAIN_FLOP_PER_H100E_DAY, DAYS_PER_MONTH } from './constants';
 import { applyTender, canApply, contractWorkFor } from './contracts';
 import { applyChoice, openChoices, pendingChoice } from './events';
-import { overheadPerDay } from './finance';
+import { lastMonthRevenue, overheadPerDay } from './finance';
 import { canRaise, raiseRound } from './investors';
 import { inferenceNeed, marketSnapshot, minPrice, refPrice, subsOpen } from './market';
 import { canResearch, maxContext, setResearch, techHistoryDay, yearsEarly } from './research';
@@ -19,6 +19,8 @@ import type { Difficulty } from './rivalry';
 import { advanceDay } from './tick';
 import { gameEndDay } from './time';
 import { agentsUnlocked, eraStarted } from './era';
+import { setSecurityLevel, theftChance } from './security';
+import { paidLevel, SECURITY_LEVELS } from './securityLevels';
 import {
   archFor,
   arenaElo,
@@ -89,6 +91,10 @@ const BOT_HISTORIC_TECHS: readonly TechId[] = ['distill', 'moe', 'codetrain', 'i
 const BOT_AGENTS_SHARE = 0.15;
 // Эпоха 2025-2027: доля «Безопасность» у ботов - ровно порог, при котором флаги убывают (с 2025 года).
 const BOT_SAFETY_SHARE = 0.05;
+// Защита весов (эпоха 2025-2027): самый дешёвый уровень, при котором шанс кражи не выше 2 % в месяц, если он стоит не больше
+// 15 % выручки прошлого месяца; иначе - самый высокий уровень в этих деньгах.
+const BOT_THEFT_OK = 0.02;
+const BOT_SECURITY_SHARE = 0.15;
 
 export function nextTech(s: GameState): TechId {
   const done = (t: TechId) => s.research.done.includes(t);
@@ -347,6 +353,18 @@ function manageTenders(s: GameState, p: BotProfile): void {
   }
 }
 
+function manageSecurity(s: GameState): void {
+  if (!eraStarted(s)) return;
+  const budget = BOT_SECURITY_SHARE * lastMonthRevenue(s);
+  let pick = SECURITY_LEVELS[0].level;
+  for (const d of SECURITY_LEVELS) {
+    if (d.monthly > budget) break;
+    pick = d.level;
+    if (theftChance(s, d.level) <= BOT_THEFT_OK) break;
+  }
+  if (pick !== paidLevel(s)) setSecurityLevel(s, pick);
+}
+
 function manageInvestors(s: GameState, p: BotProfile): void {
   if (canRaise(s) !== null) return;
   // Раунд - когда денег меньше чем на год текущих расходов.
@@ -370,6 +388,7 @@ export function botAct(s: GameState, kind: BotKind, opts: BotOptions = {}): void
   manageTenders(s, p);
   manageInvestors(s, p);
   manageAlloc(s);
+  manageSecurity(s);
   // Финальный квартал: на объявленную угрозу выше своей лучшей модели разумный и сильный отвечают доработкой.
   if (kind !== 'benchmaxx') botFinale(s);
 }

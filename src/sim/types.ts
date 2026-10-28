@@ -563,6 +563,33 @@ export interface EraState {
   permits: Record<string, number>; // площадка -> день, когда разрешение на подключение к сети готово
   /** День, когда открылись «Агенты-исследователи» (для значка «Новое» в окне «Мощности»). */
   agentsDay?: number;
+  /** Уровень защиты весов, который лаборатория платит (SL2-SL5, sim/securityLevels.ts); нет - SL2. */
+  sl?: number;
+  /** До этого дня государство держит защиту на уровень выше (письмо о краже, «Сообщить государству»). */
+  guardUntil?: number;
+  /** Украденные веса: модели DeepCent на украденных весах (sim/security.ts). Нет - краж не было. */
+  stolen?: StolenModel[];
+  /** Попытки кражи весов по месяцам: удались (stolen) или защита их отразила. */
+  attempts?: TheftAttempt[];
+}
+
+/** Украденные веса: DeepCent выпускает свою версию модели через месяц после кражи (sim/security.ts). */
+export interface StolenModel {
+  id: string; // id модели DeepCent в каталоге (data/eraStolenModels.ts)
+  modelId: string; // модель игрока
+  modelName: string;
+  elo: number; // Эло украденной модели на день кражи
+  day: number; // день кражи
+  deployDay: number; // день, когда DeepCent выпустит свою версию
+  growth: number; // сколько Эло DeepCent добавила к своей версии после выпуска
+}
+
+/** Попытка кражи весов: удалась (stolen) или защита её отразила. */
+export interface TheftAttempt {
+  day: number;
+  stolen: boolean;
+  modelName: string;
+  level: number; // уровень защиты в день попытки
 }
 
 export interface GameState {

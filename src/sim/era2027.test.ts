@@ -2,12 +2,15 @@
 // а в партии до 2027 года выходят и партия доходит до своего конца.
 import { describe, expect, it } from 'vitest';
 import { runBot } from './bots';
-import { RIVAL_MODELS } from '../data/catalog';
+import { inGame, RIVAL_MODELS } from '../data/catalog';
+import { NEVER_DATE, STOLEN_MODELS } from '../data/eraStolenModels';
 import { unitForYear } from '../data/eventKit';
 import { leakTarget } from '../data/lateEvents';
 import { RIVAL_MODELS_2025 } from '../data/rivalModels2025';
 import { normalizeAlloc, rentNow, setAllocation } from './compute';
-import { DEMAND_TOKENS } from './constants';
+import { DAYS_PER_MONTH, DEMAND_TOKENS, OVERHEAD_MONTHLY } from './constants';
+import { countryCostMult } from './country';
+import { overheadPerDay } from './finance';
 import {
   agentsCap,
   agentsMultiplier,
@@ -28,15 +31,19 @@ import {
 import { buildCost, buildDatacenter, buildError, datacentersDay, findDc } from './datacenters';
 import { advanceDays } from './tick';
 import { canResearch, queueBlockReason, researchBlockReason, rpPerDay } from './research';
+import { rivalEloIn } from './rivalry';
+import { securityDay, securityMonth, setSecurityLevel, THEFT_EVENT, THEFT_GROWTH_MAX, theftAttemptChance, theftQuietReason } from './security';
+import { securityCostPerDay } from './securityLevels';
 import { deserialize, serialize } from './save';
 import { createInitialState } from './state';
 import type { GameState, PlayerModel } from './types';
-import { dateToDay, END_DAY, lerpByDate } from './time';
+import { dateToDay, END_DAY, gameEndDay, lerpByDate } from './time';
 
 describe('модели 2025-2027', () => {
   it('в каталоге десять моделей с выходом после 2024 года', () => {
     expect(RIVAL_MODELS_2025).toHaveLength(10);
-    expect(RIVAL_MODELS.filter((m) => m.released > '2024-12-31')).toHaveLength(10);
+    // Украденные версии DeepCent (eraStolenModels.ts) стоят с датой «никогда» и в этот счёт не входят.
+    expect(RIVAL_MODELS.filter((m) => m.released > '2024-12-31' && m.released !== NEVER_DATE)).toHaveLength(10);
   });
 
   it('партия 2024 года: бот не получает ни одной модели 2025-2027', () => {
@@ -395,4 +402,153 @@ describe('разрешение на подключение к сети и бол
     expect(s.cash).toBe(5);
     expect(findDc(s, 'abilene')?.mw).toBe(300);
   });
+});
+
+describe('защита весов и кража (эпоха 2025-2027)', () => {
+  const state2027 = (): GameState => {
+    const s = createInitialState('Тест', 7, 'normal', 2027);
+    s.day = dateToDay('2025-02-01');
+    return s;
+  };
+  /** Модель лаборатории с заданным Эло: без неё кражи нечего красть. */
+  const withModel = (s: GameState, elo: number): GameState => {
+    const plan = {
+      name: 'Модель-1', paramsB: 1, tokensB: 20, mix: { language: 1, code: 0, reasoning: 0 },
+      benchShare: 0, benchTargets: [], rlhf: false, context: 512, tier: 'light' as const,
+    };
+    const m: PlayerModel = {
+      id: 'p1', name: 'Модель-1', plan, arch: 'transformer', algoLevel: 0, trainedDay: 0, releasedDay: s.day,
+      caps: { language: 50, code: 50, reasoning: 50 }, overfit: {}, rlhf: false, arenaElo: elo, price: 10, onApi: true,
+      exposed: false, earned: 0, onSubs: false, subsPrice: 20, review: 'none', reviewEndDay: null, earnedSubs: 0,
+    };
+    s.models.push(m);
+    return s;
+  };
+  /** Состояние, в котором месячный бросок дал кражу (перебор зерна эпохи); null - не нашлось за 5000 зёрен. */
+  const theftState = (): GameState | null => {
+    for (let seed = 1; seed <= 5000; seed++) {
+      const s = withModel(state2027(), 2000);
+      eraState(s).rng = seed;
+      securityMonth(s);
+      if ((eraState(s).stolen ?? []).length > 0) return s;
+    }
+    return null;
+  };
+
+  it('до 2025 года и в партии до 2024 года защита ничего не стоит: накладные как раньше', () => {
+    const old = createInitialState('Тест', 1);
+    expect(securityCostPerDay(old)).toBe(0);
+    expect(overheadPerDay(old)).toBe((OVERHEAD_MONTHLY / DAYS_PER_MONTH) * countryCostMult(old));
+    const early = createInitialState('Тест', 7, 'normal', 2027);
+    early.day = dateToDay('2024-06-01');
+    expect(setSecurityLevel(early, 3).ok).toBe(false);
+  });
+
+  it('SL4 в 2027 году: накладные выше на 20 млн в месяц, исследования на 8 % медленнее', () => {
+    const s = state2027();
+    const o0 = overheadPerDay(s);
+    const r0 = rpPerDay(s);
+    expect(setSecurityLevel(s, 4)).toEqual({ ok: true });
+    expect(overheadPerDay(s) - o0).toBeCloseTo(20_000_000 / 30, 4);
+    expect(rpPerDay(s)).toBeCloseTo(r0 * 0.92, 9);
+  });
+
+  it('выбор уже выбранного уровня и несуществующего уровня - ошибка, состояние не меняется', () => {
+    const s = state2027();
+    expect(setSecurityLevel(s, 2)).toEqual({ ok: false, error: 'Этот уровень уже выбран.' });
+    expect(setSecurityLevel(s, 6).ok).toBe(false);
+    expect(eraState(s).sl ?? 2).toBe(2);
+  });
+
+  it('кража весов: при удачном броске появляется украденная модель, через 30 дней DeepCent выпускает её', () => {
+    const s = theftState();
+    expect(s).not.toBeNull();
+    if (s === null) return;
+    const st = eraState(s).stolen![0];
+    expect(st.id).toBe('deepcent-stolen-1');
+    expect(st.modelName).toBe('Модель-1');
+    expect(st.deployDay).toBe(st.day + 30);
+    expect(s.mail.some((m) => m.eventId === THEFT_EVENT)).toBe(true);
+    expect(s.rivalsReleased).not.toContain(st.id);
+    for (let i = 0; i < 30; i++) {
+      s.day += 1;
+      securityDay(s);
+    }
+    expect(s.rivalsReleased).toContain(st.id);
+    // Версия выходит почти на уровне оригинала: 2000 минус 10 Эло.
+    expect(rivalEloIn(s, STOLEN_MODELS[0])).toBe(1990);
+  });
+
+  it('украденная версия растёт по месяцам после выпуска, но не выше предела', () => {
+    const s = theftState();
+    if (s === null) throw new Error('нет кражи');
+    s.day = eraState(s).stolen![0].deployDay;
+    securityDay(s);
+    for (let i = 0; i < 6; i++) securityMonth(s);
+    expect(eraState(s).stolen![0].growth).toBe(THEFT_GROWTH_MAX);
+  });
+
+  it('попытка, которую защита отразила (SL5): письмо «отражена» и запись в журнале без кражи', () => {
+    for (let seed = 1; seed <= 5000; seed++) {
+      const s = withModel(state2027(), 2000);
+      setSecurityLevel(s, 5);
+      eraState(s).rng = seed;
+      securityMonth(s);
+      const att = eraState(s).attempts ?? [];
+      if (att.length === 1 && !att[0].stolen) {
+        expect(att[0].level).toBe(5);
+        expect(s.mail.some((m) => m.title === 'Попытка кражи весов отражена')).toBe(true);
+        expect(eraState(s).stolen ?? []).toHaveLength(0);
+        return;
+      }
+    }
+    throw new Error('не нашлось отражённой попытки');
+  });
+
+  it('securityMonth не трогает основной поток игры s.rng', () => {
+    const s = withModel(state2027(), 2000);
+    const before = s.rng;
+    for (let i = 0; i < 24; i++) securityMonth(s);
+    expect(s.rng).toBe(before);
+  });
+
+  it('без модели, в тихие 120 дней и в партии до 2025 года попыток нет', () => {
+    const s = state2027();
+    expect(theftAttemptChance(s)).toBe(0);
+    expect(theftQuietReason(s)).toBe('У лаборатории пока нет моделей');
+    const quiet = withModel(state2027(), 2000);
+    quiet.day = dateToDay('2027-10-01');
+    expect(theftAttemptChance(quiet)).toBe(0);
+    expect(theftQuietReason(quiet)).not.toBeNull();
+    const old = withModel(createInitialState('Тест', 1), 2000);
+    expect(theftAttemptChance(old)).toBe(0);
+  });
+
+  it('украденные модели по календарю не выходят ни в одной партии', () => {
+    expect(STOLEN_MODELS.every((m) => !inGame(m, gameEndDay({ endYear: 2027 })))).toBe(true);
+    expect(STOLEN_MODELS.every((m) => !inGame(m, gameEndDay({ endYear: 2024 })))).toBe(true);
+  });
+
+  it('сохранение с уровнем, помощью государства и кражей загружается с теми же данными', () => {
+    const s = state2027();
+    const e = eraState(s);
+    e.sl = 3;
+    e.guardUntil = s.day + 180;
+    e.stolen = [{ id: 'deepcent-stolen-1', modelId: 'p1', modelName: 'Модель-1', elo: 2000, day: s.day, deployDay: s.day + 30, growth: 8 }];
+    e.attempts = [{ day: s.day, stolen: true, modelName: 'Модель-1', level: 3 }];
+    const r = deserialize(serialize(s));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.state.era?.sl).toBe(3);
+      expect(r.state.era?.guardUntil).toBe(s.day + 180);
+      expect(r.state.era?.stolen?.[0].growth).toBe(8);
+      expect(r.state.era?.attempts?.[0].stolen).toBe(true);
+    }
+  });
+
+  it('в партии до 2024 года бот никогда не получает украденную модель', () => {
+    const { state: s } = runBot('reasonable', 11);
+    const stolen = new Set(STOLEN_MODELS.map((m) => m.id));
+    expect(s.rivalsReleased.filter((id) => stolen.has(id))).toEqual([]);
+  }, 300_000);
 });

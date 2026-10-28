@@ -11,6 +11,7 @@
 
 import { LABS } from '../data/labs';
 import { inGame, RIVAL_MODELS } from '../data/catalog';
+import { NEVER_DATE } from '../data/eraStolenModels';
 import { addMail } from './events';
 import { spend } from './finance';
 import { marketArenaRank, rivalInRace } from './leaderboard';
@@ -160,6 +161,7 @@ function candidateOf(s: GameState, lab: LabId, playerElo: number, def: FinaleDef
   for (const id of s.rivalsReleased) {
     const m = findRivalDef(id); // только каталог: ответные модели - облегчённые версии
     if (!m || m.lab !== lab || !rivalInRace(m) || m.announcedOnly) continue;
+    if (m.released === NEVER_DATE) continue; // украденные веса DeepCent (eraStolenModels.ts) в рывке не участвуют
     const base = rivalEloIn(s, m);
     if (base >= playerElo) return null; // лаборатория уже впереди
     if (STORY_LOCKED.has(id)) continue;

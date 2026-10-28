@@ -6,11 +6,13 @@
 import { addMail, addModifier, FOREVER } from '../sim/events';
 import { changeRedFlags, eraState, GOV_CHECK_MAX_FLAGS, govCheckPasses, redFlags, SAFETY_OK } from '../sim/era';
 import { minPrice } from '../sim/market';
+import { lastTheft, reportTheft } from '../sim/security';
+import { paidLevel, securityDef } from '../sim/securityLevels';
 import { dateToDay } from '../sim/time';
 import { LAB_IDS } from '../sim/types';
 import type { GameState, SegmentId } from '../sim/types';
 import type { EventChoiceDef, EventDef } from './events';
-import { addHype, addRep, amount, fixUnit, grant, order, pay, roll, usd, windowFrom } from './eventKit';
+import { addHype, addRep, amount, fixUnit, grant, order, pay, pct, roll, usd, windowFrom } from './eventKit';
 
 /** Дата каждого письма эпохи: раньше неё письмо не придёт (проверяют тесты). */
 export const ERA_DATE: Record<string, string> = {};
@@ -559,8 +561,64 @@ const DATED_EVENTS: EventDef[] = [
   }),
 ];
 
-/** Все письма эпохи: по дате (ERA_DATE) и без даты - агенты в работе и инцидент безопасности (запускает sim/era.ts). */
-export const ERA_EVENTS: EventDef[] = [...DATED_EVENTS, AGENTS_AT_WORK, SAFETY_INCIDENT];
+// ---------- Кража весов (sim/security.ts, AI 2027: «February 2027: China Steals Agent-2») ----------
+// Запускает только sim/security.ts (по дате не приходит). Константы - своя копия по той же причине, что и выше.
+
+const THEFT_ID = 'era-weights-stolen';
+const THEFT_MAX_ID = 'era-weights-stolen-max';
+/** Ответные кибератаки государства задерживают выпуск версии DeepCent (как sim/security.SABOTAGE_DAYS). */
+const SABOTAGE_DAYS = 20;
+const LEAK_CHANCE = 0.5;
+const LEAK_REP = 10;
+const REPORT_REP = 3;
+
+function theftMail(max: boolean): (s: GameState) => { kind: 'event'; title: string; body: string } {
+  return (s) => {
+    const st = lastTheft(s);
+    const name = st?.modelName ?? 'модели';
+    const attempt = s.era?.attempts?.[s.era.attempts.length - 1];
+    const level = securityDef(attempt?.level ?? paidLevel(s)).name;
+    return {
+      kind: 'event',
+      title: `Веса «${name}» украдены`,
+      body:
+        'Рано утром агент, который следит за сетью лаборатории, заметил необычную передачу данных. ' +
+        `За несколько часов веса модели «${name}»${st ? ` (${Math.round(st.elo)} Эло)` : ''} вывезли по частям. ` +
+        `Почерк - операция спецслужб, которые работают на DeepCent. Защита в тот день - ${level}. ` +
+        'DeepCent сможет запустить свою версию модели примерно через месяц.' +
+        (max ? ' Защита уже на высшем уровне SL5, поднимать её некуда.' : ''),
+    };
+  };
+}
+
+const REPORT_CHOICE: EventChoiceDef = {
+  label: 'Сообщить государству',
+  story: 'Государство поможет с защитой и задержит DeepCent',
+  hint: `+${REPORT_REP} репутации, на полгода защита на уровень выше, DeepCent выпустит модель на ${SABOTAGE_DAYS} дней позже`,
+  apply: (s) => {
+    addRep(s, REPORT_REP);
+    reportTheft(s);
+  },
+};
+
+const SILENT_CHOICE: EventChoiceDef = {
+  label: 'Промолчать',
+  story: 'О краже могут узнать журналисты',
+  hint: `-${LEAK_REP} репутации с шансом ${pct(LEAK_CHANCE)}`,
+  luck: { good: 'журналисты не узнали о краже', bad: 'журналисты узнали о краже' },
+  apply: (s) => {
+    if (roll(s, LEAK_CHANCE, false)) addRep(s, -LEAK_REP);
+  },
+};
+
+/** Письма о краже: обычное и для уровня SL5. Последний вариант («Промолчать») - по умолчанию, как у остальных писем эпохи. */
+const THEFT_EVENTS: EventDef[] = [
+  { id: THEFT_ID, repeatable: true, when: { check: () => false }, mail: theftMail(false), choices: [REPORT_CHOICE, SILENT_CHOICE] },
+  { id: THEFT_MAX_ID, repeatable: true, when: { check: () => false }, mail: theftMail(true), choices: [REPORT_CHOICE, SILENT_CHOICE] },
+];
+
+/** Все письма эпохи: по дате (ERA_DATE) и без даты - агенты в работе, инцидент безопасности и кража весов (запускает sim/*.ts). */
+export const ERA_EVENTS: EventDef[] = [...DATED_EVENTS, AGENTS_AT_WORK, SAFETY_INCIDENT, ...THEFT_EVENTS];
 
 /**
  * Новость без выбора: в 2027 году OpenBrain не выпускает свою новую модель (одна новость за партию, в окне 60 дней
