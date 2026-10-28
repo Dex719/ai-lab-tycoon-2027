@@ -210,8 +210,8 @@ export default function UsedGpuWindow({ s }: WindowProps) {
                 <span>
                   {l.count} из {l.bought} карт
                 </span>
-                <span className="ug-sub">куплена {formatDateShort(l.boughtDay)}</span>
-                <span>{fmtMoney(l.paid)}</span>
+                <span className="ug-sub">в работе с {formatDateShort(l.boughtDay)}</span>
+                <span>{exactMoney(l.paid)}</span>
               </li>
             ))}
           </ul>

@@ -2,7 +2,6 @@
 // и поломки карт по месяцам. Логика перенесена из режима «История» (барахолка), адаптирована к GameState.
 // Все случайные числа берём только из генератора рынка (s.usedMarket.rng), не из s.rng: рынок не сдвигает остальную игру.
 
-import { usd } from '../data/eventKit';
 import { USED_MODELS, USED_SELLERS, USED_SELLER_IDS, type UsedModelDef, type UsedSellerDef } from '../data/usedGpus';
 import { cheapestH100eDay, usedH100e } from './compute';
 import { addMail } from './events';
@@ -204,7 +203,7 @@ export function usedBuyProblem(s: GameState, o: UsedOffer): string | null {
       ? 'В серверной нет места для новых карт'
       : `Места в серверной хватит ещё на ${free} ${plural(free, 'карту', 'карты', 'карт')}`;
   }
-  if (s.cash < o.ask) return `Не хватает ${usd(o.ask - s.cash)}`;
+  if (s.cash < o.ask) return `Не хватает ${exactUsd(o.ask - s.cash)}`;
   return null;
 }
 
@@ -265,7 +264,7 @@ export function usedDeliveriesDay(s: GameState): void {
       addMail(s, {
         kind: 'finance',
         title: 'Партия б/у карт не пришла',
-        body: `Вместо ${d.count} карт ${name} в коробках кирпичи. Продавец удалил аккаунт. Потеряно ${usd(d.paid)}.`,
+        body: `Вместо ${d.count} карт ${name} в коробках кирпичи. Продавец удалил аккаунт. Потеряно ${exactUsd(d.paid)}.`,
       });
     } else {
       m.lots.push({

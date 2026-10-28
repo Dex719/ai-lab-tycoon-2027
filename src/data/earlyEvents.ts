@@ -184,7 +184,7 @@ export const EARLY_EVENTS: EventDef[] = [
       {
         label: 'Торговаться',
         story: 'Гоша может уступить, а может продать другому',
-        hint: `-${usd(14_400)} с шансом 50 %, иначе Гоша продаст другому`,
+        hint: '-$14 400 с шансом 50 %, иначе Гоша продаст другому',
         luck: { good: 'перекупщик уступил партию', bad: 'перекупщик продал карты другому' },
         apply: (s) => {
           if (roll(s, 0.5, true)) buyStoryLot(s, { model: 'gtx1080ti', count: 24, price: 14_400, failPerMonth: 0.07, days: 3 });

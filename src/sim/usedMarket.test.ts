@@ -194,6 +194,26 @@ describe('рынок б/у карт: покупка и продавцы', () => 
     for (let seed = 1; seed <= 40; seed++) expect(shadyScam(seed)).toBe(flags[seed - 1]);
   });
 
+  it('письмо о кирпичах: сумма точная, без двойной точки и тире', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = market(seed);
+      s.cash = 1e9;
+      const o = generateUsedOffer(s, 'shady');
+      expect(buyUsedLot(s, o.id)).toEqual({ ok: true });
+      const d = s.usedMarket!.deliveries[0];
+      if (!d.scam) continue;
+      s.day = d.arriveDay;
+      usedMarketDay(s);
+      const mail = s.mail.find((x) => x.title === 'Партия б/у карт не пришла');
+      expect(mail).toBeDefined();
+      expect(mail!.body).toMatch(/Потеряно \$[\d  ]+\.$/);
+      expect(mail!.body).not.toMatch(/\.\./);
+      expect(mail!.body).not.toMatch(/[—–]/);
+      return;
+    }
+    throw new Error('на сидах 1..40 нет кирпичей: проверьте шанс обмана');
+  });
+
   it('сверх свободных мест покупка отказана с числом мест; без мест - отдельный текст', () => {
     const s = market(5);
     s.cash = 1e9;
