@@ -37,12 +37,12 @@ import {
   staffEffect,
   type Candidate,
   type Employee,
-  type StaffRole,
 } from '../../sim/staffEffects';
 import { dayToDate, formatDateShort, isMonthStart } from '../../sim/time';
 import type { GameState } from '../../sim/types';
 import { ConfirmDialog, ErrorText, GuardButton } from '../components/common';
 import { fmtDays, fmtMoney } from '../format';
+import { initials } from '../labels';
 import { labStage, LAB_STAGES } from '../labStage';
 import { playSound } from '../sound';
 import { actions, store } from '../store';
@@ -80,18 +80,6 @@ function nextMonthStart(day: number): number {
   return d;
 }
 
-/** Фигурка на карточке: голова и плечи цвета роли. */
-function Bust({ role }: { role: StaffRole }) {
-  return (
-    <svg className="tm-bust" width="84" height="92" viewBox="0 0 84 92" aria-hidden="true">
-      <circle cx="42" cy="30" r="22" fill="#f1c9a5" />
-      <path d="M42 8c-14 0-22 9-22 20 6-6 15-8 22-8s16 2 22 8c0-11-8-20-22-20z" fill="#3b2a1e" />
-      <path d="M6 92c0-22 16-36 36-36s36 14 36 36z" fill={ROLE_INFO[role].color} />
-      <path d="M30 60l12 14 12-14" fill="none" stroke="#fff" strokeWidth="4" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /** Ступени уровня: четыре деления; пройденные и текущее залиты, до потолка - пустые, выше потолка - пунктир. */
 function Steps({ e }: { e: { level: number; potential?: Employee['potential'] } }) {
   const cap = levelCap(e);
@@ -104,7 +92,7 @@ function Steps({ e }: { e: { level: number; potential?: Employee['potential'] } 
   );
 }
 
-/** Карточка человека: полоса и точка цвета роли, имя, фигурка на нейтральном фоне, уровень и зарплата текстом, опыт полосой, вывод и одно действие. */
+/** Карточка человека: кружок с инициалами цвета роли, имя и роль, уровень и зарплата текстом, опыт полосой, вывод и одно действие. */
 function PersonCard(props: { s: GameState; e?: Employee; c?: Candidate; act: (p: Pending) => void }) {
   const { s, e, c, act } = props;
   const p = (e ?? c)!;
@@ -118,16 +106,18 @@ function PersonCard(props: { s: GameState; e?: Employee; c?: Candidate; act: (p:
   return (
     <div className={`tm-card r-${p.role}${ready ? ' ready' : ''}`} style={{ ['--rc' as string]: ROLE_INFO[p.role].color }}>
       <div className="tm-card-top">
-        <span className="tm-name" title={p.name}>
-          {p.name}
+        <span className="tm-initials" aria-hidden="true">
+          {initials(p.name)}
         </span>
-        <span className="tm-role">
-          <i className="tm-role-dot" />
-          {ROLE_INFO[p.role].name}
-        </span>
-      </div>
-      <div className="tm-card-art">
-        <Bust role={p.role} />
+        <div className="tm-id">
+          <span className="tm-name" title={p.name}>
+            {p.name}
+          </span>
+          <span className="tm-role">
+            <i className="tm-role-dot" />
+            {ROLE_INFO[p.role].name}
+          </span>
+        </div>
       </div>
       <div className="tm-card-body">
         <div className="tm-line">

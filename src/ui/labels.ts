@@ -32,6 +32,13 @@ export function fmtRank(n: number | null | undefined): string {
   return `${fmtNum(n)}-е место`;
 }
 
+/** Инициалы для кружка: «Анна Соколова» -> «АС», «Павел Ли» -> «ПЛ», одно слово -> одна буква, пусто -> «?». */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  if (parts.length === 0) return '?';
+  return parts.map((w) => w[0]!.toUpperCase()).join('');
+}
+
 /** Каналы продажи модели: «API», «Подписка», «API, подписка»; null - модель снята с продажи. Подписка считается, только если канал открыт. */
 export function modelChannels(m: PlayerModel, subsAvailable: boolean): string | null {
   const parts: string[] = [];

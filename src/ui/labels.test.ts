@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { dateToDay } from '../sim/time';
 import type { PlayerModel } from '../sim/types';
-import { EXPENSE_KINDS, EXPENSE_LABELS, INCOME_KINDS, INCOME_LABELS, modelChannels, reviewNote } from './labels';
+import { EXPENSE_KINDS, EXPENSE_LABELS, INCOME_KINDS, INCOME_LABELS, initials, modelChannels, reviewNote } from './labels';
 
 const model = (over: Partial<PlayerModel>): PlayerModel => over as PlayerModel;
 
@@ -40,5 +40,15 @@ describe('reviewNote', () => {
     expect(reviewNote(model({ review: 'pending', reviewEndDay: null }))).toEqual({ text: 'Идёт проверка', tone: 'info' });
     expect(reviewNote(model({ review: 'passed' }))).toBeNull();
     expect(reviewNote(model({ review: 'none' }))).toBeNull();
+  });
+});
+
+describe('initials', () => {
+  it('два слова - две заглавные буквы, одно слово - одна, пусто - знак вопроса', () => {
+    expect(initials('Анна Соколова')).toBe('АС');
+    expect(initials('Павел Ли')).toBe('ПЛ');
+    expect(initials('  Иван  ')).toBe('И');
+    expect(initials('')).toBe('?');
+    expect(initials('Айгерим Жумабаева Третья')).toBe('АЖ');
   });
 });

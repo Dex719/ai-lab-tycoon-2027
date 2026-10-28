@@ -725,7 +725,7 @@ function SplitPanel({ s, open }: { s: GameState; open: WindowProps['open'] }) {
         </GuardButton>
       </div>
       <SplitBar rows={rows} shown={shown} onDrag={setDraft} onDone={apply} />
-      <div className="cw-cols" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }}>
+      <div className="cw-cols">
         {rows.map((r) => {
           const h = (total * shown[r.key]) / 100;
           return (

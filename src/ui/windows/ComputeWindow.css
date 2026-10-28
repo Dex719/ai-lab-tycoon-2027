@@ -174,7 +174,8 @@
   .cw-top { grid-template-columns: 1fr; overflow: auto; }
   .cw-row { grid-template-columns: 64px minmax(0, 1fr); }
   .cw-row-cost { text-align: left; }
-  .cw-cols { grid-template-columns: 1fr 1fr !important; gap: 8px 16px; }
+  .cw-cols .cw-col { grid-template-columns: 12px minmax(0, 1fr) auto; row-gap: 2px; }
+  .cw-cols .cw-col > .cw-col-val, .cw-cols .cw-col > :nth-child(3) { grid-column: 2 / -1; }
 }
 
 /* Диалог аренды на узком экране: список, превью и количество друг под другом. */
@@ -208,17 +209,16 @@
 .cw-seg span { padding-top: 4px; }
 .cw-handle::after { left: 1px; top: 50%; bottom: auto; width: 14px; height: 26px; margin-top: -13px; border: 3px solid var(--brand-edge); border-radius: 999px; background: var(--surface-control); }
 .cw-handle:hover::after, .cw-handle:focus-visible::after { background: var(--brand); border-color: var(--brand-edge); }
-.cw-cols { gap: 10px; }
-.cw-col { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--cream); }
-.cw-col-top { padding: 3px 10px; border-radius: 999px; background: var(--surface-control); }
+/* Доли списком: строка на направление - точка, название, доля, мощность, что она даёт. Без плиток и таблеток. */
+.cw-cols { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--line); }
+.cw-col { display: grid; grid-template-columns: 12px minmax(130px, 1fr) 56px minmax(170px, 1.2fr) minmax(0, 1.6fr); column-gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.cw-col-top { display: contents; }
 .cw-dot { width: 12px; height: 12px; }
-.cw-alloc-name, .cw-col-pct { font-weight: var(--fw-title); }
+.cw-alloc-name { font-weight: var(--fw-strong); }
+.cw-col-pct { margin-left: 0; text-align: right; font-weight: var(--fw-title); }
 .cw-col-val { font-weight: var(--fw-text); color: var(--text); }
 .cw-need-short { color: var(--bad-ink); font-weight: var(--fw-strong); }
 .cw-idle { font-weight: var(--fw-text); }
-/* В узкой колонке процент не переносится на вторую строку */
-.cw-col-top { flex-wrap: nowrap; }
-.cw-col-top .cw-alloc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-col-pct { flex: none; white-space: nowrap; }
 /* Подпись доли не залезает под ручку у левого края сегмента */
 /* Подпись доли начинается правее ручки границы (14 px ручка + отступ): «Контракты 100 %» не закрывается ручкой у края. */
