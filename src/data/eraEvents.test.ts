@@ -14,7 +14,7 @@ const BAD_DASH = /[—–−]/; // длинное тире, среднее ти�
 
 /** Письма без даты: приходят по условию (агенты открыты) или запускаются эпохой (инцидент). */
 // Письма без даты: их запускают sim/era.ts и sim/security.ts (кража весов), по календарю не приходят.
-const NO_DATE = ['era-agents-at-work', 'era-safety-incident', 'era-weights-stolen', 'era-weights-stolen-max'];
+const NO_DATE = ['era-agents-at-work', 'era-safety-incident', 'era-weights-stolen', 'era-weights-stolen-max', 'era-misalignment'];
 const DATED = ERA_EVENTS.filter((e) => !NO_DATE.includes(e.id));
 
 /** День проверки письма без даты: 2026 год, эпоха уже идёт. */
@@ -52,7 +52,7 @@ describe('письма эпохи 2025-2027', () => {
     for (const def of ERA_EVENTS) expect(def.id.startsWith('era-'), def.id).toBe(true);
     for (const def of DATED) expect(ERA_DATE[def.id] >= '2025-01-01', def.id).toBe(true);
     expect(NO_DATE.every((id) => ERA_EVENTS.some((e) => e.id === id))).toBe(true);
-    expect(ERA_EVENTS).toHaveLength(16);
+    expect(ERA_EVENTS).toHaveLength(17);
   });
 
   it('входят в EXTRA_EVENTS', () => {
@@ -104,12 +104,12 @@ describe('письма эпохи 2025-2027', () => {
     }
   });
 
-  it('последний вариант выбирается сам, если не ответить', () => {
+  it('последний вариант выбирается сам, если не ответить (у развилки 2027 года - первый, «Продолжить гонку»)', () => {
     for (const def of ERA_EVENTS) {
       const s = state(dayOf(def.id), 2027);
       triggerEvent(s, def.id);
       const mail = s.mail[s.mail.length - 1];
-      expect(mail.defaultChoice, def.id).toBe(def.choices!.length - 1);
+      expect(mail.defaultChoice, def.id).toBe(def.defaultChoice ?? def.choices!.length - 1);
     }
   });
 });

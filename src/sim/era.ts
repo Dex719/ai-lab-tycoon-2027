@@ -7,6 +7,7 @@ import { DC_SIZES, DC_SITES } from '../data/datacenters';
 import { pool } from './compute';
 import { addMail, awaitingEvent, triggerEvent } from './events';
 import { spend } from './finance';
+import { forkMonth } from './eraFork';
 import { nextRandom } from './rng';
 import { securityDay, securityMonth, securityOpenMail } from './security';
 import { dateToDay, formatDate } from './time';
@@ -189,6 +190,7 @@ export function eraMonth(s: GameState): void {
     }
   }
   securityMonth(s); // попытка кражи весов (sim/security.ts): свой поток эпохи, основной не трогаем
+  forkMonth(s); // 2027 год: записка о модели и развилка «Гонка» или «Замедление» (без случайности)
 }
 
 // ---------- Разрешение на подключение к сети ----------

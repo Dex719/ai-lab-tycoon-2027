@@ -12,6 +12,9 @@ import { DIFFICULTY } from '../sim/rivalry';
 import { subsOpen } from '../sim/market';
 import { arenaPlaceTitle, bestArenaPlace } from './arena';
 import { endYearOf } from './endText';
+import { eraEpilogue } from './eraEnding';
+import { eraEnabled, redFlags } from '../sim/era';
+import { securityLevel } from '../sim/securityLevels';
 import { formatDate } from '../sim/time';
 import type { GameState, MonthRecord } from '../sim/types';
 import { useModalFocus } from './components/common';
@@ -120,6 +123,10 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
   const score = partyScore(s);
   const ending = endingOf(s);
   const epilogue = epilogueOf(s);
+  // Эпоха 2025-2027 (партия до 2027 года): вердикт по развилке и строка фактов; в партии до 2024 года блока нет.
+  const era = eraEnabled(s);
+  const verdict = era ? eraEpilogue(s, rank) : null;
+  const stolenCount = s.era?.stolen?.length ?? 0;
   const id = runId(s);
   const [runs] = useState<BestRun[]>(() =>
     saveRun({
@@ -168,6 +175,17 @@ export function EndDialog({ s, onWatch }: { s: GameState; onWatch: () => void })
             <b>{ending.title}</b>
             <span>{ending.text}</span>
           </div>
+
+          {era && (
+            <div className="end-ending">
+              {verdict && <b className={verdict.tone === 'bad' ? 'bad' : undefined}>{verdict.title}</b>}
+              {verdict && <span>{verdict.text}</span>}
+              <span>
+                {`Красные флаги: ${redFlags(s)}. Инцидентов: ${s.era?.incidents ?? 0}. Защита весов: SL${securityLevel(s)}.`}
+                {stolenCount > 0 && ` Веса украдены: ${stolenCount}.`}
+              </span>
+            </div>
+          )}
 
           <dl className="end-stats">
             <dt>Лучшее место за игру</dt>

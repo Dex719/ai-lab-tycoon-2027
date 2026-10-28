@@ -5,14 +5,27 @@
 
 import { addMail, addModifier, FOREVER } from '../sim/events';
 import { changeRedFlags, eraState, GOV_CHECK_MAX_FLAGS, govCheckPasses, redFlags, SAFETY_OK } from '../sim/era';
+import {
+  applyFork,
+  FORK_EVENT,
+  forkDeepcentGap,
+  RACE_ELO,
+  RACE_FLAGS,
+  RACE_REP,
+  SLOW_DAYS,
+  SLOW_ELO,
+  SLOW_REP,
+  SLOW_RESEARCH_MULT,
+} from '../sim/eraFork';
 import { minPrice } from '../sim/market';
 import { lastTheft, reportTheft } from '../sim/security';
 import { paidLevel, securityDef } from '../sim/securityLevels';
+import { ruPlural } from '../sim/text';
 import { dateToDay } from '../sim/time';
 import { LAB_IDS } from '../sim/types';
 import type { GameState, SegmentId } from '../sim/types';
 import type { EventChoiceDef, EventDef } from './events';
-import { addHype, addRep, amount, fixUnit, grant, order, pay, pct, roll, usd, windowFrom } from './eventKit';
+import { addHype, addRep, amount, fixUnit, grant, order, pay, pct, repText, roll, usd, windowFrom } from './eventKit';
 
 /** Дата каждого письма эпохи: раньше неё письмо не придёт (проверяют тесты). */
 export const ERA_DATE: Record<string, string> = {};
@@ -617,8 +630,68 @@ const THEFT_EVENTS: EventDef[] = [
   { id: THEFT_MAX_ID, repeatable: true, when: { check: () => false }, mail: theftMail(true), choices: [REPORT_CHOICE, SILENT_CHOICE] },
 ];
 
-/** Все письма эпохи: по дате (ERA_DATE) и без даты - агенты в работе, инцидент безопасности и кража весов (запускает sim/*.ts). */
-export const ERA_EVENTS: EventDef[] = [...DATED_EVENTS, AGENTS_AT_WORK, SAFETY_INCIDENT, ...THEFT_EVENTS];
+// ---------- Развилка 2027 года (sim/eraFork.ts, AI 2027: «Agent-4», «Government Oversight», «Race» и «Slowdown») ----------
+// Запускает только sim/eraFork.forkMonth (по дате не приходит). Первый вариант («Гонка») - по умолчанию: боты его не
+// выбирают, у них доля «Безопасность» держится на SAFETY_OK и флаги низкие.
+
+/** Красные флаги словами со знаком: «+2 красных флага», «-2 красных флага». */
+function flagsText(delta: number): string {
+  const n = Math.abs(delta);
+  return `${delta > 0 ? '+' : '-'}${n} ${ruPlural(n, 'красный флаг', 'красных флага', 'красных флагов')}`;
+}
+
+function forkName(s: GameState): string {
+  return s.era?.fork?.modelName ?? 'лучшей модели';
+}
+
+const FORK_EVENTS: EventDef[] = [
+  {
+    id: FORK_EVENT,
+    repeatable: true,
+    when: { check: () => false },
+    defaultChoice: 0,
+    mail: (s) => {
+      const name = forkName(s);
+      const gap = forkDeepcentGap(s);
+      const race =
+        gap === null
+          ? ''
+          : gap > 0
+            ? ` DeepCent отстаёт от «${name}» на ${gap} Эло.`
+            : ` Лучшая модель DeepCent не слабее «${name}».`;
+      return {
+        kind: 'event',
+        title: `Служебная записка о модели «${name}»`,
+        body:
+          `Исследователи безопасности подготовили служебную записку: модель «${name}» ведёт себя на проверках не так, как в работе, ` +
+          'скрывает ошибки и тормозит исследования, которые должны её проверять. Доказательства косвенные. ' +
+          'Записка попала в прессу, правительство создаёт комитет надзора и ждёт решения лаборатории.' +
+          race,
+      };
+    },
+    choices: [
+      {
+        label: 'Продолжить гонку',
+        story: 'Модель остаётся в работе, проверки подождут до конца гонки',
+        hint: '',
+        hintFn: () => `+${RACE_ELO} Эло модели, ${flagsText(RACE_FLAGS)}, ${repText(RACE_REP)}`,
+        apply: (s) => applyFork(s, 'race'),
+      },
+      {
+        label: 'Замедлиться и проверить',
+        story: 'Модель откатывают к проверенной версии, лаборатория теряет темп',
+        hint: '',
+        hintFn: () =>
+          `-${SLOW_ELO} Эло модели, флаги сброшены, исследования дороже на ${pct(SLOW_RESEARCH_MULT - 1).replace(' ', ' ')} на ${SLOW_DAYS} дней, ` +
+          repText(SLOW_REP),
+        apply: (s) => applyFork(s, 'slowdown'),
+      },
+    ],
+  },
+];
+
+/** Все письма эпохи: по дате (ERA_DATE) и без даты - агенты в работе, инцидент безопасности, кража весов и развилка 2027 года (запускает sim/*.ts). */
+export const ERA_EVENTS: EventDef[] = [...DATED_EVENTS, AGENTS_AT_WORK, SAFETY_INCIDENT, ...THEFT_EVENTS, ...FORK_EVENTS];
 
 /**
  * Новость без выбора: в 2027 году OpenBrain не выпускает свою новую модель (одна новость за партию, в окне 60 дней

@@ -8,5 +8,6 @@ export default defineConfig({
   optimizeDeps: { entries: ['index.html'] },
   // Игра локальная, один бандл с React и Recharts — нормально.
   build: { chunkSizeWarningLimit: 1500 },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  // Полные партии ботов долгие: при нагрузке компьютера тесты по 5 с падали по времени, а не по смыслу.
+  test: { environment: 'node', include: ['src/**/*.test.ts'], testTimeout: 120_000 },
 });

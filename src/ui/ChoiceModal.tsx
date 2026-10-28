@@ -21,6 +21,12 @@ type Tone = 'good' | 'bad' | 'flat';
 /** Цвет части последствия: «+» зелёный, «−» и «-» красный, остальное нейтральное. */
 export function hintTone(part: string): Tone {
   const c = part.trimStart().charAt(0);
+  // Красные флаги (эпоха 2027): рост - красный, сброс или уменьшение - зелёный.
+  if (/красн\S* флаг|флаги сброшены/.test(part)) {
+    if (c === '+') return 'bad';
+    if (c === '-' || c === '−' || /сброшены/.test(part)) return 'good';
+    return 'flat';
+  }
   if (c === '+') return 'good';
   if (c === '-' || c === '−') return 'bad';
   return 'flat';

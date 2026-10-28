@@ -613,6 +613,14 @@ const STATE: Record<keyof GameState, Check> = {
       guardUntil: optional(num),
       stolen: optional(arrayOf(stolenModel)),
       attempts: optional(arrayOf(theftAttempt)),
+      fork: optional(
+        shapeOf<NonNullable<EraState['fork']>>({
+          day: num,
+          modelId: str,
+          modelName: str,
+          choice: nullable(oneOf(['race', 'slowdown'] as const)),
+        }),
+      ),
     }),
   ),
   country: optional(oneOf(COUNTRY_IDS)),

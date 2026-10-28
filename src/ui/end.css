@@ -47,6 +47,7 @@
 .end-ending { display: flex; flex-direction: column; gap: 2px; }
 .end-ending b { font-size: 18px; font-weight: var(--fw-title); color: var(--text-title); }
 .dialog.end.win .end-ending b { color: var(--gold-ink); }
+.dialog.end .end-ending b.bad { color: var(--bad-ink); }
 .end-ending span { font-size: 14px; color: var(--text-body); }
 .end-chart .l-ghost { fill: none; stroke: var(--text-dim, #9aa3ab); stroke-width: 1.5; stroke-dasharray: 2 3; }
 .end-legend .ghost::before { background: var(--text-dim, #9aa3ab); }

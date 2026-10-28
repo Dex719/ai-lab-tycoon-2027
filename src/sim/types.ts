@@ -571,6 +571,8 @@ export interface EraState {
   stolen?: StolenModel[];
   /** Попытки кражи весов по месяцам: удались (stolen) или защита их отразила. */
   attempts?: TheftAttempt[];
+  /** Развилка 2027 года (sim/eraFork.ts): записка о модели и выбор «Гонка» или «Замедление» (null - ещё не решено). */
+  fork?: { day: number; modelId: string; modelName: string; choice: 'race' | 'slowdown' | null };
 }
 
 /** Украденные веса: DeepCent выпускает свою версию модели через месяц после кражи (sim/security.ts). */
