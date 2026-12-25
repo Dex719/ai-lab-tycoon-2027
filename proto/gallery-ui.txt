@@ -1,0 +1,6 @@
+Галерея интерфейсов из Game UI Database (номер - игра). Полные кадры: https://www.gameuidatabase.com/uploads/<имя>.jpg
+1-4 Frostpunk · 5-8 Anno 1800 · 9-12 Two Point Hospital · 13-16 Planet Coaster · 17-20 Jurassic World Evolution
+21-24 Stellaris: Galaxy Command · 25-28 Civilization VI · 29-32 Into the Breach · 33-36 Disco Elysium · 37-40 Hades
+41-44 Cyberpunk 2077 · 45-48 Death Stranding · 49-52 Control · 53-56 Hitman (2016) · 57-60 Destiny 2
+61-64 Mini Motorways · 65-68 Planet Zoo · 69-72 Evil Genius 2 · 73-76 The Sims 4 · 77-80 Prison Architect
+81-84 Two Point Campus · 85-88 Frostpunk 2

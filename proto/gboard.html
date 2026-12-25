@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Три варианта интерфейса</title>
+<style>
+body { margin: 0; background: #e9e9e6; color: #1f2023; font: 15px/1.45 'Segoe UI', sans-serif; }
+main { padding: 24px; display: flex; flex-direction: column; gap: 28px; }
+h1 { margin: 0; font-size: 26px; }
+section h2 { margin: 0 0 4px; font-size: 20px; }
+section p { margin: 0 0 12px; color: #55595f; max-width: 90ch; }
+.row { display: grid; grid-template-columns: repeat(3, 480px); gap: 14px; }
+.frame { width: 480px; height: 270px; overflow: hidden; border-radius: 4px; background: #ccc; }
+.frame iframe { width: 1600px; height: 900px; border: 0; transform: scale(0.3); transform-origin: 0 0; }
+small { display: block; margin-top: 4px; color: #55595f; }
+</style>
+</head>
+<body><main><h1>Тёмные игровые варианты</h1><p style="color:#55595f;max-width:90ch">По ответам: тёмная тема, как в Software Inc. и Game Dev Tycoon, должно выглядеть как игра, а не как сайт. Системы собраны по скиллу ui-design (proto/sys/g1-g3), контраст проверен.</p><section><h2>G1. Студия-симулятор (как Software Inc.)</h2><p>Полупрозрачные графитовые панели с фаской, почти прямые углы, узкий шрифт в заголовках окон, жёлтый как свет ламп. Ресурсы - полоса сверху, разделы - ряд квадратных кнопок внизу, цели и события справа.</p>
+<div class="row"><div><div class="frame"><iframe src="game.html?s=g1&w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="game.html?s=g1"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="game.html?s=g1&v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>G2. Студия-тайкун (как Game Dev Tycoon)</h2><p>Панели с толстой тёмной рамкой и жёсткой тенью, круглые кнопки разделов по дуге внизу, значок лаборатории в полосе ресурсов, события всплывают слева. Шрифт Exo 2, малиновый акцент.</p>
+<div class="row"><div><div class="frame"><iframe src="game.html?s=g2&w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="game.html?s=g2"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="game.html?s=g2&v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>G3. Штаб</h2><p>Сплошные панели со срезанным углом, рубленый шрифт в заголовках и числах, лайм на зеленовато-графитовом. Разделы - колонка слева, цели - колонка справа, события снизу.</p>
+<div class="row"><div><div class="frame"><iframe src="game.html?s=g3&w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="game.html?s=g3"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="game.html?s=g3&v=menu"></iframe></div><small>Главное меню</small></div></div></section></main></body></html>

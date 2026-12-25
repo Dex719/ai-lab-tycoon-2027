@@ -1,0 +1,43 @@
+/* G2 «Студия-тайкун» (ориентир Game Dev Tycoon): тёмные панели с толстой рамкой и смещённой тенью, крупные
+   скругления, круглые кнопки действий по дуге внизу, круглый значок лаборатории в полосе ресурсов, события
+   всплывают слева. Exo 2, малиновый акцент. */
+.g2 { --edge: 2px solid #0b0709; --drop: 0 4px 0 #0b0709; }
+.g2 .res { top: var(--space-5); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-5); padding: var(--space-2) var(--space-5) var(--space-2) var(--space-2); background: var(--surface); border: var(--edge); border-radius: 999px; box-shadow: var(--drop); white-space: nowrap; }
+.g2 .res .lab { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 92px; height: 92px; margin: -28px 0 -28px -12px; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: var(--edge); box-shadow: var(--drop); }
+.g2 .res .lab b { font-size: var(--fs-lg); }
+.g2 .res .lab small { color: var(--on-accent); opacity: .8; font-size: var(--fs-sm); }
+.g2 .speed b { border-radius: 50%; width: 32px; height: 32px; }
+.g2 .tools { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: var(--space-3); align-items: flex-end; }
+.g2 .tools a { width: 62px; height: 62px; border-radius: 50%; background: var(--surface); border: var(--edge); box-shadow: var(--drop); }
+.g2 .tools a span { position: absolute; top: 68px; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.g2 .tools a.on span { color: var(--accent-text); }
+.g2 .tools a:nth-child(2), .g2 .tools a:nth-child(8) { margin-bottom: 12px; }
+.g2 .tools a:nth-child(3), .g2 .tools a:nth-child(7) { margin-bottom: 21px; }
+.g2 .tools a:nth-child(4), .g2 .tools a:nth-child(6) { margin-bottom: 26px; }
+.g2 .tools a:nth-child(5) { margin-bottom: 28px; }
+.g2 .tools a .n { border-radius: 9px; top: -4px; right: -4px; border: 2px solid #0b0709; }
+.g2 .tools a:hover { background: var(--surface-2); }
+.g2 .tools a.on { background: var(--accent); }
+.g2 .obj { top: var(--space-5); right: var(--space-5); width: 280px; padding: var(--space-4); background: var(--surface); border: var(--edge); border-radius: var(--r-lg); box-shadow: var(--drop); }
+.g2 .obj .meter, .g2 .meter { height: 8px; border-radius: 4px; overflow: hidden; }
+.g2 .feed { left: var(--space-5); top: 150px; width: 290px; display: flex; flex-direction: column; gap: var(--space-3); }
+.g2 .feed .ev { padding: var(--space-3); background: var(--surface); border: var(--edge); border-radius: var(--r-lg); box-shadow: var(--drop); }
+.g2 .feed .ev .ic { border-radius: 50%; background: var(--accent-soft); }
+.g2 .tag { padding: var(--space-1) var(--space-3); background: var(--surface); border: var(--edge); border-radius: 999px; box-shadow: var(--drop); }
+.g2 .veil { position: fixed; inset: 0; z-index: 6; background: rgb(11 7 9 / .45); }
+.g2 .win { top: 50%; left: 50%; transform: translate(-50%, -46%); width: 780px; height: 560px; background: var(--surface); border: var(--edge); border-radius: var(--r-lg); box-shadow: 0 6px 0 #0b0709; overflow: hidden; }
+.g2 .win .bar { padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5); background: var(--accent); color: var(--on-accent); border-bottom: var(--edge); }
+.g2 .win .bar small { color: var(--on-accent); opacity: .75; }
+.g2 .win .bar b { font-size: var(--fs-h3); }
+.g2 .win .bar .x { color: var(--on-accent); background: rgb(0 0 0 / .15); border-radius: 50%; width: 32px; height: 32px; }
+.g2 .win .tabs { padding: var(--space-3) var(--space-5) 0; }
+.g2 .win .tabs b { border-radius: 999px; }
+.g2 .win .tabs b.on { background: var(--surface-2); }
+.g2 .win .lst { padding: var(--space-2); }
+.g2 .person { border-radius: var(--r-md); }
+.g2 .person .av { border-radius: 50%; }
+.g2 .ladder span { border-radius: 999px; }
+.g2 .btn { border-radius: 999px; border: var(--edge); box-shadow: var(--drop); height: 44px; padding: 0 var(--space-5); }
+.g2 .menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; padding: var(--space-6); background: var(--surface); border: var(--edge); border-radius: var(--r-lg); box-shadow: 0 6px 0 #0b0709; text-align: center; }
+.g2 .menu h1 { font-size: var(--fs-h1); }
+.g2 .menu .btn { height: 48px; }

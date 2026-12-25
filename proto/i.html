@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант И: Деловая газета</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Вариант И «Деловая газета»: швейцарская сетка, белое и чёрное, один сигнальный красный. Крупные жирные
+   цифры, толстые чёрные линейки вместо рамок, разделы пронумерованы. Строго, по-взрослому, как деловая пресса. */
+:root { --bg: #ffffff; --ink: #0d0d0d; --dim: #6b6b6b; --hair: #d9d9d9; --red: #e1251b; --good: #127a3a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 500 14px/1.4 Archivo, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+#scene { position: fixed; top: 92px; left: 300px; right: 320px; bottom: 0; }
+
+.mast { position: fixed; top: 0; left: 0; right: 0; height: 92px; border-bottom: 4px solid var(--ink); display: grid; grid-template-columns: 300px repeat(4, 1fr) 320px; z-index: 5; background: var(--bg); }
+.mast > div { padding: 14px 20px; border-right: 1px solid var(--hair); display: flex; flex-direction: column; justify-content: center; }
+.mast .lab b { font-size: 30px; font-weight: 900; letter-spacing: -0.02em; line-height: 1; }
+.mast small { color: var(--dim); }
+.mast .big { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.mast .red { color: var(--red); }
+.mast .sp { display: flex; gap: 6px; margin-top: 4px; }
+.mast .sp b { padding: 2px 8px; border: 2px solid var(--ink); font-size: 12px; font-weight: 700; }
+.mast .sp b.on { background: var(--ink); color: #fff; }
+
+.idx { position: fixed; top: 92px; left: 0; bottom: 0; width: 300px; border-right: 1px solid var(--hair); padding: 18px 0; z-index: 5; background: var(--bg); }
+.idx a { display: grid; grid-template-columns: 42px 1fr auto; align-items: baseline; padding: 9px 20px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.idx a i { font-style: normal; font-size: 13px; color: var(--dim); font-weight: 600; }
+.idx a.on { background: var(--ink); color: #fff; }
+.idx a.on i { color: #bbb; }
+.idx a .n { font-size: 13px; color: var(--red); font-weight: 800; }
+
+.col { position: fixed; top: 92px; right: 0; bottom: 0; width: 320px; border-left: 1px solid var(--hair); padding: 18px 20px; z-index: 5; background: var(--bg); display: flex; flex-direction: column; gap: 24px; }
+.col h3 { margin: 0 0 8px; padding-top: 8px; border-top: 4px solid var(--ink); font-size: 15px; font-weight: 800; }
+.lane { display: grid; grid-template-columns: 24px 1fr auto; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+.lane b { font-size: 22px; font-weight: 800; }
+.lane.me { color: var(--red); }
+.goal { padding: 7px 0; border-bottom: 1px solid var(--hair); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+.goal em { font-style: normal; font-weight: 700; color: var(--good); }
+.goal .ln { grid-column: 1 / -1; height: 4px; background: var(--hair); }
+.goal .ln i { display: block; height: 100%; background: var(--ink); }
+.news p { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--hair); }
+.news b { font-weight: 800; }
+
+.tag { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 10px)); padding: 5px 10px; background: var(--ink); color: #fff; white-space: nowrap; }
+.tag b { font-weight: 800; }
+.tag small { color: #bbb; margin-left: 6px; }
+
+.win { position: fixed; z-index: 6; left: 300px; top: 92px; width: 600px; bottom: 0; background: var(--bg); border-right: 4px solid var(--ink); display: flex; flex-direction: column; padding: 22px 28px; gap: 14px; }
+.win-h { display: flex; align-items: baseline; gap: 14px; border-bottom: 4px solid var(--ink); padding-bottom: 10px; }
+.win-h h2 { margin: 0; font-size: 46px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.win-h small { color: var(--dim); }
+.win-h .x { margin-left: auto; font-weight: 800; }
+.tabs { display: flex; gap: 22px; }
+.tabs b { font-weight: 700; color: var(--dim); }
+.tabs b.on { color: var(--ink); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12px; color: var(--dim); font-weight: 600; padding: 6px 0; border-bottom: 2px solid var(--ink); }
+td { padding: 10px 0; border-bottom: 1px solid var(--hair); }
+tr.on td { font-weight: 800; }
+.v-good { color: var(--good); } .v-warn { color: #b25a00; } .v-dim { color: var(--dim); } .v-mid { color: var(--ink); }
+.prof { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; align-items: end; }
+.prof h3 { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; grid-column: 1 / -1; }
+.steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); }
+.steps span { padding: 8px 0 0; border-top: 6px solid var(--hair); font-weight: 700; color: var(--dim); }
+.steps span.now { border-top-color: var(--red); color: var(--ink); }
+.figure { font-size: 40px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.btn { height: 46px; padding: 0 18px; white-space: nowrap; border: 3px solid var(--ink); background: var(--bg); font: 800 15px Archivo; color: var(--ink); }
+.btn.pri { background: var(--red); border-color: var(--red); color: #fff; }
+
+.menu { position: fixed; inset: 0 auto 0 0; width: 46%; z-index: 7; padding: 60px 64px; display: flex; flex-direction: column; border-right: 4px solid var(--ink); background: var(--bg); }
+.menu h1 { margin: 0; font-size: 120px; font-weight: 900; letter-spacing: -0.05em; line-height: 0.88; }
+.menu p { margin: 18px 0 0; color: var(--dim); font-size: 17px; }
+.menu nav { margin-top: auto; border-top: 4px solid var(--ink); }
+.menu a { display: grid; grid-template-columns: 54px 1fr auto; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--hair); font-size: 28px; font-weight: 800; color: var(--ink); }
+.menu a i { font-style: normal; font-size: 15px; color: var(--dim); }
+.menu a small { font-size: 14px; color: var(--dim); font-weight: 500; }
+.menu a.on { color: var(--red); }
+body.is-menu #scene { inset: 0 0 0 46%; }
+body.nowin .win { display: none; }
+body:not(.nowin):not(.is-menu) #scene { left: 900px; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script type="module">
+import { DATA as D } from './icons.ts';
+import { mountLab, placeTags, OFFICE, view } from './scene.ts';
+if (new URLSearchParams(location.search).get('w') === '0') document.body.classList.add('nowin');
+const ui = document.getElementById('ui');
+const base = '#e9e9e9';
+const nn = (i) => String(i + 1).padStart(2, '0');
+if (view === 'menu') {
+  document.body.classList.add('is-menu');
+  ui.innerHTML = `<div class="menu"><h1>AI Lab Tycoon</h1><p>Лаборатория против гигантов. 2017 - 2024.</p>
+    <nav>${[['Продолжить', `${D.lab}, ${D.date}`], ['Новая игра', ''], ['Загрузить', ''], ['Настройки', ''], ['Выход', '']].map(([t, s], i) => `<a class="${i === 0 ? 'on' : ''}"><i>${nn(i)}</i>${t}<small>${s}</small></a>`).join('')}</nav></div>`;
+  mountLab(document.getElementById('scene'), { ...OFFICE, base });
+} else {
+  ui.innerHTML = `
+  <header class="mast">
+    <div class="lab"><b>${D.lab}</b><small>${D.stage}</small></div>
+    <div><small>Деньги</small><span class="big">${D.money}</span></div>
+    <div><small>В месяц</small><span class="big red">−$289 тыс.</span></div>
+    <div><small>Дата</small><span class="big">${D.date}</span><span class="sp"><b>II</b><b class="on">1</b><b>2</b><b>3</b></span></div>
+    <div><small>Репутация · шумиха</small><span class="big">${D.rep} · ${D.hype}</span></div>
+    <div><small>Арена</small><span class="big red">1-е, 1096</span></div>
+  </header>
+  <nav class="idx">${D.sections.map(([, t, n], i) => `<a class="${t === 'Команда' ? 'on' : ''}"><i>${nn(i)}</i>${t}${n ? `<span class="n">${n}</span>` : '<span></span>'}</a>`).join('')}</nav>
+  <aside class="col">
+    <div><h3>Арена</h3>${D.race.map((r, i) => `<div class="lane${r[3] ? ' me' : ''}"><span>${i + 1}</span><span>${r[0]}</span><b>${r[2]}</b></div>`).join('')}</div>
+    <div><h3>Цели 2018</h3>${D.goals.map((g) => `<div class="goal"><span>${g[0]}</span><em>${g[1]}</em><span class="ln"><i style="width:${g[2]}%"></i></span></div>`).join('')}</div>
+    <div class="news"><h3>Новости</h3><p><b>OpenBrain</b> выпустила GTP-1: 1089</p><p>Банк «Северный» оплатил заказ: +$40 тыс.</p><p>Аренда P100 подешевела на 8 %</p></div>
+  </aside>
+  <div id="tags">
+    <div class="tag" data-at="servers"><b>24 H100e</b><small>серверная</small></div>
+    <div class="tag" data-at="research"><b>23 %</b><small>исследование</small></div>
+    <div class="tag" data-at="training"><b>64 %</b><small>Бот-8</small></div>
+    <div class="tag" data-at="showcase"><b>1-е</b><small>витрина</small></div>
+  </div>
+  <section class="win">
+    <div class="win-h"><h2>Команда</h2><small>4 из 12 мест · $36 тыс. в месяц</small><span class="x">Закрыть</span></div>
+    <div class="tabs"><b class="on">Сотрудники 4</b><b>Найм 4</b></div>
+    <table><tr><th>Сотрудник</th><th>Роль</th><th>Рост</th><th style="text-align:right">Опыт</th></tr>
+      ${D.team.map((t, i) => `<tr class="${i === 2 ? 'on' : ''}"><td>${t[0]}</td><td class="v-dim">${t[1]}</td><td class="v-${t[3]}">${t[2]}</td><td style="text-align:right">${t[4]} %</td></tr>`).join('')}</table>
+    <div class="prof"><h3>Алексей Орлов</h3>
+      <div class="steps"><span class="now">Джуниор</span><span>Мидл</span><span>Сеньор</span><span>Ведущий</span></div>
+      <div><small class="v-dim">Опыт до мидла</small><div class="figure">82 %</div></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn pri">Обучить за $15 тыс.</button><button class="btn">Уволить</button></div></div>
+  </section>`;
+  const tags = document.getElementById('tags');
+  const host = document.getElementById('scene');
+  mountLab(host, { ...OFFICE, base }, (at) => {
+    const r = host.getBoundingClientRect();
+    placeTags(tags, Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { x: p.x + r.left, y: p.y + r.top }])));
+  });
+}
+</script>
+</body>
+</html>

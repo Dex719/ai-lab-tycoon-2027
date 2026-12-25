@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Три варианта интерфейса</title>
+<style>
+body { margin: 0; background: #e9e9e6; color: #1f2023; font: 15px/1.45 'Segoe UI', sans-serif; }
+main { padding: 24px; display: flex; flex-direction: column; gap: 28px; }
+h1 { margin: 0; font-size: 26px; }
+section h2 { margin: 0 0 4px; font-size: 20px; }
+section p { margin: 0 0 12px; color: #55595f; max-width: 90ch; }
+.row { display: grid; grid-template-columns: repeat(3, 480px); gap: 14px; }
+.frame { width: 480px; height: 270px; overflow: hidden; border-radius: 4px; background: #ccc; }
+.frame iframe { width: 1600px; height: 900px; border: 0; transform: scale(0.3); transform-origin: 0 0; }
+small { display: block; margin-top: 4px; color: #55595f; }
+</style>
+</head>
+<body><main><h1>Ещё три варианта</h1><section><h2>Г. Объёмные кнопки</h2><p>Светлый и яркий, как обучающие приложения-игры. Кнопки и карточки с толстой нижней гранью «стоят» над экраном. Разделы - цветные значки в левой колонке, гонка - лига, цели - задания с полосками.</p>
+<div class="row"><div><div class="frame"><iframe src="d.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="d.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="d.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>Д. Настольная игра</h2><p>Лаборатория на зелёном сукне, всё остальное - игровые карты и фишки. Идущие проекты - карты в руке внизу, разделы - круглые фишки, цели - карты заданий со штампом «выполнено». Меню - веер карт.</p>
+<div class="row"><div><div class="frame"><iframe src="e.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="e.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="e.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>Е. Пиксели</h2><p>Уютные 16-битные меню: дерево и пергамент, пиксельный шрифт, углы со ступенькой. Сама лаборатория тоже рисуется пикселями.</p>
+<div class="row"><div><div class="frame"><iframe src="f.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="f.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="f.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section></main></body></html>

@@ -1,0 +1,40 @@
+/* G3 «Штаб»: тёмные сплошные панели со срезанным углом, рубленый Russo One в заголовках и числах, Play в тексте,
+   лайм на шалфейном графите. Ресурсы - панель сверху у колонки инструментов, инструменты - вертикальная колонка
+   слева, цели - колонка справа, события снизу. */
+.g3 { --cut: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); --cut-s: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+.g3 #scene { inset: 0 300px 0 96px; }
+.g3 .res { top: var(--space-3); left: 108px; display: flex; align-items: center; gap: var(--space-5); padding: var(--space-3) var(--space-5); background: var(--surface); border-left: 3px solid var(--accent); clip-path: var(--cut); white-space: nowrap; }
+.g3 .res .lab { display: flex; flex-direction: column; }
+.g3 .res .lab b { font-size: var(--fs-h3); line-height: 1; font-weight: 400; }
+.g3 .res .r b { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 400; }
+.g3 .speed b { clip-path: var(--cut-s); background: var(--surface-2); }
+.g3 .speed b.on { background: var(--accent); }
+.g3 .tools { top: 0; left: 0; bottom: 0; width: 96px; display: flex; flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-2); background: var(--surface); border-right: 1px solid var(--border); }
+.g3 .tools a { height: 64px; background: var(--surface-2); clip-path: var(--cut-s); }
+.g3 .tools a span { font-size: 11px; }
+.g3 .tools a:hover { background: var(--border); }
+.g3 .tools a.on { background: var(--accent); }
+.g3 .tools a .n { clip-path: var(--cut-s); }
+.g3 .obj { top: 0; right: 0; bottom: 0; width: 300px; padding: var(--space-5); background: var(--surface); border-left: 1px solid var(--border); }
+.g3 .obj h4 { font-size: var(--fs-lg); font-weight: 400; color: var(--accent-text); }
+.g3 .feed { right: 312px; bottom: var(--space-4); width: 320px; display: flex; flex-direction: column; gap: var(--space-2); }
+.g3 .feed .ev { padding: var(--space-3); background: var(--surface); border-left: 3px solid var(--accent); clip-path: var(--cut); }
+.g3 .feed .ev .ic { clip-path: var(--cut-s); }
+.g3 .tag { padding: var(--space-1) var(--space-4); background: var(--surface); clip-path: var(--cut-s); border-left: 3px solid var(--accent); }
+.g3 .tag b { font-family: var(--font-display); font-weight: 400; }
+.g3 .win { top: 96px; left: 120px; width: 740px; height: 560px; background: var(--surface); clip-path: var(--cut); border-top: 3px solid var(--accent); }
+.g3 .win .bar { padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); }
+.g3 .win .bar b { font-size: var(--fs-h3); font-weight: 400; }
+.g3 .win .tabs { padding: var(--space-3) var(--space-5) 0; }
+.g3 .win .tabs b { clip-path: var(--cut-s); }
+.g3 .win .tabs b.on { background: var(--accent); color: var(--on-accent); }
+.g3 .win .lst { border-right: 1px solid var(--border); padding: var(--space-2); }
+.g3 .person { clip-path: var(--cut-s); }
+.g3 .person .av { clip-path: var(--cut-s); font-family: var(--font-display); font-weight: 400; }
+.g3 .prof h3, .g3 .stat b { font-weight: 400; }
+.g3 .ladder span { clip-path: var(--cut-s); }
+.g3 .btn { clip-path: var(--cut-s); border: none; height: 40px; }
+.g3 .menu { left: 0; top: 0; bottom: 0; width: 420px; padding: var(--space-8) var(--space-6); background: var(--surface); border-right: 3px solid var(--accent); justify-content: center; }
+.g3 .menu h1 { font-size: var(--fs-display); font-weight: 400; line-height: 1; }
+.g3 .menu .btn { height: 48px; }
+.g3 .is-menu #scene { inset: 0 0 0 420px; }

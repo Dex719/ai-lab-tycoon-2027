@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Три варианта интерфейса</title>
+<style>
+body { margin: 0; background: #e9e9e6; color: #1f2023; font: 15px/1.45 'Segoe UI', sans-serif; }
+main { padding: 24px; display: flex; flex-direction: column; gap: 28px; }
+h1 { margin: 0; font-size: 26px; }
+section h2 { margin: 0 0 4px; font-size: 20px; }
+section p { margin: 0 0 12px; color: #55595f; max-width: 90ch; }
+.row { display: grid; grid-template-columns: repeat(3, 480px); gap: 14px; }
+.frame { width: 480px; height: 270px; overflow: hidden; border-radius: 4px; background: #ccc; }
+.frame iframe { width: 1600px; height: 900px; border: 0; transform: scale(0.3); transform-origin: 0 0; }
+small { display: block; margin-top: 4px; color: #55595f; }
+</style>
+</head>
+<body><main>
+<h1>Три варианта интерфейса вокруг лаборатории</h1>
+<section><h2>А. Студия</h2><p>Светлый и тёплый. Всё - плавающие карточки с крупным скруглением, у экрана есть воздух. Один акцент - терракота. Дружелюбно, как Game Dev Tycoon.</p>
+<div class="row"><div><div class="frame"><iframe src="a.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="a.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="a.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section>
+<section><h2>Б. Диспетчерская</h2><p>Тёмный графит, острые углы, тонкие линии, плотные таблицы. Панели прибиты к краям, снизу лента новостей, окна пристыковываются и сдвигают зал. Один акцент - янтарь.</p>
+<div class="row"><div><div class="frame"><iframe src="b.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="b.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="b.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section>
+<section><h2>В. Яркая игра</h2><p>Насыщенные цвета, толстая обводка, жёсткая тень без размытия. Лаборатория - остров на голубом фоне, разделы - цветные плитки, гонка - пьедестал, цели - квесты с галочками.</p>
+<div class="row"><div><div class="frame"><iframe src="c.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="c.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="c.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section>
+</main></body></html>

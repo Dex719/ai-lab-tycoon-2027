@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант З: Кино-стратегия</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Вариант З «Кино-стратегия»: как большие исторические стратегии. Тёплый тёмный фон, заголовки с засечками,
+   тонкие золотые линии вместо рамок, много воздуха. Сцена освещена, всё остальное в полутени. */
+:root { --bg: #171513; --panel: rgba(28, 25, 22, 0.94); --text: #ece4d6; --dim: #a39886; --gold: #c9a35a; --gold-d: #7d6638; --good: #8fbf7a; --bad: #e07a5f; --blue: #7fa7d9; --purple: #b59ad9; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: 400 15px/1.45 'Source Sans 3', 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.s { font-family: 'Cormorant Garamond', Georgia, serif; }
+.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#scene { position: fixed; inset: 64px 0 96px 0; }
+.rule { display: flex; align-items: center; gap: 12px; color: var(--gold); }
+.rule::before, .rule::after { content: ''; flex: 1; height: 1px; background: var(--gold-d); }
+
+.top { position: fixed; top: 0; left: 0; right: 0; height: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 32px; border-bottom: 1px solid var(--gold-d); background: var(--panel); z-index: 5; }
+.top .l { display: flex; align-items: baseline; gap: 14px; }
+.top .l b { font: 700 26px 'Cormorant Garamond'; }
+.top .l span { color: var(--dim); }
+.top .c { text-align: center; }
+.top .c b { display: block; font: 600 22px 'Cormorant Garamond'; letter-spacing: 0.02em; }
+.top .c .sp { display: inline-flex; gap: 14px; color: var(--dim); font-size: 13px; }
+.top .c .sp .on { color: var(--gold); }
+.top .r { justify-self: end; display: flex; gap: 26px; }
+.top .r div { text-align: right; }
+.top .r small { display: block; color: var(--dim); font-size: 12px; }
+.top .r b { font: 600 20px 'Cormorant Garamond'; }
+.top .bad { color: var(--bad); }
+
+.bottom { position: fixed; left: 0; right: 0; bottom: 0; height: 96px; border-top: 1px solid var(--gold-d); background: var(--panel); display: flex; justify-content: center; align-items: center; gap: 8px; z-index: 5; }
+.bottom a { position: relative; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
+.bottom a .ring { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--gold-d); display: grid; place-items: center; color: var(--text); }
+.bottom a.on { color: var(--gold); }
+.bottom a.on .ring { border-color: var(--gold); background: rgba(201, 163, 90, 0.14); color: var(--gold); }
+.bottom a .n { position: absolute; top: -4px; right: 18px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+
+.side { position: fixed; top: 88px; right: 28px; width: 290px; z-index: 5; display: flex; flex-direction: column; gap: 26px; }
+.side h3 { margin: 0 0 8px; font: 600 20px 'Cormorant Garamond'; }
+.side .ln { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(201, 163, 90, 0.2); }
+.side .me { color: var(--gold); }
+.side .g { padding: 6px 0; border-bottom: 1px solid rgba(201, 163, 90, 0.2); }
+.side .g div { display: flex; justify-content: space-between; gap: 8px; }
+.side em { font-style: normal; color: var(--good); }
+.side .bar { height: 2px; margin-top: 6px; background: rgba(201, 163, 90, 0.2); }
+.side .bar i { display: block; height: 100%; background: var(--gold); }
+
+.tag { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 12px)); padding: 6px 14px; background: var(--panel); border: 1px solid var(--gold-d); white-space: nowrap; text-align: center; }
+.tag small { display: block; color: var(--dim); font-size: 12px; }
+.tag b { font: 600 17px 'Cormorant Garamond'; }
+
+.win { position: fixed; z-index: 6; left: 50px; top: 100px; width: 720px; height: 560px; background: var(--panel); border: 1px solid var(--gold-d); outline: 1px solid rgba(201, 163, 90, 0.25); outline-offset: 4px; display: flex; flex-direction: column; padding: 22px 30px 26px; gap: 16px; }
+.win-h { text-align: center; }
+.win-h h2 { margin: 0; font: 700 34px 'Cormorant Garamond'; }
+.win-h small { color: var(--dim); }
+.tabs { display: flex; justify-content: center; gap: 30px; }
+.tabs b { font-weight: 500; color: var(--dim); padding-bottom: 4px; }
+.tabs b.on { color: var(--gold); border-bottom: 1px solid var(--gold); }
+.win-b { flex: 1; display: grid; grid-template-columns: 250px 1fr; gap: 26px; min-height: 0; }
+.row { padding: 9px 0; border-bottom: 1px solid rgba(201, 163, 90, 0.18); }
+.row.on b { color: var(--gold); }
+.row small { display: block; font-size: 13px; }
+.v-good { color: var(--good); } .v-warn { color: #e0a85f; } .v-dim { color: var(--dim); } .v-mid { color: var(--text); }
+.prof { display: flex; flex-direction: column; gap: 16px; }
+.prof h3 { margin: 0; font: 700 28px 'Cormorant Garamond'; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--gold-d); }
+.steps span { padding: 9px 0; text-align: center; color: var(--dim); border-right: 1px solid var(--gold-d); }
+.steps span:last-child { border-right: none; }
+.steps span.now { color: var(--bg); background: var(--gold); }
+.btn { height: 42px; padding: 0 20px; background: transparent; border: 1px solid var(--gold); color: var(--gold); font: 600 15px 'Source Sans 3'; }
+.btn.pri { background: var(--gold); color: var(--bg); }
+
+.menu { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 70px; }
+.menu h1 { position: fixed; top: 60px; left: 0; right: 0; margin: 0; text-align: center; font: 700 76px/1 'Cormorant Garamond'; letter-spacing: 0.01em; }
+.menu h1 small { display: block; margin-top: 10px; font: 400 16px 'Source Sans 3'; color: var(--dim); }
+.menu nav { display: flex; gap: 40px; align-items: baseline; }
+.menu a { font: 600 24px 'Cormorant Garamond'; color: var(--dim); }
+.menu a.on { color: var(--gold); }
+.menu .rule { width: 720px; margin-bottom: 22px; font-size: 14px; }
+body.is-menu #scene { inset: 150px 0 140px 0; }
+body.nowin .win { display: none; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script type="module">
+import { SPRITE, icon, DATA as D } from './icons.ts';
+import { mountLab, placeTags, OFFICE, view } from './scene.ts';
+document.body.insertAdjacentHTML('afterbegin', SPRITE);
+if (new URLSearchParams(location.search).get('w') === '0') document.body.classList.add('nowin');
+const ui = document.getElementById('ui');
+const base = '#2a2522';
+if (view === 'menu') {
+  document.body.classList.add('is-menu');
+  ui.innerHTML = `<div class="menu"><h1>AI Lab Tycoon<small>2017 - 2024</small></h1><div class="rule">${D.lab}, ${D.date}</div>
+    <nav><a class="on">Продолжить</a><a>Новая игра</a><a>Загрузить</a><a>Настройки</a><a>Выход</a></nav></div>`;
+  mountLab(document.getElementById('scene'), { ...OFFICE, base });
+} else {
+  ui.innerHTML = `
+  <header class="top">
+    <div class="l"><b>${D.lab}</b><span>${D.stage}</span></div>
+    <div class="c"><b>${D.date}</b><span class="sp"><span>пауза</span><span class="on">обычно</span><span>быстро</span><span>очень быстро</span></span></div>
+    <div class="r"><div><small>Казна</small><b>${D.money}</b></div><div><small>В месяц</small><b class="bad">−$289 тыс.</b></div><div><small>Репутация</small><b>${D.rep}</b></div><div><small>Шумиха</small><b>${D.hype}</b></div></div>
+  </header>
+  <aside class="side">
+    <div><h3>Гонка на Арене</h3>${D.race.map((r, i) => `<div class="ln ${r[3] ? 'me' : ''}"><span>${i + 1}. ${r[0]}</span><span>${r[2]}</span></div>`).join('')}</div>
+    <div><h3>Цели 2018 года</h3>${D.goals.map((g) => `<div class="g"><div><span>${g[0]}</span><em>${g[1]}</em></div><div class="bar"><i style="width:${g[2]}%"></i></div></div>`).join('')}</div>
+  </aside>
+  <nav class="bottom">${D.sections.map(([ic, t, n]) => `<a class="${t === 'Команда' ? 'on' : ''}"><span class="ring">${icon(ic)}</span>${t}${n ? `<span class="n">${n}</span>` : ''}</a>`).join('')}</nav>
+  <div id="tags">
+    <div class="tag" data-at="servers"><small>Серверная</small><b>24 H100e</b></div>
+    <div class="tag" data-at="research"><small>Исследование, 23 %</small><b>Законы масштабирования</b></div>
+    <div class="tag" data-at="training"><small>Обучение, 64 %</small><b>Бот-8</b></div>
+    <div class="tag" data-at="showcase"><small>Витрина</small><b>1-е место</b></div>
+  </div>
+  <section class="win">
+    <div class="win-h"><h2>Команда</h2><small>4 из 12 мест · $36 тыс. в месяц</small></div>
+    <div class="tabs"><b class="on">Сотрудники</b><b>Найм</b></div>
+    <div class="win-b">
+      <div>${D.team.map((t, i) => `<div class="row${i === 2 ? ' on' : ''}"><b>${t[0]}</b><small class="v-${t[3]}">${t[2]}</small></div>`).join('')}</div>
+      <div class="prof"><div><h3>Алексей Орлов</h3><span class="v-dim">Джуниор, исследования · потенциал высокий</span></div>
+        <div class="steps"><span class="now">Джуниор</span><span>Мидл</span><span>Сеньор</span><span>Ведущий</span></div>
+        <div><div style="display:flex;justify-content:space-between"><span class="v-dim">Опыт до мидла</span><b>82 %</b></div><div style="height:2px;margin-top:8px;background:rgba(201,163,90,.2)"><i style="display:block;width:82%;height:100%;background:var(--gold)"></i></div></div>
+        <div style="display:flex;gap:12px;margin-top:auto"><button class="btn pri">Обучить за $15 тыс.</button><button class="btn">Уволить</button></div></div>
+    </div>
+  </section>`;
+  const tags = document.getElementById('tags');
+  const host = document.getElementById('scene');
+  mountLab(host, { ...OFFICE, base }, (at) => {
+    const r = host.getBoundingClientRect();
+    placeTags(tags, Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { x: p.x + r.left, y: p.y + r.top }])));
+  });
+}
+</script>
+</body>
+</html>

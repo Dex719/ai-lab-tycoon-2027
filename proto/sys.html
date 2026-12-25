@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Три варианта интерфейса</title>
+<style>
+body { margin: 0; background: #e9e9e6; color: #1f2023; font: 15px/1.45 'Segoe UI', sans-serif; }
+main { padding: 24px; display: flex; flex-direction: column; gap: 28px; }
+h1 { margin: 0; font-size: 26px; }
+section h2 { margin: 0 0 4px; font-size: 20px; }
+section p { margin: 0 0 12px; color: #55595f; max-width: 90ch; }
+.row { display: grid; grid-template-columns: repeat(3, 480px); gap: 14px; }
+.frame { width: 480px; height: 270px; overflow: hidden; border-radius: 4px; background: #ccc; }
+.frame iframe { width: 1600px; height: 900px; border: 0; transform: scale(0.3); transform-origin: 0 0; }
+small { display: block; margin-top: 4px; color: #55595f; }
+</style>
+</head>
+<body><main><h1>Три системы по скиллу ui-design</h1><p style="color:#55595f;max-width:90ch">Каждая собрана из своей дизайн-системы (proto/sys/v1-v3: system.json, токены, DESIGN.md). Отличаются по осям: светлая или тёмная, тёплая или холодная, воздух или плотность, антиква или гротеск, линии, тени или сплошные панели, глубокий или яркий акцент. Контраст всех токенов проверен.</p><section><h2>1. Редакция</h2><p>Тёплый песочный фон, данные лежат прямо на фоне и разделены тонкими линиями, деньги и заголовки окон - крупной антиквой с линейкой. Глубокая терракота. Воздух, редкие крупные числа.</p>
+<div class="row"><div><div class="frame"><iframe src="s1.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="s1.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="s1.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>2. Инструмент</h2><p>Холодный светлый фон, белые карточки парят над залом по углам, разделы - док-таблетка внизу, кнопки-таблетки. Яркий лайм с тёмным текстом: маркер под главными числами. Плотнее.</p>
+<div class="row"><div><div class="frame"><iframe src="s2.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="s2.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="s2.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>3. Ночная смена</h2><p>Тёмные тёплые сплошные панели по краям: слева разделы, справа сводка, сверху табло времени с полосой дня. Коралловый свет ламп как акцент, почти прямые углы, без теней.</p>
+<div class="row"><div><div class="frame"><iframe src="s3.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="s3.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="s3.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section></main></body></html>

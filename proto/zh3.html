@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Три варианта интерфейса</title>
+<style>
+body { margin: 0; background: #e9e9e6; color: #1f2023; font: 15px/1.45 'Segoe UI', sans-serif; }
+main { padding: 24px; display: flex; flex-direction: column; gap: 28px; }
+h1 { margin: 0; font-size: 26px; }
+section h2 { margin: 0 0 4px; font-size: 20px; }
+section p { margin: 0 0 12px; color: #55595f; max-width: 90ch; }
+.row { display: grid; grid-template-columns: repeat(3, 480px); gap: 14px; }
+.frame { width: 480px; height: 270px; overflow: hidden; border-radius: 4px; background: #ccc; }
+.frame iframe { width: 1600px; height: 900px; border: 0; transform: scale(0.3); transform-origin: 0 0; }
+small { display: block; margin-top: 4px; color: #55595f; }
+</style>
+</head>
+<body><main><h1>Варианты на основе «Крупно»</h1><section><h2>Ж3. Крупно, как было</h2><p>Для сравнения.</p>
+<div class="row"><div><div class="frame"><iframe src="k.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="k.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="k.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>Ж3-1. Ночь</h2><p>То же, но поздний вечер: тёмный фон, лаборатория светится, тёплый золотистый акцент. Окно по центру, зал за ним сильнее затемняется.</p>
+<div class="row"><div><div class="frame"><iframe src="m.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="m.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="m.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>Ж3-2. Одна полоса</h2><p>Всё управление в одной плавающей полосе снизу: деньги, время, разделы, место на Арене. Сводка - тонкая колонка справа. Окно выезжает снизу на половину экрана, зал остаётся виден сверху.</p>
+<div class="row"><div><div class="frame"><iframe src="n.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="n.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="n.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section><section><h2>Ж3-3. Раздвоение</h2><p>Окно не перекрывает зал, а делит экран: раздел справа во всю высоту, лаборатория уезжает влево и продолжает жить. Подписи над местами с кольцами готовности.</p>
+<div class="row"><div><div class="frame"><iframe src="o.html?w=0"></iframe></div><small>Игра</small></div><div><div class="frame"><iframe src="o.html"></iframe></div><small>Открыто окно «Команда»</small></div><div><div class="frame"><iframe src="o.html?v=menu"></iframe></div><small>Главное меню</small></div></div></section></main></body></html>

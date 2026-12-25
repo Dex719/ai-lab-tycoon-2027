@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Система 2: Инструмент</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./sys/v2/design-system.css">
+<style>
+/* «Инструмент»: холодный светлый фон, белые карточки парят над залом, кнопки-таблетки, яркий лайм с тёмным текстом.
+   Фирменная деталь - лаймовый маркер под главными числами. Всё - на токенах v2. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: var(--body-weight) var(--fs-base)/var(--lh-body) var(--font-body); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.dim { color: var(--text-2); }
+.mark { box-shadow: inset 0 -0.36em 0 var(--accent); }
+#scene { position: fixed; inset: -14% -10% -4% -10%; }
+.card { position: fixed; z-index: 5; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); padding: var(--space-4) var(--space-5); }
+.tl { top: var(--space-5); left: var(--space-5); }
+.tr { top: var(--space-5); right: var(--space-5); display: flex; align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5); }
+.bl { bottom: 96px; left: var(--space-5); width: 300px; }
+.br { bottom: 96px; right: var(--space-5); width: 280px; }
+.k { font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; }
+.money { font: 800 var(--fs-h1)/1.1 var(--font-display); letter-spacing: -0.02em; }
+.rate { color: var(--danger); font-weight: 600; }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: var(--r-btn); padding: 3px; }
+.seg b { height: 30px; min-width: 38px; padding: 0 var(--space-3); border-radius: var(--r-btn); display: grid; place-items: center; font-weight: 700; color: var(--text-2); }
+.seg b.on { background: var(--text); color: var(--surface); }
+.list > div { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; }
+.list .me { font-weight: 800; }
+.pbar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 2px; }
+.pbar i { display: block; height: 100%; background: var(--text); border-radius: 3px; }
+.goal { padding: var(--space-2) 0; }
+.goal div:first-child { display: flex; justify-content: space-between; gap: var(--space-3); }
+.goal em { font-style: normal; color: var(--accent-text); font-weight: 700; white-space: nowrap; }
+.dock { position: fixed; left: 50%; bottom: var(--space-5); transform: translateX(-50%); z-index: 5; display: flex; gap: var(--space-1); padding: var(--space-2); background: var(--surface); border-radius: var(--r-btn); box-shadow: var(--shadow-card); }
+.dock a { position: relative; height: var(--control-h); padding: 0 var(--space-4); display: flex; align-items: center; gap: var(--space-2); border-radius: var(--r-btn); font-weight: 600; color: var(--text-2); }
+.dock a:hover { background: var(--surface-2); }
+.dock a.on { background: var(--accent); color: var(--on-accent); }
+.dock a .n { min-width: 18px; height: 18px; border-radius: 9px; background: var(--text); color: var(--surface); font-size: 11px; display: grid; place-items: center; padding: 0 5px; }
+.tag { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - var(--space-3))); background: var(--surface); border-radius: var(--r-btn); box-shadow: var(--shadow-card); padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1); display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.tag .ic { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; }
+.tag b { font-weight: 800; }
+.tag small { color: var(--text-2); }
+.veil { position: fixed; inset: 0; z-index: 6; background: rgb(32 32 32 / .22); }
+.win { position: fixed; z-index: 6; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 860px; height: 620px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.win .col { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.win .col + .col { background: var(--bg); }
+.win h2 { margin: 0; font: 800 var(--fs-h2)/1.15 var(--font-display); letter-spacing: -0.02em; }
+.person { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--r-md); }
+.person.on { background: var(--accent-soft); }
+.person .av { width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-weight: 800; color: var(--text-2); }
+.person small { display: block; }
+.person .v { margin-left: auto; font-size: var(--fs-sm); font-weight: 700; }
+.v-good { color: var(--accent-text); } .v-warn { color: var(--warning); } .v-dim, .v-mid { color: var(--text-2); }
+.ladder { display: flex; gap: var(--space-1); }
+.ladder span { flex: 1; text-align: center; padding: var(--space-2) 0; border-radius: var(--r-btn); background: var(--surface); font-weight: 700; font-size: var(--fs-sm); color: var(--text-2); }
+.ladder span.now { background: var(--text); color: var(--surface); }
+.huge { font: 800 var(--fs-display)/1 var(--font-display); }
+.btn { height: var(--control-h); padding: 0 var(--space-5); border-radius: var(--r-btn); border: none; background: var(--surface-2); color: var(--text); font: 700 var(--fs-base) var(--font-body); cursor: pointer; }
+.btn.pri { background: var(--accent); color: var(--on-accent); }
+.btn:hover { background: var(--border); }
+.btn.pri:hover { background: var(--accent-hover); }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.menu { position: fixed; z-index: 7; right: var(--space-7); top: 50%; transform: translateY(-50%); width: 380px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-2); }
+.menu h1 { margin: 0; font: 800 var(--fs-h1)/1.05 var(--font-display); letter-spacing: -0.03em; }
+.menu p { margin: var(--space-2) 0 var(--space-5); color: var(--text-2); }
+.menu .btn { width: 100%; height: 48px; text-align: left; padding: 0 var(--space-5); display: flex; align-items: center; justify-content: space-between; }
+.menu .btn small { font-weight: 600; }
+body.is-menu #scene { inset: -6% 420px -6% -8%; }
+body.nowin .win, body.nowin .veil { display: none; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script type="module">
+import { SPRITE, icon, DATA as D } from './icons.ts';
+import { mountLab, placeTags, OFFICE, view } from './scene.ts';
+document.body.insertAdjacentHTML('afterbegin', SPRITE);
+if (new URLSearchParams(location.search).get('w') === '0') document.body.classList.add('nowin');
+const ui = document.getElementById('ui');
+const base = '#dfe4ea';
+if (view === 'menu') {
+  document.body.classList.add('is-menu');
+  ui.innerHTML = `<div class="menu"><h1>AI Lab<br><span class="mark">Tycoon</span></h1><p>Лаборатория против гигантов, 2017 - 2024</p>
+    <button class="btn pri">Продолжить<small>${D.lab}, ${D.date}</small></button><button class="btn">Новая игра</button><button class="btn">Загрузить</button><button class="btn">Настройки</button><button class="btn">Выход</button></div>`;
+  mountLab(document.getElementById('scene'), { ...OFFICE, base });
+} else {
+  ui.innerHTML = `
+  <div class="card tl"><div class="k">${D.lab} · ${D.stage}</div><div class="money"><span class="mark">${D.money}</span></div><div class="rate">${D.rate} <span class="dim">· ${D.runway}</span></div></div>
+  <div class="card tr"><b>${D.date}</b><span class="seg"><b>${icon('pause')}</b><b class="on">×1</b><b>×2</b><b>×3</b></span></div>
+  <div class="card bl"><div class="k">Цели 2018</div>${D.goals.map((g) => `<div class="goal"><div><span>${g[0]}</span><em>${g[1]}</em></div><div class="pbar"><i style="width:${g[2]}%"></i></div></div>`).join('')}</div>
+  <div class="card br"><div class="k">Арена</div><div class="list">${D.race.map((r, i) => `<div class="${r[3] ? 'me' : ''}"><span>${i + 1}. ${r[0]}</span><span class="${r[3] ? 'mark' : ''}">${r[2]}</span></div>`).join('')}</div></div>
+  <nav class="dock">${D.sections.map(([ic, t, n]) => `<a class="${t === 'Команда' ? 'on' : ''}">${icon(ic)}${t === 'Команда' ? t : ''}${n ? `<span class="n">${n}</span>` : ''}</a>`).join('')}</nav>
+  <div id="tags">
+    <div class="tag" data-at="servers"><span class="ic">${icon('server')}</span><b>24 H100e</b><small>серверная</small></div>
+    <div class="tag" data-at="research"><span class="ic">${icon('flask')}</span><b>23 %</b><small>исследование</small></div>
+    <div class="tag" data-at="training"><span class="ic">${icon('cpu')}</span><b>64 %</b><small>Бот-8</small></div>
+    <div class="tag" data-at="showcase"><span class="ic">${icon('cup')}</span><b>1-е</b><small>витрина</small></div>
+  </div>
+  <div class="veil"></div>
+  <section class="win" role="dialog" aria-label="Команда">
+    <div class="col"><div class="k">4 из 12 мест · $36 тыс. в месяц</div><h2>Команда</h2><span class="seg" style="align-self:flex-start"><b class="on">Сотрудники</b><b>Найм</b></span>
+      <div>${D.team.map((t, i) => `<div class="person${i === 2 ? ' on' : ''}"><span class="av">${t[0][0]}</span><span><b>${t[0]}</b><small class="dim">${t[1]}</small></span><span class="v v-${t[3]}">${t[2]}</span></div>`).join('')}</div></div>
+    <div class="col"><div class="k">Потенциал высокий</div><h2>Алексей Орлов</h2>
+      <div class="ladder"><span class="now">Джуниор</span><span>Мидл</span><span>Сеньор</span><span>Ведущий</span></div>
+      <div><div class="k">Опыт до мидла</div><div class="huge"><span class="mark">82 %</span></div></div>
+      <div style="display:flex;gap:var(--space-2);margin-top:auto"><button class="btn pri">Обучить за $15 тыс.</button><button class="btn">Уволить</button></div></div>
+  </section>`;
+  const tags = document.getElementById('tags');
+  const host = document.getElementById('scene');
+  mountLab(host, { ...OFFICE, base }, (at) => {
+    const r = host.getBoundingClientRect();
+    placeTags(tags, Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { x: p.x + r.left, y: p.y + r.top }])));
+  });
+}
+</script>
+</body>
+</html>

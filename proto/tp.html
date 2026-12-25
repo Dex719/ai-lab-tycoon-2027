@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>По образцу Two Point Campus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./sys/tp/design-system.css">
+<style>
+/* По образцу, который выбрал владелец (Two Point Campus, кадры 83 и 84): бирюзовые панели, кремовые карточки,
+   белые плашки-названия, кнопки-таблетки, лента заголовка со скошенным краем, HUD справа снизу, цели справа сверху,
+   полоса месяцев внизу. Основа - токены sys/tp; ниже - добавленные к системе цвета образца с причиной. */
+:root {
+  --teal: #1fa3b3;        /* лента и полосы: яркая бирюза образца */
+  --teal-deep: #137a87;   /* тёмная грань ленты и активная полоса */
+  --panel: #bfdde1;       /* тело окна: светлая бирюза */
+  --panel-2: #8fbcc3;     /* внутренние поля карточек */
+  --hud: rgb(36 70 78 / .88); /* тёмные плашки HUD поверх сцены */
+  --orange: #f2922c;      /* второй цвет образца: шапки карточек, активная вкладка, шкалы */
+  --cream: #f6f1e6;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #79a957; color: var(--text); font: var(--body-weight) var(--fs-base)/var(--lh-body) var(--font-body); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; user-select: none; }
+.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.h { font-family: var(--font-display); font-weight: 900; }
+#scene { position: fixed; inset: -8% -6% 0 -6%; }
+
+/* Лента заголовка: бирюза, скошенный правый край, круглый значок. */
+.ribbon { position: fixed; z-index: 7; top: 0; left: 0; height: 64px; padding: 0 70px 0 16px; display: flex; align-items: center; gap: 14px; background: var(--teal); color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%); box-shadow: inset 0 -5px 0 var(--teal-deep); }
+.ribbon .ic { width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--teal-deep); display: grid; place-items: center; }
+.ribbon .ic .i { width: 26px; height: 26px; }
+.ribbon b { font: 900 30px var(--font-display); letter-spacing: 0.04em; }
+
+/* Окно: светлая бирюза, внутри карточки сотрудников, как карточки банков в образце. */
+.win { position: fixed; z-index: 6; top: 76px; left: 16px; width: 1000px; padding: 16px; background: var(--panel); border-radius: 0 var(--r-lg) var(--r-lg) var(--r-lg); display: flex; flex-direction: column; gap: 12px; }
+.win .sub { display: flex; align-items: center; gap: 10px; }
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 16px; border-radius: 999px; background: #fff; font-weight: 900; }
+.tabs { display: flex; gap: 6px; }
+.tabs b { height: 34px; padding: 0 18px; border-radius: 999px; display: grid; place-items: center; background: var(--panel-2); color: #fff; }
+.tabs b.on { background: var(--orange); }
+.win .sub .info { margin-left: auto; color: var(--teal-deep); font-weight: 900; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.card { background: var(--cream); border-radius: var(--r-md); overflow: hidden; display: flex; flex-direction: column; }
+.card .top { padding: 10px 10px 0; display: flex; justify-content: center; }
+.card .top .pill { width: 100%; font-size: 13px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 32px; text-align: center; }
+.card.k-orange .top { background: var(--orange); }
+.card.k-dark .top { background: #2c3a40; }
+.card.k-teal .top { background: var(--teal); }
+.card.k-grey .top { background: #9aa6aa; }
+.card .art { height: 120px; display: flex; align-items: flex-end; justify-content: center; gap: 0; position: relative; }
+.card.k-orange .art { background: var(--orange); }
+.card.k-dark .art { background: #2c3a40; }
+.card.k-teal .art { background: var(--teal); }
+.card.k-grey .art { background: #9aa6aa; }
+.face { width: 76px; height: 96px; border-radius: 38px 38px 0 0; position: relative; }
+.face::before { content: ''; position: absolute; left: 18px; top: 4px; width: 40px; height: 40px; border-radius: 50%; background: #f1c9a5; }
+.face::after { content: ''; position: absolute; left: 0; bottom: 0; width: 76px; height: 46px; border-radius: 30px 30px 0 0; background: inherit; filter: brightness(1.15); }
+.card .lvl { position: absolute; top: 8px; left: 8px; padding: 2px 10px; border-radius: 999px; background: #fff; font-size: 12px; font-weight: 900; color: var(--teal-deep); }
+.card .body { padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--panel-2); flex: 1; }
+.card .body .k { text-align: center; color: #fff; font-weight: 900; font-size: 13px; }
+.meter { position: relative; height: 26px; border-radius: 999px; background: #fff; overflow: hidden; display: flex; align-items: center; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--teal); }
+.meter span { position: relative; width: 100%; text-align: center; font-weight: 900; font-size: 14px; }
+.meter.or i { background: var(--orange); }
+.verdict { text-align: center; font-weight: 900; font-size: 13px; color: #fff; }
+.card .act { padding: 10px; display: flex; justify-content: center; background: var(--panel-2); }
+.btn { height: var(--control-h); padding: 0 14px; white-space: nowrap; border: none; border-radius: 999px; background: var(--teal); color: #fff; font: 900 15px var(--font-body); box-shadow: inset 0 -4px 0 var(--teal-deep); cursor: pointer; }
+.btn:hover { background: #26b3c4; }
+.btn.off { background: #c3cfd1; color: #6d7a7e; box-shadow: inset 0 -4px 0 #a9b6b9; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.card.sel { outline: 4px solid #fff; outline-offset: -4px; }
+.req { background: #d9444a; color: #fff; text-align: center; font-weight: 900; font-size: 13px; padding: 4px; }
+
+/* Цели справа сверху: тёмная плашка, бирюзовая шапка, тёмные полосы с бирюзовым заполнением. */
+.goals { position: fixed; z-index: 5; top: 12px; right: 12px; width: 300px; }
+.goals .icons { display: flex; gap: 4px; justify-content: flex-end; margin-bottom: 4px; }
+.goals .icons span { width: 34px; height: 30px; border-radius: 6px; background: var(--teal); color: #fff; display: grid; place-items: center; }
+.goals .icons span.on { background: #fff; color: var(--teal-deep); }
+.goals .box { background: var(--hud); border-radius: var(--r-md); overflow: hidden; color: #fff; }
+.goals .head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--teal); font-weight: 900; font-size: 17px; }
+.goals .g { padding: 8px 12px 4px; }
+.goals .g span { display: flex; gap: 8px; align-items: center; font-weight: 800; font-size: 14px; }
+.goals .g span::before { content: ''; width: 10px; height: 10px; background: #fff; flex: none; }
+.goals .bar { position: relative; height: 18px; margin: 4px 0 4px 18px; border-radius: 999px; background: #1d3a42; overflow: hidden; }
+.goals .bar i { position: absolute; inset: 0 auto 0 0; background: var(--teal); }
+.goals .bar b { position: relative; display: block; text-align: center; font-size: 12px; line-height: 18px; }
+
+/* Разделы - вертикальная полоса значков слева, активный оранжевый. */
+.tabsv { position: fixed; z-index: 5; left: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; background: var(--hud); border-radius: 0 var(--r-md) var(--r-md) 0; }
+.tabsv a { position: relative; width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: var(--teal); box-shadow: inset 0 -4px 0 var(--teal-deep); }
+.tabsv a.on { background: var(--orange); box-shadow: inset 0 -4px 0 #c46d14; }
+.tabsv a .n { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; background: #d9444a; color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; border: 2px solid #fff; }
+.tabsv a .i { width: 24px; height: 24px; }
+body.haswin .tabsv { display: none; }
+
+/* HUD справа снизу: дата, деньги, скорость, шкалы, уведомления. */
+.hud { position: fixed; z-index: 5; right: 12px; bottom: 44px; display: grid; grid-template-columns: auto auto; gap: 6px; align-items: end; }
+.notes { grid-column: 2; display: flex; gap: 6px; justify-content: flex-end; }
+.notes span { position: relative; width: 44px; height: 44px; border-radius: 10px; background: var(--cream); color: var(--teal-deep); display: grid; place-items: center; }
+.notes span.hot { background: var(--teal); color: #fff; }
+.notes .n { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: #d9444a; color: #fff; font-size: 12px; font-weight: 900; display: grid; place-items: center; }
+.date { grid-row: 2 / 4; width: 72px; border-radius: 10px; overflow: hidden; text-align: center; background: #fff; align-self: stretch; display: flex; flex-direction: column; }
+.date b { display: block; background: var(--teal); color: #fff; font-size: 13px; padding: 2px 0; }
+.date span { flex: 1; display: grid; place-items: center; font-weight: 900; font-size: 22px; color: var(--teal-deep); line-height: 1; }
+.money { display: flex; gap: 6px; align-items: center; }
+.money .pill { height: 40px; min-width: 210px; justify-content: flex-end; font-size: 22px; background: #fff; }
+.money .cur { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 22px; }
+.money .rep { height: 40px; padding: 0 12px; border-radius: 999px; background: #fff; display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 18px; color: var(--teal-deep); }
+.row2 { display: flex; gap: 6px; align-items: center; }
+.speed { display: flex; gap: 3px; }
+.speed b { width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; background: #fff; color: var(--teal-deep); }
+.speed b.p { background: #d9444a; color: #fff; }
+.speed b.on { background: var(--orange); color: #fff; }
+.speed .i { width: 16px; height: 16px; }
+.gauge { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 4px; border-radius: 999px; background: var(--hud); color: #fff; font-weight: 900; }
+.gauge .ic { width: 24px; height: 24px; border-radius: 50%; background: var(--teal); display: grid; place-items: center; }
+.gauge .ic .i { width: 14px; height: 14px; }
+.gauge .bar { width: 90px; height: 12px; border-radius: 999px; background: #1d3a42; overflow: hidden; }
+.gauge .bar i { display: block; height: 100%; background: var(--orange); }
+
+/* Полоса месяцев внизу. */
+.months { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; height: 30px; display: grid; grid-template-columns: repeat(12, 1fr); background: var(--hud); }
+.months span { display: grid; place-items: center; font-weight: 900; font-size: 13px; color: #a9c8cd; border-right: 2px solid rgb(0 0 0 / .25); }
+.months span.past { background: rgb(31 163 179 / .35); color: #fff; }
+.months span.now { background: var(--teal); color: #fff; }
+.hints { position: fixed; z-index: 7; left: 0; bottom: 36px; display: flex; gap: 14px; align-items: center; padding: 8px 40px 8px 14px; background: var(--teal); color: #fff; font-weight: 900; clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%); }
+.hints kbd { display: inline-grid; place-items: center; min-width: 28px; height: 26px; padding: 0 6px; margin-right: 6px; border-radius: 6px; background: #fff; color: var(--teal-deep); font: 900 13px var(--font-body); }
+
+.tag { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 10px)); display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 4px; border-radius: 999px; background: var(--teal); color: #fff; font-weight: 900; box-shadow: inset 0 -3px 0 var(--teal-deep); white-space: nowrap; }
+.tag .ic { width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--teal-deep); display: grid; place-items: center; }
+.tag .ic .i { width: 14px; height: 14px; }
+.tag::after { content: ''; position: absolute; left: 50%; bottom: -7px; border: 7px solid transparent; border-bottom: none; border-top-color: var(--teal-deep); transform: translateX(-50%); }
+/* Кнопка «+» над пустым местом: круг с плюсом и подпись-таблетка. */
+.plus { position: fixed; z-index: 4; transform: translate(-22px, -50%); display: flex; align-items: center; padding: 0; background: none; border: none; cursor: pointer; font: inherit; }
+.plus i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 1; background: var(--teal); color: #fff; font: 900 30px/1 var(--font-body); font-style: normal; box-shadow: inset 0 -4px 0 var(--teal-deep), 0 0 0 3px #fff; }
+.plus span { margin-left: -14px; padding: 6px 14px 6px 22px; border-radius: 0 999px 999px 0; background: #fff; color: var(--teal-deep); font-weight: 900; font-size: 14px; white-space: nowrap; }
+.plus:hover i { background: #26b3c4; }
+.plus:not([style]) { display: none; }
+body.nowin .win, body.nowin .ribbon.win-r, body.nowin .hints { display: none; }
+
+/* Главное меню: лента с названием, справа кнопки-таблетки на бирюзовой панели. */
+.menu { position: fixed; z-index: 7; left: 40px; bottom: 80px; width: 400px; padding: 18px; background: var(--panel); border-radius: var(--r-lg); display: flex; flex-direction: column; gap: 10px; }
+.menu .btn { width: 100%; height: 50px; font-size: 18px; display: flex; align-items: center; gap: 10px; padding: 0 20px; }
+.menu .btn small { margin-left: auto; font-weight: 800; opacity: .85; }
+.menu .btn.sec { background: #fff; color: var(--teal-deep); box-shadow: inset 0 -4px 0 var(--panel-2); }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script type="module">
+import { SPRITE, icon, DATA as D } from './icons.ts';
+import { mountLab, placeTags, OFFICE, view } from './scene.ts';
+document.body.insertAdjacentHTML('afterbegin', SPRITE);
+const q = new URLSearchParams(location.search);
+if (q.get('w') === '0') document.body.classList.add('nowin'); else if (view !== 'menu') document.body.classList.add('haswin');
+const ui = document.getElementById('ui');
+const base = '#5f8f45';
+const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+if (view === 'menu') {
+  ui.innerHTML = `<div class="ribbon"><span class="ic">${icon('cpu')}</span><b>AI LAB TYCOON</b></div>
+  <div class="menu"><button class="btn">${icon('play')}Продолжить<small>${D.lab}, ${D.date}</small></button>
+    <button class="btn sec">${icon('plus')}Новая игра</button><button class="btn sec">${icon('folder')}Загрузить</button><button class="btn sec">${icon('gear')}Настройки</button><button class="btn sec">${icon('exit')}Выход</button></div>`;
+  mountLab(document.getElementById('scene'), { ...OFFICE, base });
+} else {
+  const people = [
+    ['Мадина Сулейменова', 'Джуниор', 'исследования', 17, 'растёт обычно', 'k-teal', '#2f80e4'],
+    ['Диана Исаева', 'Джуниор', 'обучение', 40, 'растёт медленно', 'k-dark', '#c0504d'],
+    ['Алексей Орлов', 'Джуниор', 'исследования', 82, 'выгодно растить', 'k-orange', '#2e9b4f'],
+    ['Нурлан Сейтов', 'Мидл', 'инфраструктура', 100, 'расти некуда', 'k-grey', '#5d6b7a'],
+  ];
+  ui.innerHTML = `
+  <div class="ribbon win-r"><span class="ic">${icon('users')}</span><b>КОМАНДА</b></div>
+  <section class="win">
+    <div class="sub"><span class="tabs"><b class="on">Сотрудники 4</b><b>Найм 4</b></span><span class="info">4 из 12 мест · $36 тыс. в месяц</span></div>
+    <div class="cards">${people.map((p, i) => `<div class="card ${p[5]}${i === 2 ? ' sel' : ''}">
+      <div class="top"><span class="pill">${p[0]}</span></div>
+      <div class="art"><span class="lvl">${p[1]}</span><span class="face" style="background:${p[6]}"></span></div>
+      <div class="body"><span class="k">${p[2]}</span><div class="meter ${p[3] >= 100 ? '' : 'or'}"><i style="width:${p[3]}%"></i><span>опыт ${p[3]} %</span></div><span class="verdict">${p[4]}</span></div>
+      ${p[3] >= 100 && i === 3 ? '<div class="req">Потолок: выше не вырастет</div>' : ''}
+      <div class="act"><button class="btn${i === 3 ? ' off' : ''}">${i === 3 ? 'Нельзя обучить' : 'Обучить · $15 тыс.'}</button></div></div>`).join('')}</div>
+  </section>
+  <div class="hints"><span><kbd>Esc</kbd>Закрыть</span><span><kbd>Enter</kbd>Обучить</span></div>
+  <nav class="tabsv">${D.sections.map(([ic, t, n]) => `<a title="${t}" class="${t === 'Команда' ? 'on' : ''}">${icon(ic)}${n ? `<i class="n">${n}</i>` : ''}</a>`).join('')}</nav>
+  <aside class="goals"><div class="icons"><span class="on">${icon('target')}</span><span>${icon('cup')}</span><span>${icon('chart')}</span></div>
+    <div class="box"><div class="head">${icon('target')}Цели 2018</div>
+      ${D.goals.map((g) => `<div class="g"><span>${g[0]}</span><div class="bar"><i style="width:${g[2]}%"></i><b>${g[2] >= 100 ? 'готово' : g[2] + ' %'}</b></div></div>`).join('')}
+      <div class="head" style="margin-top:6px">${icon('cup')}Арена</div>
+      ${D.race.map((r, i) => `<div class="g"><span style="${r[3] ? 'color:var(--orange)' : ''}">${i + 1}. ${r[0]} · ${r[2]}</span></div>`).join('')}<div style="height:8px"></div></div></aside>
+  <div class="hud">
+    <div class="notes"><span>${icon('mail')}<i class="n">4</i></span><span>${icon('doc')}<i class="n">2</i></span><span class="hot">${icon('flask')}</span></div>
+    <div class="date"><b>2018</b><span>июл</span></div>
+    <div class="money"><span class="cur">$</span><span class="pill">2 600 000</span><span class="rep">${icon('star')}52</span></div>
+    <div class="row2"><span class="speed"><b class="p">${icon('pause')}</b><b class="on">${icon('play')}</b><b>${icon('ff')}</b></span>
+      <span class="gauge"><span class="ic">${icon('star')}</span><span class="bar"><i style="width:52%"></i></span></span>
+      <span class="gauge"><span class="ic">${icon('chart')}</span><span class="bar"><i style="width:81%"></i></span></span></div>
+  </div>
+  <div class="months">${months.map((m, i) => `<span class="${i < 6 ? 'past' : i === 6 ? 'now' : ''}">${m}</span>`).join('')}</div>
+  <div id="tags">
+    <div class="tag" data-at="servers"><span class="ic">${icon('server')}</span>24 H100e</div>
+    <div class="tag" data-at="research"><span class="ic">${icon('flask')}</span>23 %</div>
+    <div class="tag" data-at="training"><span class="ic">${icon('cpu')}</span>Бот-8 · 64 %</div>
+    <div class="tag" data-at="showcase"><span class="ic">${icon('cup')}</span>1-е место</div>
+    <button class="plus" data-at="seats"><i>+</i><span>Нанять (5 мест)</span></button>
+    <button class="plus" data-at="rackSlot"><i>+</i><span>Больше карт</span></button>
+    <button class="plus" data-at="researchSlot"><i>+</i><span>Начать исследование</span></button>
+    <button class="plus" data-at="trainSlot"><i>+</i><span>Новая модель</span></button>
+  </div>`;
+  const tags = document.getElementById('tags');
+  const host = document.getElementById('scene');
+  mountLab(host, { ...OFFICE, base }, (at) => {
+    const r = host.getBoundingClientRect();
+    placeTags(tags, Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { x: p.x + r.left, y: p.y + r.top }])));
+  });
+}
+</script>
+</body>
+</html>

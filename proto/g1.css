@@ -1,0 +1,35 @@
+/* G1 «Студия-симулятор» (ориентир Software Inc.): полупрозрачные графитовые панели с фаской (светлая линия сверху,
+   тёмная снизу), почти прямые углы, узкий гротеск в заголовках, жёлтый как свет ламп. Ресурсы - полоса сверху,
+   инструменты - ряд квадратных кнопок внизу слева, события и цели - справа. */
+.g1 { --panel: rgb(25 25 24 / .92); --bevel: inset 0 1px 0 rgb(255 255 255 / .08), inset 0 -1px 0 rgb(0 0 0 / .6); }
+.g1 #scene { inset: 44px 300px 0 0; }
+.g1 .res { top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: center; gap: var(--space-6); padding: 0 var(--space-4); background: var(--panel); box-shadow: var(--bevel); border-bottom: 1px solid var(--border); }
+.g1 .res .lab { display: flex; align-items: baseline; gap: var(--space-2); margin-right: auto; }
+.g1 .res .lab b { font-size: var(--fs-lg); }
+.g1 .res .clock { margin-right: auto; }
+.g1 .speed b { width: 28px; height: 28px; border-radius: var(--r-sm); }
+.g1 .tools { left: var(--space-3); bottom: var(--space-3); display: grid; grid-template-columns: repeat(9, 64px); gap: 2px; padding: 3px; background: var(--panel); box-shadow: var(--bevel); border: 1px solid var(--border); border-radius: var(--r-md); }
+.g1 .tools a { height: 56px; border-radius: var(--r-sm); background: var(--surface-2); box-shadow: var(--bevel); }
+.g1 .tools a span { font-size: 10px; }
+.g1 .tools a:hover { background: var(--border); }
+.g1 .tools a.on { background: var(--accent); }
+.g1 .tools a .n { border-radius: 8px; }
+.g1 .obj { top: 56px; right: var(--space-3); width: 276px; padding: var(--space-3) var(--space-4); background: var(--panel); box-shadow: var(--bevel); border: 1px solid var(--border); border-radius: var(--r-md); }
+.g1 .obj h4 { padding-bottom: var(--space-1); border-bottom: 1px solid var(--border); }
+.g1 .feed { right: var(--space-3); bottom: var(--space-3); width: 276px; display: flex; flex-direction: column; gap: 2px; }
+.g1 .feed .ev { padding: var(--space-2) var(--space-3); background: var(--panel); box-shadow: var(--bevel); border: 1px solid var(--border); border-radius: var(--r-md); }
+.g1 .feed .ev .ic { border-radius: var(--r-sm); }
+.g1 .tag { padding: 3px var(--space-3) 3px var(--space-2); background: var(--panel); box-shadow: var(--bevel); border: 1px solid var(--border); border-radius: var(--r-sm); }
+.g1 .win { top: 80px; left: 40px; width: 760px; height: 560px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--r-md); box-shadow: var(--bevel), 0 12px 32px rgb(0 0 0 / .45); overflow: hidden; }
+.g1 .win .bar { height: 36px; padding: 0 var(--space-2) 0 var(--space-3); background: var(--surface-2); border-top: 3px solid var(--accent); }
+.g1 .win .bar b { font-size: var(--fs-lg); }
+.g1 .win .tabs { padding: var(--space-2) var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.g1 .win .tabs b { border-radius: var(--r-sm) var(--r-sm) 0 0; background: var(--surface); }
+.g1 .win .tabs b.on { background: var(--surface-2); box-shadow: inset 0 2px 0 var(--accent); }
+.g1 .win .lst { border-right: 1px solid var(--border); background: rgb(0 0 0 / .2); }
+.g1 .person .av, .g1 .ladder span, .g1 .btn { border-radius: var(--r-sm); }
+.g1 .btn { box-shadow: var(--bevel); }
+.g1 .menu { left: var(--space-7); top: 50%; transform: translateY(-50%); width: 340px; padding: var(--space-5); background: var(--panel); box-shadow: var(--bevel); border: 1px solid var(--border-strong); border-top: 3px solid var(--accent); border-radius: var(--r-md); }
+.g1 .menu h1 { font-size: var(--fs-h1); }
+.g1 .menu .btn { height: 40px; }
+.g1 .is-menu #scene { inset: 0; }

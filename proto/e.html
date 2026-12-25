@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант Д: Настольная игра</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Вариант Д «Настольная игра»: лаборатория стоит на зелёном сукне, всё остальное - игровые карты и фишки.
+   Идущие проекты - карты в руке внизу, разделы - круглые фишки, цели - карты заданий справа. */
+:root {
+  --felt: #2f5d50; --felt-d: #264c41; --card: #fbf5e8; --card-2: #f1e8d4; --edge: #d8c9a8; --ink: #2b2a27; --dim: #6f6858;
+  --red: #c4483b; --blue: #2f6db5; --green: #3b8a55; --gold: #d9a72b; --purple: #7a55b5;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--felt); color: var(--ink); font: 600 14px/1.35 Manrope, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.t { font-family: Bitter, Georgia, serif; }
+#scene { position: fixed; inset: 70px 300px 160px 0; }
+/* Игровая карта: кремовая, внутренняя рамка, скругление как у настоящих карт. */
+.pc { background: var(--card); border-radius: 12px; box-shadow: 0 3px 0 var(--edge), 0 8px 18px rgba(0, 0, 0, 0.28); position: relative; }
+.pc::before { content: ''; position: absolute; inset: 6px; border: 1.5px solid var(--edge); border-radius: 8px; pointer-events: none; }
+
+.top { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; align-items: center; gap: 14px; z-index: 5; color: #f4efe2; }
+.plate { padding: 8px 16px; border-radius: 10px; background: var(--felt-d); display: flex; align-items: baseline; gap: 10px; }
+.plate b { font: 800 20px Bitter; }
+.plate small { color: #b9cfc6; }
+.coin { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--felt-d); font-weight: 800; font-size: 16px; }
+.coin .c { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink); }
+.coin small { color: #ffb4a8; font-weight: 600; }
+.tokens { margin-left: auto; display: flex; gap: 26px; }
+.tok { position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; border: 3px solid rgba(255, 255, 255, 0.85); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
+.tok.on { outline: 3px solid var(--gold); outline-offset: 2px; }
+.tok .n { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--card); color: var(--red); font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.tok span { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #d6e5df; white-space: nowrap; }
+.speed { display: flex; gap: 4px; }
+.speed b { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--felt-d); color: #b9cfc6; }
+.speed b.on { background: var(--gold); color: var(--ink); }
+
+/* Рука: идущие проекты картами внизу, веером. */
+.hand { position: fixed; left: calc((100% - 300px) / 2); bottom: -40px; transform: translateX(-50%); display: flex; z-index: 5; }
+.hand .pc { width: 168px; height: 200px; padding: 16px 16px; margin: 0 -10px; display: flex; flex-direction: column; gap: 6px; }
+.hand .pc:nth-child(1) { transform: rotate(-8deg) translateY(10px); }
+.hand .pc:nth-child(2) { transform: rotate(-3deg); }
+.hand .pc:nth-child(3) { transform: rotate(3deg); }
+.hand .pc:nth-child(4) { transform: rotate(8deg) translateY(10px); }
+.suit { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.hand small { color: var(--dim); font-size: 12px; }
+.hand b { font: 700 16px/1.2 Bitter; }
+.meter { height: 8px; border-radius: 4px; background: var(--card-2); overflow: hidden; }
+.meter i { display: block; height: 100%; }
+
+.side { position: fixed; top: 92px; right: 16px; bottom: 16px; width: 270px; display: flex; flex-direction: column; gap: 14px; z-index: 5; }
+.side .pc { padding: 16px 18px; }
+.side h3 { margin: 0 0 8px; font: 800 17px Bitter; }
+.score { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+.score .me { color: var(--green); font-weight: 800; }
+.goal { padding: 14px 18px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+.goal:nth-child(odd) { transform: rotate(-1.2deg); }
+.goal:nth-child(even) { transform: rotate(1deg); }
+.goal em { font-style: normal; color: var(--green); font-weight: 800; }
+.goal .stamp { grid-column: 1 / -1; justify-self: start; padding: 1px 8px; border: 2px solid var(--green); border-radius: 4px; color: var(--green); font-size: 12px; font-weight: 800; transform: rotate(-4deg); }
+
+.tag { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 10px)); padding: 7px 12px; background: var(--card); border-radius: 8px; box-shadow: 0 3px 0 var(--edge); white-space: nowrap; }
+.tag small { display: block; font-size: 11px; color: var(--dim); }
+.tag b { font: 700 15px Bitter; }
+
+.win { position: fixed; z-index: 6; left: 40px; top: 96px; width: 700px; height: 560px; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px; }
+.win-h { display: flex; align-items: center; gap: 12px; }
+.win-h h2 { margin: 0; font: 800 28px Bitter; }
+.win-h .x { margin-left: auto; color: var(--dim); }
+.tabs { display: flex; gap: 18px; border-bottom: 1.5px solid var(--edge); }
+.tabs b { padding: 0 0 8px; color: var(--dim); }
+.tabs b.on { color: var(--ink); border-bottom: 3px solid var(--red); }
+.win-b { flex: 1; display: grid; grid-template-columns: 240px 1fr; gap: 18px; min-height: 0; }
+.row { display: grid; grid-template-columns: 1fr; padding: 9px 0; border-bottom: 1px dashed var(--edge); }
+.row.on b { color: var(--red); }
+.row small { font-size: 12px; }
+.v-good { color: var(--green); } .v-warn { color: #a8641b; } .v-dim { color: var(--dim); } .v-mid { color: var(--ink); }
+.prof { background: var(--card-2); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.prof h3 { margin: 0; font: 800 24px Bitter; }
+.ranks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ranks span { aspect-ratio: 3 / 4; border-radius: 8px; background: var(--card); box-shadow: 0 2px 0 var(--edge); display: grid; place-items: center; font: 700 13px Bitter; color: var(--dim); }
+.ranks span.now { background: var(--red); color: #fff; box-shadow: 0 2px 0 #8f2f25; }
+.ranks span.no { background: transparent; box-shadow: none; border: 2px dashed var(--edge); }
+.btn { height: 44px; padding: 0 18px; border: none; border-radius: 10px; font: 800 15px Manrope; background: var(--card); color: var(--ink); box-shadow: 0 3px 0 var(--edge); }
+.btn.pri { background: var(--red); color: #fff; box-shadow: 0 3px 0 #8f2f25; }
+
+/* Главное меню: пункты - карты веером, над ними название. */
+.menu { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 60px; }
+.menu h1 { position: fixed; top: 40px; left: 0; right: 0; margin: 0; text-align: center; font: 800 56px Bitter; color: #f4efe2; }
+.menu h1 small { display: block; font: 600 17px Manrope; color: #b9cfc6; margin-top: 6px; }
+.fan { display: flex; }
+.fan .pc { width: 170px; height: 230px; margin: 0 -8px; padding: 22px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.fan .pc b { font: 800 22px/1.15 Bitter; }
+.fan .pc:nth-child(1) { transform: rotate(-12deg) translateY(30px); }
+.fan .pc:nth-child(2) { transform: rotate(-6deg) translateY(8px); }
+.fan .pc:nth-child(3) { transform: translateY(-14px); }
+.fan .pc:nth-child(4) { transform: rotate(6deg) translateY(8px); }
+.fan .pc:nth-child(5) { transform: rotate(12deg) translateY(30px); }
+body.is-menu #scene { inset: 130px 0 250px 0; }
+body.nowin .win { display: none; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script type="module">
+import { SPRITE, icon, DATA as D } from './icons.ts';
+import { mountLab, placeTags, OFFICE, view } from './scene.ts';
+document.body.insertAdjacentHTML('afterbegin', SPRITE);
+if (new URLSearchParams(location.search).get('w') === '0') document.body.classList.add('nowin');
+const ui = document.getElementById('ui');
+const base = '#264c41';
+const COL = ['#7a55b5', '#2f6db5', '#2b8a8a', '#c4483b', '#d9a72b', '#3b8a55', '#b5557a', '#2f6db5', '#6b6f76'];
+if (view === 'menu') {
+  document.body.classList.add('is-menu');
+  const items = [['play', 'Продолжить', `${D.lab}, ${D.date}`, 'var(--green)'], ['plus', 'Новая игра', 'Гараж, 2017', 'var(--red)'], ['folder', 'Загрузить', '3 сохранения', 'var(--blue)'], ['gear', 'Настройки', 'Экран, звук', 'var(--purple)'], ['exit', 'Выход', '', '#6b6f76']];
+  ui.innerHTML = `<div class="menu"><h1>AI Lab Tycoon<small>Партия на семь лет: 2017 - 2024</small></h1><div class="fan">${items.map(([ic, t, s, c]) => `<div class="pc"><span class="suit" style="background:${c}">${icon(ic)}</span><b>${t}</b><small style="color:var(--dim)">${s}</small></div>`).join('')}</div></div>`;
+  mountLab(document.getElementById('scene'), { ...OFFICE, base });
+} else {
+  ui.innerHTML = `
+  <div class="top">
+    <span class="plate"><b>${D.lab}</b><small>${D.stage}</small></span>
+    <span class="coin"><span class="c">${icon('coins')}</span>${D.money}<small>${D.rate}</small></span>
+    <span class="coin"><span class="c" style="background:#f4efe2">${icon('cal')}</span>${D.date}</span>
+    <span class="speed"><b>${icon('pause')}</b><b class="on">${icon('play')}</b><b>${icon('ff')}</b></span>
+    <span class="tokens">${D.sections.map(([ic, t, n], i) => `<a class="tok${t === 'Команда' ? ' on' : ''}" style="background:${COL[i]}">${icon(ic)}${n ? `<i class="n">${n}</i>` : ''}<span>${t}</span></a>`).join('')}</span>
+  </div>
+  <aside class="side">
+    <div class="pc"><h3>Счёт на Арене</h3><div class="score">${D.race.map((r) => `<span class="${r[3] ? 'me' : ''}">${r[0]}</span><b class="${r[3] ? 'me' : ''}">${r[2]}</b>`).join('')}</div></div>
+    ${D.goals.map((g) => `<div class="pc goal"><span>${g[0]}</span><em>${g[1]}</em>${g[2] >= 100 ? '<span class="stamp">выполнено</span>' : `<div class="meter" style="grid-column:1/-1"><i style="width:${g[2]}%;background:var(--gold)"></i></div>`}</div>`).join('')}
+  </aside>
+  <div class="hand">
+    <div class="pc"><span class="suit" style="background:var(--blue)">${icon('cpu')}</span><small>Обучение</small><b>Бот-8</b><div class="meter" style="margin-top:auto"><i style="width:64%;background:var(--blue)"></i></div><small>64 %, ещё 9 дней</small></div>
+    <div class="pc"><span class="suit" style="background:var(--purple)">${icon('flask')}</span><small>Исследование</small><b>Законы масштабирования</b><div class="meter" style="margin-top:auto"><i style="width:23%;background:var(--purple)"></i></div><small>23 %</small></div>
+    <div class="pc"><span class="suit" style="background:var(--red)">${icon('doc')}</span><small>Контракт</small><b>«Золотой берег»</b><div class="meter" style="margin-top:auto"><i style="width:48%;background:var(--red)"></i></div><small>$30 тыс.</small></div>
+    <div class="pc"><span class="suit" style="background:var(--gold)">${icon('mail')}</span><small>Письмо</small><b>Конференция</b><small style="margin-top:auto">ответить до 18.08</small></div>
+  </div>
+  <div id="tags">
+    <div class="tag" data-at="servers"><small>Серверная</small><b>24 H100e</b></div>
+    <div class="tag" data-at="research"><small>Доска</small><b>23 %</b></div>
+    <div class="tag" data-at="showcase"><small>Витрина</small><b>1-е место</b></div>
+  </div>
+  <section class="pc win">
+    <div class="win-h"><h2>Команда</h2><span class="v-dim">4 из 12 мест · $36 тыс. в месяц</span><span class="x">${icon('x')}</span></div>
+    <div class="tabs"><b class="on">Сотрудники 4</b><b>Найм 4</b></div>
+    <div class="win-b">
+      <div>${D.team.map((t, i) => `<div class="row${i === 2 ? ' on' : ''}"><b>${t[0]}</b><small class="v-${t[3]}">${t[1]} · ${t[2]}</small></div>`).join('')}</div>
+      <div class="prof">
+        <div><h3>Алексей Орлов</h3><span class="v-dim">Потенциал высокий: дорастёт до ведущего</span></div>
+        <div class="ranks"><span class="now">Джуниор</span><span>Мидл</span><span>Сеньор</span><span>Ведущий</span></div>
+        <div><div style="display:flex;justify-content:space-between"><span>Опыт до мидла</span><b>82 %</b></div><div class="meter" style="height:10px;margin-top:6px"><i style="width:82%;background:var(--red)"></i></div></div>
+        <div style="display:flex;gap:10px;margin-top:auto"><button class="btn pri">Обучить за $15 тыс.</button><button class="btn">Уволить</button></div>
+      </div>
+    </div>
+  </section>`;
+  const tags = document.getElementById('tags');
+  const host = document.getElementById('scene');
+  mountLab(host, { ...OFFICE, base }, (at) => {
+    const r = host.getBoundingClientRect();
+    placeTags(tags, Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { x: p.x + r.left, y: p.y + r.top }])));
+  });
+}
+</script>
+</body>
+</html>

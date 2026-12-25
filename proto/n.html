@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант Ж3-2: Одна полоса</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Вариант Ж «Премиум»: сдержанно, как дорогой продукт. Почти нет рамок и плашек: цифры и подписи лежат прямо
+   на светлом фоне, разделены тонкими линиями. Сцена - главная. Окна выезжают листом справа во всю высоту. */
+:root { --bg: #f2f1ee; --sheet: #ffffff; --text: #111214; --dim: #75777c; --hair: rgba(17, 18, 20, 0.1); --acc: #1f5eff; --good: #18794e; --bad: #c4321f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: 400 14px/1.45 Inter, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+#scene { position: fixed; inset: -14% -10% -4% -10%; }
+.bar { position: fixed; left: 16px; right: 16px; bottom: 16px; height: 64px; z-index: 5; background: rgba(255, 255, 255, 0.95); border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.08); display: flex; align-items: center; padding: 0 10px 0 22px; gap: 22px; }
+.bar .lab b { display: block; font-weight: 600; }
+.bar .lab small, .bar small { color: var(--dim); }
+.bar .money { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.bar .money small { font-size: 13px; color: var(--bad); font-weight: 400; margin-left: 6px; }
+.bar .sep { width: 1px; height: 32px; background: var(--hair); }
+.speed { display: inline-flex; gap: 2px; }
+.speed b { width: 32px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--dim); font-weight: 500; }
+.speed b.on { background: var(--text); color: #fff; }
+.speed svg { width: 14px; height: 14px; fill: currentColor; }
+.bar nav { flex: 1; display: flex; justify-content: center; gap: 4px; }
+.bar nav a { position: relative; padding: 8px 12px; border-radius: 10px; color: var(--dim); font-weight: 500; }
+.bar nav a.on { background: var(--text); color: #fff; }
+.bar nav a sup { color: var(--acc); font-weight: 600; margin-left: 2px; }
+.bar nav a.on sup { color: #9fbaff; }
+.chipr { display: flex; flex-direction: column; align-items: flex-end; padding: 6px 12px; border-radius: 10px; }
+.chipr b { font-weight: 600; }
+.chipr.acc b { color: var(--acc); }
+/* Сводка - тонкая колонка справа сверху, без подложки. */
+.peek { position: fixed; top: 28px; right: 36px; width: 240px; z-index: 5; }
+.peek h4 { margin: 0 0 4px; font-size: 12px; color: var(--dim); font-weight: 500; }
+.peek div { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--hair); font-size: 13px; }
+.peek .me { color: var(--acc); font-weight: 600; }
+.peek em { font-style: normal; color: var(--good); }
+.tag { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 16px)); white-space: nowrap; padding: 7px 14px; background: #fff; border-radius: 999px; display: flex; align-items: baseline; gap: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.tag b { font-size: 14px; font-weight: 600; }
+.tag small { color: var(--dim); }
+.tag::after { content: ''; position: absolute; left: 50%; top: calc(100% + 3px); width: 1px; height: 10px; background: var(--text); }
+
+/* Окно - лист снизу над полосой, зал виден сверху. */
+.dim { display: none; }
+.win { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: 92px; width: min(1100px, calc(100% - 32px)); height: 52%; background: var(--sheet); border-radius: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 12px 40px rgba(0,0,0,.12); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; overflow: hidden; }
+.win .win-h { grid-column: 1; }
+.win .tabs { grid-column: 1; }
+.win .rows { grid-column: 1; overflow: hidden; }
+.win .prof { grid-column: 2; grid-row: 1 / 4; border-top: none; border-left: 1px solid var(--hair); margin-top: 0; padding-top: 32px; }
+body:not(.nowin):not(.is-menu) #scene { inset: -30% -10% 40% -10%; }
+.win-h { padding: 32px 36px 0; }
+.win-h small { color: var(--dim); }
+.win-h h2 { margin: 2px 0 18px; font-size: 32px; font-weight: 600; letter-spacing: -0.02em; }
+.tabs { display: flex; gap: 24px; padding: 0 36px; border-bottom: 1px solid var(--hair); }
+.tabs b { padding: 10px 0; font-weight: 500; color: var(--dim); }
+.tabs b.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
+.rows { padding: 6px 36px; }
+.row { display: grid; grid-template-columns: 1fr auto; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.row small { color: var(--dim); }
+.row.on b { color: var(--acc); }
+.v-good { color: var(--good); } .v-warn { color: #a85a00; } .v-dim { color: var(--dim); } .v-mid { color: var(--text); }
+.prof { margin-top: auto; padding: 24px 36px 32px; border-top: 1px solid var(--hair); display: flex; flex-direction: column; gap: 16px; }
+.prof h3 { margin: 0; font-size: 22px; font-weight: 600; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 13px; }
+.steps span { padding-top: 8px; border-top: 2px solid var(--hair); color: var(--dim); }
+.steps span.now { border-top-color: var(--text); color: var(--text); font-weight: 600; }
+.btn { height: 40px; padding: 0 18px; border-radius: 20px; border: 1px solid var(--hair); background: var(--sheet); font: 500 14px Inter; color: var(--text); }
+.btn.pri { background: var(--text); color: #fff; border-color: var(--text); }
+
+.menu { position: fixed; left: 72px; bottom: 72px; z-index: 7; }
+.menu h1 { margin: 0 0 6px; font-size: 64px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+.menu p { margin: 0 0 36px; color: var(--dim); font-size: 16px; }
+.menu a { display: block; font-size: 24px; font-weight: 500; padding: 6px 0; color: var(--dim); }
+.menu a.on { color: var(--text); }
+.menu a small { font-size: 14px; color: var(--dim); margin-left: 10px; }
+body.is-menu #scene { inset: 0 0 0 30%; }
+body.nowin .win, body.nowin .dim { display: none; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script type="module">
+import { DATA as D } from './icons.ts';
+import { mountLab, placeTags, OFFICE, view } from './scene.ts';
+if (new URLSearchParams(location.search).get('w') === '0') document.body.classList.add('nowin');
+const ui = document.getElementById('ui');
+const base = '#e2e0db';
+const tri = '<svg viewBox="0 0 10 10"><path d="M2 1v8l7-4z"/></svg>';
+if (view === 'menu') {
+  document.body.classList.add('is-menu');
+  ui.innerHTML = `<div class="menu"><h1>AI Lab Tycoon</h1><p>Семь лет, одна лаборатория, гонка за лучшую модель.</p>
+    <a class="on">Продолжить<small>${D.lab}, ${D.date}</small></a><a>Новая игра</a><a>Загрузить</a><a>Настройки</a><a>Выход</a></div>`;
+  mountLab(document.getElementById('scene'), { ...OFFICE, base });
+} else {
+  ui.innerHTML = `
+  <div class="peek"><h4>Арена</h4>${D.race.map((r, i) => `<div class="${r[3] ? 'me' : ''}"><span>${i + 1}. ${r[0]}</span><b>${r[2]}</b></div>`).join('')}
+    <h4 style="margin-top:14px">Цели 2018</h4>${D.goals.map((g) => `<div><span>${g[0]}</span><em>${g[2] >= 100 ? 'готово' : g[2] + ' %'}</em></div>`).join('')}</div>
+  <div class="bar">
+    <div class="lab"><b>${D.lab}</b><small>${D.stage}</small></div>
+    <div class="money">${D.money}<small>${D.rate}</small></div>
+    <span class="sep"></span>
+    <div><small>${D.date}</small><br><span class="speed"><b>II</b><b class="on">${tri}</b><b>2</b><b>3</b></span></div>
+    <span class="sep"></span>
+    <nav>${D.sections.map(([, t, nn]) => `<a class="${t === 'Команда' ? 'on' : ''}">${t}${nn ? `<sup>${nn}</sup>` : ''}</a>`).join('')}</nav>
+    <div class="chipr acc"><small>Арена</small><b>1-е, 1096</b></div>
+  </div>
+  <div id="tags">
+    <div class="tag" data-at="servers"><b>24 H100e</b><small>серверная</small></div>
+    <div class="tag" data-at="research"><b>23 %</b><small>законы масштабирования</small></div>
+    <div class="tag" data-at="training"><b>64 %</b><small>обучение Бот-8</small></div>
+    <div class="tag" data-at="showcase"><b>1-е место</b><small>витрина</small></div>
+  </div>
+  <div class="dim"></div><section class="win">
+    <div class="win-h"><small>4 из 12 мест · $36 тыс. в месяц</small><h2>Команда</h2></div>
+    <div class="tabs"><b class="on">Сотрудники</b><b>Найм</b></div>
+    <div class="rows">${D.team.map((t, i) => `<div class="row${i === 2 ? ' on' : ''}"><span><b>${t[0]}</b><br><small>${t[1]}</small></span><small class="v-${t[3]}">${t[2]}</small></div>`).join('')}</div>
+    <div class="prof"><div><h3>Алексей Орлов</h3><small class="v-dim">Потенциал высокий: дорастёт до ведущего</small></div>
+      <div class="steps"><span class="now">Джуниор</span><span>Мидл</span><span>Сеньор</span><span>Ведущий</span></div>
+      <div style="display:flex;justify-content:space-between"><span class="v-dim">Опыт до мидла</span><b>82 %</b></div>
+      <div style="display:flex;gap:10px"><button class="btn pri">Обучить за $15 тыс.</button><button class="btn">Уволить</button></div></div>
+  </section>`;
+  const tags = document.getElementById('tags');
+  const host = document.getElementById('scene');
+  mountLab(host, { ...OFFICE, base }, (at) => {
+    const r = host.getBoundingClientRect();
+    placeTags(tags, Object.fromEntries(Object.entries(at).map(([kk, p]) => [kk, { x: p.x + r.left, y: p.y + r.top }])));
+  });
+}
+</script>
+</body>
+</html>

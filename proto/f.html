@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант Е: Пиксели</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap" rel="stylesheet">
+<style>
+/* Вариант Е «Пиксели»: уютные 16-битные менюшки (дерево и пергамент), пиксельный шрифт, углы со ступенькой.
+   Сама лаборатория рисуется втрое мельче и растягивается без сглаживания - тоже пиксельная. */
+:root {
+  --bg: #3a2b25; --panel: #f3d39c; --panel-2: #e9bf7c; --edge: #6b3a22; --edge-2: #b8743f; --ink: #3b2416; --dim: #7d5a3c;
+  --green: #5a9e3a; --green-d: #3d6e27; --red: #c0442e; --blue: #3a6fb0; --purple: #7d4fa8; --gold: #e8b52f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 500 17px/1.25 Tiny5, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
+.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; stroke-linejoin: miter; flex: none; }
+#scene { position: fixed; inset: 60px 330px 96px 0; }
+/* Панель: толстая тёмная рамка, светлая внутренняя кайма, углы срезаны ступенькой. */
+.px { background: var(--panel); border: 4px solid var(--edge); box-shadow: inset 0 0 0 3px var(--panel-2), 0 4px 0 #24180f;
+  clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px)); }
+.pb { height: 14px; background: #c9a06a; border: 3px solid var(--edge); }
+.pb i { display: block; height: 100%; }
+
+.bar { position: fixed; top: 0; left: 0; right: 0; height: 56px; padding: 0 12px; display: flex; align-items: center; gap: 12px; background: var(--edge); color: #f6e6c4; z-index: 5; }
+.bar b { font-weight: 700; font-size: 22px; color: var(--gold); }
+.bar .cell { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; background: #4f2a18; }
+.bar .bad { color: #ff9b84; }
+.bar .sp { display: flex; gap: 4px; }
+.bar .sp span { width: 40px; height: 40px; display: grid; place-items: center; background: #4f2a18; color: #c9a87a; }
+.bar .sp span.on { background: var(--gold); color: var(--ink); }
+.bar .r { margin-left: auto; }
+
+.side { position: fixed; top: 72px; right: 14px; bottom: 110px; width: 304px; display: flex; flex-direction: column; gap: 14px; z-index: 5; }
+.side .px { padding: 14px 16px; }
+.side h3 { margin: 0 0 8px; font-size: 21px; font-weight: 700; }
+.lane { display: flex; justify-content: space-between; padding: 4px 0; }
+.lane.me { color: var(--green-d); font-weight: 700; }
+.goal { padding: 5px 0; }
+.goal div { display: flex; justify-content: space-between; gap: 8px; }
+.goal em { font-style: normal; color: var(--green-d); }
+.goal .pb { margin-top: 4px; height: 12px; }
+
+.dock { position: fixed; left: 14px; right: 14px; bottom: 12px; height: 76px; display: flex; align-items: center; gap: 6px; padding: 0 12px; z-index: 5; }
+.dock a { position: relative; flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 14px; color: var(--ink); background: var(--panel-2); border: 3px solid var(--edge-2); }
+.dock a.on { background: var(--gold); border-color: var(--edge); }
+.dock a .n { position: absolute; top: -10px; right: 6px; padding: 0 6px; background: var(--red); color: #fff; border: 3px solid var(--edge); font-size: 13px; }
+
+.tag { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 10px)); padding: 6px 12px; white-space: nowrap; }
+.tag small { display: block; font-size: 13px; color: var(--dim); }
+.tag b { font-weight: 700; }
+
+.win { position: fixed; z-index: 6; left: 30px; top: 80px; width: 720px; height: 560px; padding: 0; display: flex; flex-direction: column; }
+.win-h { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--edge); color: #f6e6c4; }
+.win-h h2 { margin: 0; font-size: 26px; color: var(--gold); }
+.win-h .x { margin-left: auto; width: 34px; height: 34px; display: grid; place-items: center; background: var(--red); color: #fff; }
+.tabs { display: flex; gap: 6px; padding: 12px 16px 0; }
+.tabs b { padding: 6px 14px; background: var(--panel-2); border: 3px solid var(--edge-2); border-bottom: none; font-weight: 600; }
+.tabs b.on { background: #fbe6bd; border-color: var(--edge); }
+.win-b { flex: 1; display: grid; grid-template-columns: 250px 1fr; gap: 14px; padding: 0 16px 16px; min-height: 0; border-top: 3px solid var(--edge); margin: 0 16px; padding: 14px 0 16px; }
+.row { padding: 8px 10px; margin-bottom: 6px; background: #fbe6bd; border: 3px solid var(--edge-2); }
+.row.on { background: var(--gold); border-color: var(--edge); }
+.row small { display: block; font-size: 14px; }
+.v-good { color: var(--green-d); } .v-warn { color: #a3451f; } .v-dim { color: var(--dim); } .v-mid { color: var(--ink); }
+.prof { background: #fbe6bd; border: 3px solid var(--edge-2); padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.prof h3 { margin: 0; font-size: 26px; }
+.lad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.lad span { padding: 8px 4px; text-align: center; background: var(--panel-2); border: 3px solid var(--edge-2); }
+.lad span.now { background: var(--green); color: #fff; border-color: var(--green-d); }
+.lad span.no { background: transparent; border-style: dashed; color: var(--dim); }
+.btn { height: 46px; padding: 0 18px; font: 600 18px Tiny5; border: 3px solid var(--edge); background: var(--panel-2); color: var(--ink); box-shadow: inset 0 -5px 0 var(--edge-2); }
+.btn.pri { background: var(--green); color: #fff; box-shadow: inset 0 -5px 0 var(--green-d); }
+
+.menu { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: center; padding-left: 80px; gap: 12px; width: 520px; }
+.logo { position: relative; font-size: 72px; font-weight: 700; line-height: 0.95; color: var(--gold); margin-bottom: 26px; }
+.logo .sh { position: absolute; left: 6px; top: 6px; color: #24180f; z-index: -1; }
+.menu .btn { width: 340px; height: 56px; text-align: left; display: flex; align-items: center; gap: 12px; font-size: 22px; }
+body.is-menu #scene { inset: 0 0 0 460px; }
+body.nowin .win { display: none; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script type="module">
+import { SPRITE, icon, DATA as D } from './icons.ts';
+import { mountLab, placeTags, OFFICE, view } from './scene.ts';
+document.body.insertAdjacentHTML('afterbegin', SPRITE);
+if (new URLSearchParams(location.search).get('w') === '0') document.body.classList.add('nowin');
+const ui = document.getElementById('ui');
+const base = '#5a3a28';
+const PIX = 3;
+if (view === 'menu') {
+  document.body.classList.add('is-menu');
+  ui.innerHTML = `<div class="menu"><div class="logo"><span class="sh">AI Lab<br>Tycoon</span>AI Lab<br>Tycoon</div>
+    <button class="btn pri">${icon('play')}Продолжить</button>
+    <button class="btn">${icon('plus')}Новая игра</button>
+    <button class="btn">${icon('folder')}Загрузить</button>
+    <button class="btn">${icon('gear')}Настройки</button>
+    <button class="btn">${icon('exit')}Выход</button></div>`;
+  mountLab(document.getElementById('scene'), { ...OFFICE, base }, undefined, PIX);
+} else {
+  ui.innerHTML = `
+  <header class="bar"><b>${D.lab}</b><span class="cell">${D.stage}</span>
+    <span class="cell">${icon('coins')}${D.money} <span class="bad">${D.rate}</span></span>
+    <span class="cell">${icon('cal')}${D.date}</span>
+    <span class="sp"><span>${icon('pause')}</span><span class="on">${icon('play')}</span><span>${icon('ff')}</span></span>
+    <span class="cell r">Репутация ${D.rep}</span><span class="cell">Шумиха ${D.hype}</span></header>
+  <aside class="side">
+    <div class="px"><h3>Арена</h3>${D.race.map((r, i) => `<div class="lane${r[3] ? ' me' : ''}"><span>${i + 1}. ${r[0]}</span><span>${r[2]}</span></div>`).join('')}</div>
+    <div class="px"><h3>Цели 2018</h3>${D.goals.map((g) => `<div class="goal"><div><span>${g[0]}</span><em>${g[1]}</em></div><div class="pb"><i style="width:${g[2]}%;background:${g[2] >= 100 ? 'var(--green)' : 'var(--gold)'}"></i></div></div>`).join('')}</div>
+  </aside>
+  <nav class="px dock">${D.sections.map(([ic, t, n]) => `<a class="${t === 'Команда' ? 'on' : ''}">${icon(ic)}${t}${n ? `<span class="n">${n}</span>` : ''}</a>`).join('')}</nav>
+  <div id="tags">
+    <div class="px tag" data-at="servers"><small>Серверная</small><b>24 H100e</b></div>
+    <div class="px tag" data-at="research"><small>Исследование</small><b>23 %</b></div>
+    <div class="px tag" data-at="training"><small>Обучение</small><b>Бот-8 · 64 %</b></div>
+    <div class="px tag" data-at="showcase"><small>Витрина</small><b>1-е место</b></div>
+  </div>
+  <section class="px win">
+    <div class="win-h">${icon('users')}<h2>Команда</h2><span>4 из 12 мест</span><span class="x">${icon('x')}</span></div>
+    <div class="tabs"><b class="on">Сотрудники 4</b><b>Найм 4</b></div>
+    <div class="win-b">
+      <div>${D.team.map((t, i) => `<div class="row${i === 2 ? ' on' : ''}">${t[0]}<small class="v-${t[3]}">${t[2]}</small></div>`).join('')}</div>
+      <div class="prof">
+        <div><h3>Алексей Орлов</h3><span class="v-dim">Джуниор, исследования · потенциал высокий</span></div>
+        <div class="lad"><span class="now">Джуниор</span><span>Мидл</span><span>Сеньор</span><span>Ведущий</span></div>
+        <div><div style="display:flex;justify-content:space-between"><span>Опыт до мидла</span><b>82 %</b></div><div class="pb" style="height:20px;margin-top:4px"><i style="width:82%;background:var(--green)"></i></div></div>
+        <div style="display:flex;gap:10px;margin-top:auto"><button class="btn pri">Обучить за $15 тыс.</button><button class="btn">Уволить</button></div>
+      </div>
+    </div>
+  </section>`;
+  const tags = document.getElementById('tags');
+  const host = document.getElementById('scene');
+  mountLab(host, { ...OFFICE, base }, (at) => {
+    const r = host.getBoundingClientRect();
+    placeTags(tags, Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { x: p.x + r.left, y: p.y + r.top }])));
+  }, PIX);
+}
+</script>
+</body>
+</html>

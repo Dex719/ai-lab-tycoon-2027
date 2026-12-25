@@ -1,0 +1,172 @@
+/* Дизайн-система «Студия-тайкун». Сгенерировано style_tiles.py. Все экраны — только на этих токенах. */
+:root{
+  --bg: #170e13;
+  --surface: #20161b;
+  --surface-2: #2a1f24;
+  --border: #44363c;
+  --border-strong: #68656f;
+  --text: #eeeef0;
+  --text-2: #b5b2bc;
+  --accent: #f892c4;
+  --accent-hover: #fea4cf;
+  --on-accent: #121113;
+  --accent-text: #fb9ac9;
+  --accent-soft: #451f32;
+  --focus: #fb9ac9;
+  --success: #3dd68c;
+  --success-soft: #132d21;
+  --warning: #ffca16;
+  --warning-soft: #302008;
+  --danger: #ff9592;
+  --danger-soft: #3b1219;
+  --font-display: "Exo 2", system-ui, sans-serif;
+  --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 700; --body-weight: 500;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.1875rem;
+  --fs-h3: 1.4375rem;
+  --fs-h2: 1.8125rem;
+  --fs-h1: 2.3125rem;
+  --fs-display: 2.25rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --control-h: 40px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px;
+  --r-btn: 999px;
+  --shadow-card: 4px 4px 0 var(--text); --shadow-pop: 6px 6px 0 var(--text);
+  --border-w: 2px; --border-card: var(--text); --border-ctrl: var(--text);
+  --dur: 320ms;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+  --bg: #fef7fa;
+  --surface: #ffffff;
+  --surface-2: #fcebf2;
+  --border: #e8d3dc;
+  --border-strong: #8e8c99;
+  --text: #211f26;
+  --text-2: #65636d;
+  --accent: #bc4b87;
+  --accent-hover: #ab3b79;
+  --on-accent: #ffffff;
+  --accent-text: #b2417e;
+  --accent-soft: #feeaf2;
+  --focus: #b2417e;
+  --success: #127a50;
+  --success-soft: #e6f6eb;
+  --warning: #a25f05;
+  --warning-soft: #fff7c2;
+  --danger: #ca282e;
+  --danger-soft: #feebec;
+  --font-display: "Exo 2", system-ui, sans-serif;
+  --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 700; --body-weight: 500;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.1875rem;
+  --fs-h3: 1.4375rem;
+  --fs-h2: 1.8125rem;
+  --fs-h1: 2.3125rem;
+  --fs-display: 2.25rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --control-h: 40px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px;
+  --r-btn: 999px;
+  --shadow-card: 4px 4px 0 var(--text); --shadow-pop: 6px 6px 0 var(--text);
+  --border-w: 2px; --border-card: var(--text); --border-ctrl: var(--text);
+  --dur: 320ms;
+  color-scheme: light;
+  }
+}
+:root[data-theme="light"]{
+  --bg: #fef7fa;
+  --surface: #ffffff;
+  --surface-2: #fcebf2;
+  --border: #e8d3dc;
+  --border-strong: #8e8c99;
+  --text: #211f26;
+  --text-2: #65636d;
+  --accent: #bc4b87;
+  --accent-hover: #ab3b79;
+  --on-accent: #ffffff;
+  --accent-text: #b2417e;
+  --accent-soft: #feeaf2;
+  --focus: #b2417e;
+  --success: #127a50;
+  --success-soft: #e6f6eb;
+  --warning: #a25f05;
+  --warning-soft: #fff7c2;
+  --danger: #ca282e;
+  --danger-soft: #feebec;
+  --font-display: "Exo 2", system-ui, sans-serif;
+  --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 700; --body-weight: 500;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.1875rem;
+  --fs-h3: 1.4375rem;
+  --fs-h2: 1.8125rem;
+  --fs-h1: 2.3125rem;
+  --fs-display: 2.25rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --control-h: 40px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px;
+  --r-btn: 999px;
+  --shadow-card: 4px 4px 0 var(--text); --shadow-pop: 6px 6px 0 var(--text);
+  --border-w: 2px; --border-card: var(--text); --border-ctrl: var(--text);
+  --dur: 320ms;
+  color-scheme: light;
+}
+
+
+body{ background: var(--bg); color: var(--text); font-family: var(--font-body); font-weight: var(--body-weight); font-size: var(--fs-base); line-height: var(--lh-body); }
+h1,h2,h3,.display{ font-family: var(--font-display); font-weight: var(--display-weight); line-height: var(--lh-heading); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.btn{ display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-h); padding: 0 var(--space-5);
+  border-radius: var(--r-btn); font: 600 var(--fs-base)/1 var(--font-body); border: var(--border-w) solid transparent; cursor: pointer; transition: background-color var(--dur), border-color var(--dur), color var(--dur); }
+.btn:active{ transform: scale(.97); }
+.btn-primary{ background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn-primary:hover{ background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-secondary{ background: var(--surface); color: var(--text); border: max(1px, var(--border-w)) solid var(--border-ctrl); }
+.btn-secondary:hover{ background: var(--surface-2); }
+.btn-ghost{ background: transparent; color: var(--accent-text); padding: 0 var(--space-3); }
+.btn-ghost:hover{ background: var(--accent-soft); }
+.card{ background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); border: var(--border-w) solid var(--border-card); padding: var(--space-5); }
+.input{ width: 100%; min-height: var(--control-h); padding: 0 var(--space-3); border-radius: var(--r-md); border: max(1px, var(--border-w)) solid var(--border-ctrl);
+  background: var(--surface); color: var(--text); font: var(--fs-base) var(--font-body); }
+.input:focus-visible, .btn:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+.badge{ display: inline-flex; align-items: center; gap: 4px; padding: 2px var(--space-2); border-radius: var(--r-sm); font: 600 var(--fs-sm)/1.4 var(--font-body); white-space: nowrap; }
+.badge.ok{ color: var(--success); background: var(--success-soft); } .badge.warn{ color: var(--warning); background: var(--warning-soft); }
+.badge.err{ color: var(--danger); background: var(--danger-soft); } .badge.acc{ color: var(--accent-text); background: var(--accent-soft); }
+.num{ font-variant-numeric: tabular-nums; }
+body[data-field="filled"] .input{ background: var(--surface-2); border-color: transparent; border-bottom-color: var(--border-ctrl); border-radius: var(--r-md) var(--r-md) 0 0; }
+body[data-field="underline"] .input{ background: transparent; border-width: 0 0 max(1px, var(--border-w)); border-radius: 0; padding-inline: 0; }
+body[data-field="pill"] .input{ border-radius: 999px; padding-inline: var(--space-4); }
+body[data-btn="chamfer"] .btn, body[data-btn="chamfer"] .card{ clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }

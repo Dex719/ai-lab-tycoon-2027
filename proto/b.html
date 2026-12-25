@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вариант Б: Диспетчерская</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Вариант Б «Диспетчерская»: тёмный графит, острые углы, тонкие линии, плотные данные. Панели прибиты к краям
+   экрана, как в пульте: слева разделы, справа сводка таблицами, снизу лента новостей. Один акцент - янтарь. */
+:root {
+  --bg: #1b1d21; --panel: #131518; --panel-2: #1f2226; --line: #2e3238; --text: #e7e9ec; --dim: #8d939b;
+  --acc: #f0a52a; --good: #5cc283; --bad: #ff6b5b; --blue: #5b9dff; --purple: #a38cff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: 500 14px/1.35 Barlow, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.c { font-family: 'Barlow Condensed', Barlow, sans-serif; }
+#scene { position: fixed; top: 44px; left: 760px; right: 340px; bottom: 32px; }
+
+.status { position: fixed; top: 0; left: 0; right: 0; height: 44px; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; align-items: stretch; z-index: 5; }
+.status > div { display: flex; align-items: center; gap: 10px; padding: 0 18px; border-right: 1px solid var(--line); white-space: nowrap; }
+.status .lab { width: 200px; font: 700 20px 'Barlow Condensed'; }
+.status .lab small { font: 500 13px Barlow; color: var(--dim); }
+.status .v { font: 600 20px 'Barlow Condensed'; }
+.status small { color: var(--dim); }
+.status .bad { color: var(--bad); }
+.status .sp { gap: 0; padding: 0; }
+.status .sp b { width: 40px; height: 100%; display: grid; place-items: center; color: var(--dim); border-left: 1px solid var(--line); }
+.status .sp b.on { color: var(--panel); background: var(--acc); }
+.status .grow { flex: 1; border-right: none; }
+.status .place { color: var(--acc); }
+
+.rail { position: fixed; top: 44px; left: 0; bottom: 32px; width: 200px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 5; }
+.rail a { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px; color: var(--text); border-left: 3px solid transparent; }
+.rail a:hover { background: var(--panel-2); }
+.rail a.on { background: var(--panel-2); border-left-color: var(--acc); }
+.rail a .n { margin-left: auto; font: 600 14px 'Barlow Condensed'; color: var(--panel); background: var(--acc); padding: 0 6px; }
+.rail .sep { height: 1px; background: var(--line); margin: 8px 0; }
+.rail .end { margin-top: auto; border-top: 1px solid var(--line); }
+.rail .end a { color: var(--dim); }
+
+.side { position: fixed; top: 44px; right: 0; bottom: 32px; width: 340px; background: var(--panel); border-left: 1px solid var(--line); overflow: hidden; z-index: 5; }
+.side section { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.side h3 { margin: 0 0 8px; font: 600 15px 'Barlow Condensed'; color: var(--dim); display: flex; }
+.side h3 span { margin-left: auto; color: var(--text); }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 5px 0; border-top: 1px solid var(--line); }
+td:last-child { text-align: right; font: 600 16px 'Barlow Condensed'; }
+tr.me td { color: var(--acc); }
+td small { color: var(--dim); margin-left: 6px; }
+.goal { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; padding: 5px 0; align-items: start; }
+.goal .ok { color: var(--good); }
+.goal em { font-style: normal; color: var(--good); font: 600 15px 'Barlow Condensed'; }
+.proj { padding: 6px 0; }
+.proj div { display: flex; justify-content: space-between; }
+.proj small { color: var(--dim); }
+.bar { height: 3px; margin-top: 5px; background: var(--line); }
+.bar i { display: block; height: 100%; }
+
+.ticker { position: fixed; left: 0; right: 0; bottom: 0; height: 32px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; z-index: 5; font-size: 13px; }
+.ticker span { padding: 0 16px; border-right: 1px solid var(--line); white-space: nowrap; color: var(--dim); }
+.ticker b { color: var(--text); font-weight: 600; }
+.ticker .r b { color: var(--bad); }
+
+.tag { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 8px)); padding: 5px 10px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--acc); white-space: nowrap; }
+.tag small { color: var(--dim); margin-right: 8px; }
+.tag b { font: 600 15px 'Barlow Condensed'; }
+
+/* Окно - панель, пристыкованная к краю зала: острые углы, заголовок с янтарной чертой, таблица вместо карточек. */
+.win { position: fixed; z-index: 6; left: 200px; top: 44px; width: 560px; bottom: 32px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.win-h { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 2px solid var(--acc); font: 700 20px 'Barlow Condensed'; }
+.win-h small { font: 500 13px Barlow; color: var(--dim); }
+.win-h .x { margin-left: auto; color: var(--dim); }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tabs b { padding: 10px 16px; font-weight: 600; color: var(--dim); border-bottom: 2px solid transparent; }
+.tabs b.on { color: var(--text); border-bottom-color: var(--text); }
+.grid { display: grid; grid-template-columns: 1.1fr 1.2fr 120px 56px; font-size: 13px; }
+.grid > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grid > * { padding: 9px 16px; border-bottom: 1px solid var(--line); }
+.grid .h { color: var(--dim); font-size: 12px; padding-top: 8px; padding-bottom: 6px; }
+.grid .on { background: var(--panel-2); }
+.v-good { color: var(--good); } .v-warn { color: var(--acc); } .v-dim { color: var(--dim); }
+.detail { padding: 16px; display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--line); margin-top: auto; }
+.detail h3 { margin: 0; font: 700 24px 'Barlow Condensed'; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); }
+.seg span { padding: 8px 10px; border-right: 1px solid var(--line); color: var(--dim); }
+.seg span:last-child { border-right: none; }
+.seg span.now { background: var(--acc); color: var(--panel); font-weight: 600; }
+.seg span.no { color: #4c5158; }
+.btn { height: 36px; padding: 0 16px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: 600 14px Barlow; }
+.btn.pri { background: var(--acc); border-color: var(--acc); color: var(--panel); }
+
+/* Главное меню: слева чёрная колонка со списком и клавишами, справа зал. */
+.menu { position: fixed; inset: 0 auto 0 0; width: 420px; z-index: 7; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 56px 0 24px; }
+.menu h1 { margin: 0 40px; font: 700 52px/0.95 'Barlow Condensed'; }
+.menu p { margin: 10px 40px 40px; color: var(--dim); }
+.menu a { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 40px 0 37px; border-left: 3px solid transparent; font: 600 22px 'Barlow Condensed'; color: var(--text); }
+.menu a.on { border-left-color: var(--acc); background: var(--panel-2); }
+.menu a small { margin-left: auto; font: 500 12px Barlow; color: var(--dim); border: 1px solid var(--line); padding: 1px 6px; }
+.menu a .sub { font: 500 13px Barlow; color: var(--dim); }
+.menu .ver { margin: auto 40px 0; color: var(--dim); font-size: 12px; }
+body.is-menu #scene { inset: 0 0 0 420px; }
+body.nowin .win { display: none; }
+body.nowin #scene { left: 200px; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script type="module">
+import { SPRITE, icon, DATA as D } from './icons.ts';
+import { mountLab, placeTags, OFFICE, view } from './scene.ts';
+document.body.insertAdjacentHTML('afterbegin', SPRITE);
+if (new URLSearchParams(location.search).get('w') === '0') document.body.classList.add('nowin');
+const ui = document.getElementById('ui');
+const base = '#25282d';
+if (view === 'menu') {
+  document.body.classList.add('is-menu');
+  ui.innerHTML = `<nav class="menu"><h1>AI Lab<br>Tycoon</h1><p>2017 - 2024. Одна лаборатория против гигантов.</p>
+    <a class="on">${icon('play')}Продолжить <span class="sub">${D.lab}, ${D.date}</span><small>Enter</small></a>
+    <a>${icon('plus')}Новая игра<small>N</small></a>
+    <a>${icon('folder')}Загрузить<small>L</small></a>
+    <a>${icon('gear')}Настройки<small>S</small></a>
+    <a>${icon('exit')}Выход<small>Esc</small></a>
+    <div class="ver">Версия 0.9</div></nav>`;
+  mountLab(document.getElementById('scene'), { ...OFFICE, base });
+} else {
+  ui.innerHTML = `
+  <header class="status">
+    <div class="lab">${D.lab}&nbsp;<small>${D.stage}</small></div>
+    <div><span class="v">${D.money}</span><small class="bad">${D.rate}</small><small>${D.runway}</small></div>
+    <div class="sp"><b>${icon('pause')}</b><b class="on">${icon('play')}</b><b>${icon('ff')}</b></div>
+    <div><span class="v">${D.date}</span></div>
+    <div class="grow"></div>
+    <div><small>Доля</small><span class="v">${D.share}</span></div>
+    <div><small>Репутация</small><span class="v">${D.rep}</span></div>
+    <div><small>Шумиха</small><span class="v">${D.hype}</span></div>
+    <div><small>Арена</small><span class="v place">1-е · 1096</span></div>
+  </header>
+  <nav class="rail">${D.sections.map(([ic, t, n], i) => `${i === 4 || i === 7 ? '<div class="sep"></div>' : ''}<a class="${t === 'Команда' ? 'on' : ''}">${icon(ic)}${t}${n ? `<span class="n">${n}</span>` : ''}</a>`).join('')}
+    <div class="end"><a>${icon('folder')}Сохранить</a><a>${icon('gear')}Настройки</a></div></nav>
+  <aside class="side">
+    <section><h3>Арена<span>Эло</span></h3><table>${D.race.map((r, i) => `<tr class="${r[3] ? 'me' : ''}"><td>${i + 1}. ${r[0]}<small>${r[1]}</small></td><td>${r[2]}</td></tr>`).join('')}</table></section>
+    <section><h3>Цели 2018<span>2 из 3</span></h3>${D.goals.map((g) => `<div class="goal"><span class="${g[2] >= 100 ? 'ok' : 'v-dim'}">${icon(g[2] >= 100 ? 'check' : 'plus')}</span><span>${g[0]}</span><em>${g[1]}</em></div>`).join('')}</section>
+    <section><h3>Проекты<span>3</span></h3>
+      <div class="proj"><div><span>Обучение: Бот-8</span><small>64 %, 9 дн.</small></div><div class="bar"><i style="width:64%;background:var(--blue)"></i></div></div>
+      <div class="proj"><div><span>Законы масштабирования</span><small>23 %, 287 дн.</small></div><div class="bar"><i style="width:23%;background:var(--purple)"></i></div></div>
+      <div class="proj"><div><span>Контракт: «Золотой берег»</span><small>$30 тыс.</small></div><div class="bar"><i style="width:48%;background:var(--acc)"></i></div></div>
+    </section>
+  </aside>
+  <footer class="ticker"><span class="r"><b>OpenBrain</b> выпустила GTP-1: 1089 Эло</span><span><b>Банк «Северный»</b> оплатил заказ: +$40 тыс.</span><span>Аренда P100 подешевела на 8 %</span><span><b>Анна Ершова</b> выросла до мидла</span></footer>
+  <div id="tags">
+    <div class="tag" data-at="servers"><small>Серверная</small><b>24 H100e</b></div>
+    <div class="tag" data-at="research"><small>Исследование</small><b>23 %</b></div>
+    <div class="tag" data-at="training"><small>Бот-8</small><b>64 %</b></div>
+    <div class="tag" data-at="showcase"><small>Витрина</small><b>1-е место</b></div>
+  </div>
+  <section class="win">
+    <div class="win-h">Команда <small>4 из 12 мест · $36 тыс. в месяц</small><span class="x">${icon('x')}</span></div>
+    <div class="tabs"><b class="on">Сотрудники 4</b><b>Найм 4</b></div>
+    <div class="grid"><span class="h">Сотрудник</span><span class="h">Роль</span><span class="h">Рост</span><span class="h">Опыт</span>
+      ${D.team.map((t, i) => `<span class="${i === 2 ? 'on' : ''}">${t[0]}</span><span class="v-dim ${i === 2 ? 'on' : ''}">${t[1]}</span><span class="v-${t[3] === 'mid' ? 'dim' : t[3]} ${i === 2 ? 'on' : ''}">${t[2]}</span><span class="c ${i === 2 ? 'on' : ''}">${t[4]} %</span>`).join('')}
+    </div>
+    <div class="detail"><h3>Алексей Орлов <small class="v-dim" style="font:500 14px Barlow">потенциал высокий</small></h3>
+      <div class="seg"><span class="now">Джуниор</span><span>Мидл</span><span>Сеньор</span><span>Ведущий</span></div>
+      <div><div style="display:flex;justify-content:space-between"><span class="v-dim">Опыт до мидла</span><b class="c" style="font-size:18px">82 %</b></div><div class="bar" style="height:6px"><i style="width:82%;background:var(--acc)"></i></div></div>
+      <div style="display:flex;gap:8px"><button class="btn pri">Обучить за $15 тыс.</button><button class="btn">Уволить</button></div>
+    </div>
+  </section>`;
+  const tags = document.getElementById('tags');
+  const host = document.getElementById('scene');
+  mountLab(host, { ...OFFICE, base }, (at) => {
+    const r = host.getBoundingClientRect();
+    placeTags(tags, Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { x: p.x + r.left, y: p.y + r.top }])));
+  });
+}
+</script>
+</body>
+</html>

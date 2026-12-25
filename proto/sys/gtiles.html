@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Варианты стиля</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&display=swap">
+<style>
+
+*{ box-sizing: border-box; }
+body{ margin: 0; background: #ededea; color: #1f1f1c; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 32px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+.page-h{ max-width: 1560px; margin: 0 auto 24px; } .page-h h1{ margin: 0 0 6px; font-size: 26px; } .page-h p{ margin: 0; color: #5d5d58; max-width: 80ch; }
+.tiles{ max-width: 1560px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 20px; align-items: start; }
+.tile{ container-type: inline-size; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 12px 40px -18px rgb(0 0 0 / .3); }
+.tile-label{ display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 18px; background: #1f1f1c; color: #f4f4f0; font: 600 14px system-ui, sans-serif; }
+.tile-label > b{ flex: none; font-weight: 600; }
+.tile-label span{ font-weight: 400; color: #b9b9b2; font-size: 13px; text-align: right; }
+.tile .in{ padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); }
+.tile nav{ display: flex; align-items: center; gap: var(--space-4); font-size: var(--fs-sm); color: var(--text-2); }
+.tile .logo{ display: flex; align-items: center; gap: var(--space-2); font: var(--display-weight) var(--fs-lg) var(--font-display); color: var(--text); margin-right: auto; }
+.tile .logo i{ width: 28px; height: 28px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-style: normal; font-size: 14px; }
+.tile .eyebrow{ font: 600 var(--fs-sm) var(--font-body); color: var(--accent-text); text-transform: uppercase; letter-spacing: .08em; margin-bottom: var(--space-2); }
+.tile .display{ font-size: min(var(--fs-display), 12cqi); }
+.tile p.lead{ margin: 0; color: var(--text-2); font-size: var(--fs-lg); max-width: 46ch; }
+.tile .row{ display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.tile .kpi{ display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-3); }
+.tile .kpi .v{ font: var(--display-weight) min(var(--fs-h1), 8.5cqi)/1 var(--font-display); white-space: nowrap; }
+.tile .kpi small{ display: block; color: var(--text-2); font-size: var(--fs-sm); margin-bottom: var(--space-1); }
+.tile .bars{ display: flex; align-items: flex-end; gap: 6px; height: 56px; margin-top: var(--space-4); }
+.tile .bars i{ flex: 1; background: var(--surface-2); border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.tile .bars i.a{ background: var(--accent); }
+.tile label.f{ display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--fs-sm); font-weight: 600; }
+.tile .icons{ display: flex; gap: var(--space-3); color: var(--text-2); }
+.tile .sw{ display: flex; height: 22px; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--border); }
+.tile .sw i{ flex: 1; }
+.tile .ladder{ display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; color: var(--text); font-family: var(--font-display); border-top: 1px solid var(--border); padding-top: var(--space-3); }
+.tile .ladder span{ line-height: 1; } .tile .ladder em{ font: 11px system-ui, sans-serif; font-style: normal; color: var(--text-2); display: block; margin-top: 4px; }
+.tile dl{ margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); font-family: system-ui, sans-serif; }
+.tile dt{ color: var(--text); font-weight: 600; }
+.tile dd{ margin: 0; } .tile dd b{ color: var(--text); font-weight: 600; }
+.tile .sig{ font-size: 13px; color: var(--text-2); border-top: 1px solid var(--border); padding-top: var(--space-3); font-family: system-ui, sans-serif; }
+
+.ds{ background: var(--bg); color: var(--text); font-family: var(--font-body); font-weight: var(--body-weight); font-size: var(--fs-base); line-height: var(--lh-body); }
+.ds h1,.ds h2,.ds h3,.ds .display{ font-family: var(--font-display); font-weight: var(--display-weight); line-height: var(--lh-heading); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.ds .btn{ display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-h); padding: 0 var(--space-5);
+  border-radius: var(--r-btn); font: 600 var(--fs-base)/1 var(--font-body); border: var(--border-w) solid transparent; cursor: pointer; transition: background-color var(--dur), border-color var(--dur), color var(--dur); }
+.ds .btn:active{ transform: scale(.97); }
+.ds .btn-primary{ background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ds .btn-primary:hover{ background: var(--accent-hover); border-color: var(--accent-hover); }
+.ds .btn-secondary{ background: var(--surface); color: var(--text); border: max(1px, var(--border-w)) solid var(--border-ctrl); }
+.ds .btn-secondary:hover{ background: var(--surface-2); }
+.ds .btn-ghost{ background: transparent; color: var(--accent-text); padding: 0 var(--space-3); }
+.ds .btn-ghost:hover{ background: var(--accent-soft); }
+.ds .card{ background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); border: var(--border-w) solid var(--border-card); padding: var(--space-5); }
+.ds .input{ width: 100%; min-height: var(--control-h); padding: 0 var(--space-3); border-radius: var(--r-md); border: max(1px, var(--border-w)) solid var(--border-ctrl);
+  background: var(--surface); color: var(--text); font: var(--fs-base) var(--font-body); }
+.ds .input:focus-visible, .ds .btn:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+.ds .badge{ display: inline-flex; align-items: center; gap: 4px; padding: 2px var(--space-2); border-radius: var(--r-sm); font: 600 var(--fs-sm)/1.4 var(--font-body); white-space: nowrap; }
+.ds .badge.ok{ color: var(--success); background: var(--success-soft); } .ds .badge.warn{ color: var(--warning); background: var(--warning-soft); }
+.ds .badge.err{ color: var(--danger); background: var(--danger-soft); } .ds .badge.acc{ color: var(--accent-text); background: var(--accent-soft); }
+.ds .num{ font-variant-numeric: tabular-nums; }
+.ds[data-field="filled"] .input{ background: var(--surface-2); border-color: transparent; border-bottom-color: var(--border-ctrl); border-radius: var(--r-md) var(--r-md) 0 0; }
+.ds[data-field="underline"] .input{ background: transparent; border-width: 0 0 max(1px, var(--border-w)); border-radius: 0; padding-inline: 0; }
+.ds[data-field="pill"] .input{ border-radius: 999px; padding-inline: var(--space-4); }
+.ds[data-btn="chamfer"] .btn, .ds[data-btn="chamfer"] .card{ clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+
+.tile[data-k="g1"]{
+  --bg: #111110;
+  --surface: #191918;
+  --surface-2: #222221;
+  --border: #3a3a39;
+  --border-strong: #666666;
+  --text: #eeeeee;
+  --text-2: #b4b4b4;
+  --accent: #ddb04c;
+  --accent-hover: #eabd5a;
+  --on-accent: #111111;
+  --accent-text: #e1b75c;
+  --accent-soft: #3c2b02;
+  --focus: #e1b75c;
+  --success: #3dd68c;
+  --success-soft: #132d21;
+  --warning: #ffca16;
+  --warning-soft: #302008;
+  --danger: #ff9592;
+  --danger-soft: #3b1219;
+  --font-display: "Fira Sans Condensed", system-ui, sans-serif;
+  --font-body: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 600; --body-weight: 400;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.125rem;
+  --fs-h3: 1.375rem;
+  --fs-h2: 1.625rem;
+  --fs-h1: 1.9375rem;
+  --fs-display: 1.875rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --control-h: 32px;
+  --r-sm: 2px; --r-md: 3px; --r-lg: 4px;
+  --r-btn: 3px;
+  --shadow-card: none; --shadow-pop: 0 12px 32px -16px rgb(0 0 0 / .25);
+  --border-w: 1px; --border-card: var(--border); --border-ctrl: var(--border-strong);
+  --dur: 220ms;
+}
+.tile[data-k="g2"]{
+  --bg: #170e13;
+  --surface: #20161b;
+  --surface-2: #2a1f24;
+  --border: #44363c;
+  --border-strong: #68656f;
+  --text: #eeeef0;
+  --text-2: #b5b2bc;
+  --accent: #f892c4;
+  --accent-hover: #fea4cf;
+  --on-accent: #121113;
+  --accent-text: #fb9ac9;
+  --accent-soft: #451f32;
+  --focus: #fb9ac9;
+  --success: #3dd68c;
+  --success-soft: #132d21;
+  --warning: #ffca16;
+  --warning-soft: #302008;
+  --danger: #ff9592;
+  --danger-soft: #3b1219;
+  --font-display: "Exo 2", system-ui, sans-serif;
+  --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 700; --body-weight: 500;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.1875rem;
+  --fs-h3: 1.4375rem;
+  --fs-h2: 1.8125rem;
+  --fs-h1: 2.3125rem;
+  --fs-display: 2.25rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --control-h: 40px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px;
+  --r-btn: 999px;
+  --shadow-card: 4px 4px 0 var(--text); --shadow-pop: 6px 6px 0 var(--text);
+  --border-w: 2px; --border-card: var(--text); --border-ctrl: var(--text);
+  --dur: 320ms;
+}
+.tile[data-k="g3"]{
+  --bg: #10120e;
+  --surface: #171915;
+  --surface-2: #20221d;
+  --border: #383b34;
+  --border-strong: #616865;
+  --text: #eceeed;
+  --text-2: #adb5b2;
+  --accent: #a8c287;
+  --accent-hover: #b4cf94;
+  --on-accent: #101211;
+  --accent-text: #afc891;
+  --accent-soft: #28321c;
+  --focus: #afc891;
+  --success: #3dd68c;
+  --success-soft: #132d21;
+  --warning: #ffca16;
+  --warning-soft: #302008;
+  --danger: #ff9592;
+  --danger-soft: #3b1219;
+  --font-display: "Russo One", system-ui, sans-serif;
+  --font-body: "Play", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 400; --body-weight: 400;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.1875rem;
+  --fs-h3: 1.4375rem;
+  --fs-h2: 1.8125rem;
+  --fs-h1: 2.3125rem;
+  --fs-display: 2rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 56px;
+  --control-h: 36px;
+  --r-sm: 0px; --r-md: 0px; --r-lg: 0px;
+  --r-btn: 0px;
+  --shadow-card: none; --shadow-pop: 0 12px 32px -16px rgb(0 0 0 / .25);
+  --border-w: 1px; --border-card: var(--border); --border-ctrl: var(--border-strong);
+  --dur: 160ms;
+}
+</style></head>
+<body>
+<header class="page-h"><h1>Варианты стиля</h1><p>Каждый вариант выведен из брифа: у каждого решения указана причина. Выберите один или скажите, что взять из разных. После выбора система фиксируется, и все экраны строятся только на её токенах.</p></header>
+<main class="tiles">
+<section class="tile ds" data-k="g1" data-btn="rect" data-field="filled" aria-label="Вариант Студия-симулятор">
+  <div class="tile-label"><b>Студия-симулятор</b><span>игра-симулятор офиса, взросло, рабочая атмосфера — не сайт и не детское; ПК 1080p, тёмная, ориентир Software Inc.</span></div>
+  <div class="in">
+    <nav><span class="logo"><i>Н</i>Нейрон</span><span>Исследования</span><span>Команда</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg></nav>
+    <div><div class="eyebrow">Офис</div><h1 class="display">Команда</h1></div>
+    <p class="lead">4 из 12 мест, $36 тыс. в месяц.</p>
+    <div class="row"><button class="btn btn-primary" type="button">Обучить за $15 тыс.</button><button class="btn btn-secondary" type="button">Уволить</button><button class="btn btn-ghost" type="button">Найм</button></div>
+    <div class="card">
+      <div class="kpi"><div><small>Деньги</small><span class="v num">$2,6 млн</span></div><span class="badge ok">−$289 тыс./мес.</span></div>
+      <div class="bars" aria-hidden="true"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i class="a" style="height:92%"></i></div>
+    </div>
+    <label class="f">Количество карт<input class="input" value="24"></label>
+    <div class="row"><span class="badge ok">Растёт</span><span class="badge warn">Медленно</span><span class="badge err">Потолок</span><span class="badge acc">Можно повысить</span></div>
+    <div class="icons"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></div>
+    <div class="sw" aria-hidden="true"><i style="background:#111110" title="bg #111110"></i><i style="background:#222221" title="surface-2 #222221"></i><i style="background:#3a3a39" title="border #3a3a39"></i><i style="background:#b4b4b4" title="text-2 #b4b4b4"></i><i style="background:#eeeeee" title="text #eeeeee"></i><i style="background:#ddb04c" title="accent #ddb04c"></i><i style="background:#3c2b02" title="accent-soft #3c2b02"></i></div>
+    <div class="ladder" aria-hidden="true"><span style="font-size:15px">Аа<em>base 15</em></span><span style="font-size:18px">Аа<em>lg 18</em></span><span style="font-size:22px">Аа<em>h3 22</em></span><span style="font-size:26px">Аа<em>h2 26</em></span><span style="font-size:31px">Аа<em>h1 31</em></span><span style="font-size:30px">Аа<em>display 30</em></span></div>
+    <dl><dt>Шрифт</dt><dd><b>Fira Sans Condensed 600 / Fira Sans</b> — узкий гротеск в заголовках окон - экономит место в игровых окнах; Fira держит кириллицу и цифры в мелком</dd><dt>Размеры</dt><dd><b>база 15, ×1.2</b>: 12 · 15 · 18 · 22 · 26 · 31 · 30</dd><dt>Отступы</dt><dd><b>2 · 4 · 8 · 12 · 16 · 24 · 32 · 48</b>, контрол 32 — плотный игровой интерфейс: много окон и кнопок-значков</dd><dt>Форма</dt><dd><b>радиусы 2 / 3 / 4</b>, кнопка rect, поле filled, рамка 1 — окна как в движке игры: почти прямые углы, рамки и фаска</dd><dt>Цвет</dt><dd><b>H 85, C 0.15</b>, нейтрали gray, фон tinted, оттенок 0.05, тёмная, яркий акцент — тёплый жёлтый как свет офисных ламп и выделение в симуляторах строительства; на нейтральном графите сцена читается лучше всего</dd><dt>Глубина</dt><dd><b>flat</b> — сплошные полупрозрачные панели с фаской из светлой и тёмной линии, без мягких теней</dd><dt>Движение</dt><dd><b>Продуктовый: весь минимум слоя движения</b> — частые действия, окна открываются быстро</dd></dl>
+    <div class="sig">Фирменная деталь: Панели с фаской: светлая линия сверху, тёмная снизу, и жёлтая полоса активного окна</div>
+  </div>
+</section>
+<section class="tile ds" data-k="g2" data-btn="pill" data-field="filled" aria-label="Вариант Студия-тайкун">
+  <div class="tile-label"><b>Студия-тайкун</b><span>тайкун про студию, азарт и рост — не по-детски и не сайт; ПК 1080p, тёмная, ориентир Game Dev Tycoon</span></div>
+  <div class="in">
+    <nav><span class="logo"><i>Н</i>Нейрон</span><span>Исследования</span><span>Команда</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg></nav>
+    <div><div class="eyebrow">Офис</div><h1 class="display">Команда</h1></div>
+    <p class="lead">4 из 12 мест, $36 тыс. в месяц.</p>
+    <div class="row"><button class="btn btn-primary" type="button">Обучить за $15 тыс.</button><button class="btn btn-secondary" type="button">Уволить</button><button class="btn btn-ghost" type="button">Найм</button></div>
+    <div class="card">
+      <div class="kpi"><div><small>Деньги</small><span class="v num">$2,6 млн</span></div><span class="badge ok">−$289 тыс./мес.</span></div>
+      <div class="bars" aria-hidden="true"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i class="a" style="height:92%"></i></div>
+    </div>
+    <label class="f">Количество карт<input class="input" value="24"></label>
+    <div class="row"><span class="badge ok">Растёт</span><span class="badge warn">Медленно</span><span class="badge err">Потолок</span><span class="badge acc">Можно повысить</span></div>
+    <div class="icons"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></div>
+    <div class="sw" aria-hidden="true"><i style="background:#170e13" title="bg #170e13"></i><i style="background:#2a1f24" title="surface-2 #2a1f24"></i><i style="background:#44363c" title="border #44363c"></i><i style="background:#b5b2bc" title="text-2 #b5b2bc"></i><i style="background:#eeeef0" title="text #eeeef0"></i><i style="background:#f892c4" title="accent #f892c4"></i><i style="background:#451f32" title="accent-soft #451f32"></i></div>
+    <div class="ladder" aria-hidden="true"><span style="font-size:15px">Аа<em>base 15</em></span><span style="font-size:19px">Аа<em>lg 19</em></span><span style="font-size:23px">Аа<em>h3 23</em></span><span style="font-size:29px">Аа<em>h2 29</em></span><span style="font-size:37px">Аа<em>h1 37</em></span><span style="font-size:36px">Аа<em>display 36</em></span></div>
+    <dl><dt>Шрифт</dt><dd><b>Exo 2</b> — Exo 2 - игровой технологичный гротеск с полной кириллицей, читается как игра, а не как сайт</dd><dt>Размеры</dt><dd><b>база 15, ×1.25</b>: 12 · 15 · 19 · 23 · 29 · 37 · 36</dd><dt>Отступы</dt><dd><b>4 · 8 · 12 · 16 · 20 · 24 · 32 · 48</b>, контрол 40 — крупные круглые кнопки действий, средняя плотность</dd><dt>Форма</dt><dd><b>радиусы 8 / 12 / 20</b>, кнопка pill, поле filled, рамка 2 — мягкие игровые формы, круглые кнопки-значки как в тайкунах</dd><dt>Цвет</dt><dd><b>H 350, C 0.16</b>, нейтрали mauve, фон tinted, оттенок 0.5, тёмная — малиновый - развлечения и азарт выпуска, в стороне от синих и фиолетовых ИИ-продуктов; сливово-графитовые нейтрали дают вечерний тон</dd><dt>Глубина</dt><dd><b>hard</b> — панели с толстой тёмной рамкой и смещённой тенью - читаются поверх яркой сцены</dd><dt>Движение</dt><dd><b>Выразительный: крупные сдвиги, частицы, зум</b> — события выпуска и найма - праздник, но коротко</dd></dl>
+    <div class="sig">Фирменная деталь: Круглые кнопки-значки действий по дуге внизу и круглое табло времени</div>
+  </div>
+</section>
+<section class="tile ds" data-k="g3" data-btn="chamfer" data-field="outline" aria-label="Вариант Штаб">
+  <div class="tile-label"><b>Штаб</b><span>сосредоточенная стратегия, техника и лаборатория — не терминал и не неон; ПК 1080p, тёмная</span></div>
+  <div class="in">
+    <nav><span class="logo"><i>Н</i>Нейрон</span><span>Исследования</span><span>Команда</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg></nav>
+    <div><div class="eyebrow">Офис</div><h1 class="display">Команда</h1></div>
+    <p class="lead">4 из 12 мест, $36 тыс. в месяц.</p>
+    <div class="row"><button class="btn btn-primary" type="button">Обучить за $15 тыс.</button><button class="btn btn-secondary" type="button">Уволить</button><button class="btn btn-ghost" type="button">Найм</button></div>
+    <div class="card">
+      <div class="kpi"><div><small>Деньги</small><span class="v num">$2,6 млн</span></div><span class="badge ok">−$289 тыс./мес.</span></div>
+      <div class="bars" aria-hidden="true"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i class="a" style="height:92%"></i></div>
+    </div>
+    <label class="f">Количество карт<input class="input" value="24"></label>
+    <div class="row"><span class="badge ok">Растёт</span><span class="badge warn">Медленно</span><span class="badge err">Потолок</span><span class="badge acc">Можно повысить</span></div>
+    <div class="icons"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></div>
+    <div class="sw" aria-hidden="true"><i style="background:#10120e" title="bg #10120e"></i><i style="background:#20221d" title="surface-2 #20221d"></i><i style="background:#383b34" title="border #383b34"></i><i style="background:#adb5b2" title="text-2 #adb5b2"></i><i style="background:#eceeed" title="text #eceeed"></i><i style="background:#a8c287" title="accent #a8c287"></i><i style="background:#28321c" title="accent-soft #28321c"></i></div>
+    <div class="ladder" aria-hidden="true"><span style="font-size:15px">Аа<em>base 15</em></span><span style="font-size:19px">Аа<em>lg 19</em></span><span style="font-size:23px">Аа<em>h3 23</em></span><span style="font-size:29px">Аа<em>h2 29</em></span><span style="font-size:37px">Аа<em>h1 37</em></span><span style="font-size:32px">Аа<em>display 32</em></span></div>
+    <dl><dt>Шрифт</dt><dd><b>Russo One 400 / Play</b> — рубленый Russo One для заголовков и чисел и Play для текста - игровая техно-эстетика с кириллицей</dd><dt>Размеры</dt><dd><b>база 15, ×1.25</b>: 12 · 15 · 19 · 23 · 29 · 37 · 32</dd><dt>Отступы</dt><dd><b>4 · 8 · 12 · 16 · 24 · 32 · 40 · 56</b>, контрол 36 — средняя плотность, панели по краям</dd><dt>Форма</dt><dd><b>радиусы 0 / 0 / 0</b>, кнопка chamfer, поле outline, рамка 1 — срезанные углы панелей и кнопок - техника, игра</dd><dt>Цвет</dt><dd><b>H 128, C 0.1</b>, нейтрали sage, фон tinted, оттенок 0.25, тёмная, яркий акцент — лайм на оливковом графите - рост и железо, не синий ИИ и не янтарный терминал; яркий акцент с тёмным текстом</dd><dt>Глубина</dt><dd><b>flat</b> — сплошные тёмные панели с рамкой, без свечения</dd><dt>Движение</dt><dd><b>Сдержанный: фейды и смена цвета</b> — стратегия: отклик и заметные, но редкие события</dd></dl>
+    <div class="sig">Фирменная деталь: Срезанный угол у каждой панели и кнопки</div>
+  </div>
+</section></main>
+</body></html>

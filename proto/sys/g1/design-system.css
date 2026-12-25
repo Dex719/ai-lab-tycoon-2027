@@ -1,0 +1,172 @@
+/* Дизайн-система «Студия-симулятор». Сгенерировано style_tiles.py. Все экраны — только на этих токенах. */
+:root{
+  --bg: #111110;
+  --surface: #191918;
+  --surface-2: #222221;
+  --border: #3a3a39;
+  --border-strong: #666666;
+  --text: #eeeeee;
+  --text-2: #b4b4b4;
+  --accent: #ddb04c;
+  --accent-hover: #eabd5a;
+  --on-accent: #111111;
+  --accent-text: #e1b75c;
+  --accent-soft: #3c2b02;
+  --focus: #e1b75c;
+  --success: #3dd68c;
+  --success-soft: #132d21;
+  --warning: #ffca16;
+  --warning-soft: #302008;
+  --danger: #ff9592;
+  --danger-soft: #3b1219;
+  --font-display: "Fira Sans Condensed", system-ui, sans-serif;
+  --font-body: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 600; --body-weight: 400;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.125rem;
+  --fs-h3: 1.375rem;
+  --fs-h2: 1.625rem;
+  --fs-h1: 1.9375rem;
+  --fs-display: 1.875rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --control-h: 32px;
+  --r-sm: 2px; --r-md: 3px; --r-lg: 4px;
+  --r-btn: 3px;
+  --shadow-card: none; --shadow-pop: 0 12px 32px -16px rgb(0 0 0 / .25);
+  --border-w: 1px; --border-card: var(--border); --border-ctrl: var(--border-strong);
+  --dur: 220ms;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+  --bg: #f9f9f8;
+  --surface: #ffffff;
+  --surface-2: #f0f0ef;
+  --border: #d9d9d8;
+  --border-strong: #8d8d8d;
+  --text: #202020;
+  --text-2: #646464;
+  --accent: #f7c243;
+  --accent-hover: #eab532;
+  --on-accent: #202020;
+  --accent-text: #886601;
+  --accent-soft: #fbefd6;
+  --focus: #886601;
+  --success: #127a50;
+  --success-soft: #e6f6eb;
+  --warning: #a25f05;
+  --warning-soft: #fff7c2;
+  --danger: #ca282e;
+  --danger-soft: #feebec;
+  --font-display: "Fira Sans Condensed", system-ui, sans-serif;
+  --font-body: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 600; --body-weight: 400;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.125rem;
+  --fs-h3: 1.375rem;
+  --fs-h2: 1.625rem;
+  --fs-h1: 1.9375rem;
+  --fs-display: 1.875rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --control-h: 32px;
+  --r-sm: 2px; --r-md: 3px; --r-lg: 4px;
+  --r-btn: 3px;
+  --shadow-card: none; --shadow-pop: 0 12px 32px -16px rgb(0 0 0 / .25);
+  --border-w: 1px; --border-card: var(--border); --border-ctrl: var(--border-strong);
+  --dur: 220ms;
+  color-scheme: light;
+  }
+}
+:root[data-theme="light"]{
+  --bg: #f9f9f8;
+  --surface: #ffffff;
+  --surface-2: #f0f0ef;
+  --border: #d9d9d8;
+  --border-strong: #8d8d8d;
+  --text: #202020;
+  --text-2: #646464;
+  --accent: #f7c243;
+  --accent-hover: #eab532;
+  --on-accent: #202020;
+  --accent-text: #886601;
+  --accent-soft: #fbefd6;
+  --focus: #886601;
+  --success: #127a50;
+  --success-soft: #e6f6eb;
+  --warning: #a25f05;
+  --warning-soft: #fff7c2;
+  --danger: #ca282e;
+  --danger-soft: #feebec;
+  --font-display: "Fira Sans Condensed", system-ui, sans-serif;
+  --font-body: "Fira Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "ui-monospace", ui-monospace, Menlo, monospace;
+  --display-weight: 600; --body-weight: 400;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.9375rem;
+  --fs-lg: 1.125rem;
+  --fs-h3: 1.375rem;
+  --fs-h2: 1.625rem;
+  --fs-h1: 1.9375rem;
+  --fs-display: 1.875rem;
+  --lh-body: 1.4; --lh-heading: 1.15;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --control-h: 32px;
+  --r-sm: 2px; --r-md: 3px; --r-lg: 4px;
+  --r-btn: 3px;
+  --shadow-card: none; --shadow-pop: 0 12px 32px -16px rgb(0 0 0 / .25);
+  --border-w: 1px; --border-card: var(--border); --border-ctrl: var(--border-strong);
+  --dur: 220ms;
+  color-scheme: light;
+}
+
+
+body{ background: var(--bg); color: var(--text); font-family: var(--font-body); font-weight: var(--body-weight); font-size: var(--fs-base); line-height: var(--lh-body); }
+h1,h2,h3,.display{ font-family: var(--font-display); font-weight: var(--display-weight); line-height: var(--lh-heading); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.btn{ display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-h); padding: 0 var(--space-5);
+  border-radius: var(--r-btn); font: 600 var(--fs-base)/1 var(--font-body); border: var(--border-w) solid transparent; cursor: pointer; transition: background-color var(--dur), border-color var(--dur), color var(--dur); }
+.btn:active{ transform: scale(.97); }
+.btn-primary{ background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn-primary:hover{ background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-secondary{ background: var(--surface); color: var(--text); border: max(1px, var(--border-w)) solid var(--border-ctrl); }
+.btn-secondary:hover{ background: var(--surface-2); }
+.btn-ghost{ background: transparent; color: var(--accent-text); padding: 0 var(--space-3); }
+.btn-ghost:hover{ background: var(--accent-soft); }
+.card{ background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-card); border: var(--border-w) solid var(--border-card); padding: var(--space-5); }
+.input{ width: 100%; min-height: var(--control-h); padding: 0 var(--space-3); border-radius: var(--r-md); border: max(1px, var(--border-w)) solid var(--border-ctrl);
+  background: var(--surface); color: var(--text); font: var(--fs-base) var(--font-body); }
+.input:focus-visible, .btn:focus-visible{ outline: 2px solid var(--focus); outline-offset: 2px; }
+.badge{ display: inline-flex; align-items: center; gap: 4px; padding: 2px var(--space-2); border-radius: var(--r-sm); font: 600 var(--fs-sm)/1.4 var(--font-body); white-space: nowrap; }
+.badge.ok{ color: var(--success); background: var(--success-soft); } .badge.warn{ color: var(--warning); background: var(--warning-soft); }
+.badge.err{ color: var(--danger); background: var(--danger-soft); } .badge.acc{ color: var(--accent-text); background: var(--accent-soft); }
+.num{ font-variant-numeric: tabular-nums; }
+body[data-field="filled"] .input{ background: var(--surface-2); border-color: transparent; border-bottom-color: var(--border-ctrl); border-radius: var(--r-md) var(--r-md) 0 0; }
+body[data-field="underline"] .input{ background: transparent; border-width: 0 0 max(1px, var(--border-w)); border-radius: 0; padding-inline: 0; }
+body[data-field="pill"] .input{ border-radius: 999px; padding-inline: var(--space-4); }
+body[data-btn="chamfer"] .btn, body[data-btn="chamfer"] .card{ clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }

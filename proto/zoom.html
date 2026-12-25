@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Сцена крупно</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#79a957}#scene{position:fixed}</style></head>
+<body>
+<div id="scene"></div>
+<script type="module">
+// Отладка: сцена крупно. ?z=3 - во сколько раз ближе, ?x=0.5&y=0.5 - какая точка кадра в центре (доли).
+import { mountLab, OFFICE } from './scene.ts';
+const q = new URLSearchParams(location.search);
+const z = Number(q.get('z') ?? 3), cx = Number(q.get('x') ?? 0.5), cy = Number(q.get('y') ?? 0.5);
+const el = document.getElementById('scene');
+const W = innerWidth * z, H = innerHeight * z;
+Object.assign(el.style, { width: W + 'px', height: H + 'px', left: (innerWidth / 2 - W * cx) + 'px', top: (innerHeight / 2 - H * cy) + 'px' });
+mountLab(el, { ...OFFICE, base: '#5f8f45' });
+</script>
+</body>
+</html>
